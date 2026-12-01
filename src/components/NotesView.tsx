@@ -912,8 +912,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                 </h2>
                 <p className="text-xs text-[var(--sk-dim)] mt-0.5">
                   {subject === '0606'
-                    ? 'Solve real PapaCambridge 0606 topical past paper PDFs directly in the browser using Pen, Highlighter, and Ruler.'
-                    : 'Solve full exam-style topical PDFs side-by-side with worked solutions using Pen, Highlighter, and Ruler.'}
+                    ? 'Solve real PapaCambridge 0606 topical past paper PDFs directly in the browser using Pen, Highlighter, and Straight Line.'
+                    : 'Solve full exam-style topical PDFs side-by-side with worked solutions using Pen, Highlighter, and Straight Line.'}
                 </p>
               </div>
             </div>

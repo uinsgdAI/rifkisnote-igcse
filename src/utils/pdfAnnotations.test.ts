@@ -18,9 +18,10 @@ import {
   resolveAnnotatorContainerClasses,
   resolveDefaultAnnotatorToolAndWidth,
   resolveStrokeSizeFromPreset,
+  computeStraightLineEndpoint,
+  isStrokeEligibleForHoldStraighten,
   shouldIgnoreSinglePointerForPalmLock,
   shouldStartSinglePointerBackgroundPan,
-  snapClientPointToRulerEdge,
   STROKE_SIZE_BOUNDS,
   type AnnotationStroke,
 } from './pdfAnnotations';
@@ -131,7 +132,7 @@ test('computeTwoFingerPanAndZoom supports 2D pan/scroll when not pinching and mi
   assert.ok(Math.abs(pinchResult.previewTy - -415) < 1e-6);
 });
 
-test('pinch zoom clamping, scroll rail math, and ruler snap remain accurate', () => {
+test('pinch zoom clamping, scroll rail math, and Galaxy Notes straight line snap remain accurate', () => {
   assert.equal(
     computePinchZoomScale({ initialZoom: 1, startDistance: 100, currentDistance: 400 }),
     2.5
@@ -162,15 +163,57 @@ test('pinch zoom clamping, scroll rail math, and ruler snap remain accurate', ()
   });
   assert.equal(topFromTrack, 500);
 
-  const snapped = snapClientPointToRulerEdge(300, 185, {
-    centerX: 300,
-    centerY: 200,
-    angleDeg: 0,
-    lengthPx: 300,
-    thicknessPx: 40,
-  });
-  assert.equal(snapped.snapped, true);
-  assert.equal(snapped.edge, 'top');
+  // Near-horizontal stroke snaps cleanly to 0° horizontal
+  const horizSnap = computeStraightLineEndpoint(100, 200, 300, 204);
+  assert.equal(horizSnap.snappedAxisLabel, 'Horizontal 0°');
+  assert.equal(horizSnap.angleDeg, 0);
+  assert.ok(Math.abs(horizSnap.clientY - 200) < 1e-6);
+
+  // Near-vertical stroke snaps cleanly to 90° vertical
+  const vertSnap = computeStraightLineEndpoint(100, 200, 103, 380);
+  assert.equal(vertSnap.snappedAxisLabel, 'Vertical 90°');
+  assert.equal(vertSnap.angleDeg, 90);
+  assert.ok(Math.abs(vertSnap.clientX - 100) < 1e-6);
+
+  // Arbitrary diagonal (e.g. ~22°) stays free-angle without snapping
+  const freeDiag = computeStraightLineEndpoint(100, 200, 200, 240);
+  assert.equal(freeDiag.snappedAxisLabel, null);
+  assert.equal(freeDiag.clientX, 200);
+  assert.equal(freeDiag.clientY, 240);
+
+  // Hold-to-straighten accepts slightly wobbly long lines, rejects short ticks and curved/L strokes
+  assert.equal(
+    isStrokeEligibleForHoldStraighten(
+      [
+        { x: 0.1, y: 0.2 },
+        { x: 0.3, y: 0.205 },
+        { x: 0.5, y: 0.2 },
+      ],
+      { width: 595, height: 842 }
+    ),
+    true
+  );
+  assert.equal(
+    isStrokeEligibleForHoldStraighten(
+      [
+        { x: 0.1, y: 0.2 },
+        { x: 0.12, y: 0.2 },
+      ],
+      { width: 595, height: 842 }
+    ),
+    false
+  );
+  assert.equal(
+    isStrokeEligibleForHoldStraighten(
+      [
+        { x: 0.1, y: 0.2 },
+        { x: 0.1, y: 0.4 },
+        { x: 0.3, y: 0.4 },
+      ],
+      { width: 595, height: 842 }
+    ),
+    false
+  );
 });
 
 test('evaluateTwoFingerPinchEngagement resists single-finger pan stagger while engaging deliberate pinches', () => {

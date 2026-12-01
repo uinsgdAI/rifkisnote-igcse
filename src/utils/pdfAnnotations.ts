@@ -845,71 +845,97 @@ export function computePinchZoomScale(params: {
   return Number(clamped.toFixed(3));
 }
 
-export interface RulerClientGeometry {
-  centerX: number;
-  centerY: number;
-  angleDeg: number;
-  lengthPx: number;
-  thicknessPx: number;
-}
-
-export interface RulerSnapResult {
-  snapped: boolean;
-  edge: 'top' | 'bottom' | null;
+export interface StraightLineEndpointResult {
   clientX: number;
   clientY: number;
+  angleDeg: number;
+  snappedAxisLabel: string | null;
 }
 
-export function snapClientPointToRulerEdge(
-  clientX: number,
-  clientY: number,
-  ruler: RulerClientGeometry,
-  options: { snapThresholdPx?: number; forcedEdge?: 'top' | 'bottom' | null } = {}
-): RulerSnapResult {
-  const { snapThresholdPx = 30, forcedEdge = null } = options;
-  const rad = (ruler.angleDeg * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
+const STRAIGHT_LINE_SNAP_TARGETS_DEG = [-180, -135, -90, -45, 0, 45, 90, 135, 180];
 
-  const dx = clientX - ruler.centerX;
-  const dy = clientY - ruler.centerY;
+function formatStraightLineAxisLabel(deg: number): string {
+  if (deg === 0 || deg === 180 || deg === -180) return 'Horizontal 0°';
+  if (deg === 90 || deg === -90) return 'Vertical 90°';
+  return `Diagonal ${Math.abs(deg) === 135 ? '45°' : `${Math.abs(deg)}°`}`;
+}
 
-  // Local coordinates in ruler frame: u along length, v perpendicular
-  const u = dx * cos + dy * sin;
-  const v = -dx * sin + dy * cos;
+export function computeStraightLineEndpoint(
+  startClientX: number,
+  startClientY: number,
+  endClientX: number,
+  endClientY: number,
+  options: {
+    snapAngles?: boolean;
+    angleSnapToleranceDeg?: number;
+    minSnapLengthPx?: number;
+  } = {}
+): StraightLineEndpointResult {
+  const {
+    snapAngles = true,
+    angleSnapToleranceDeg = 3.5,
+    minSnapLengthPx = 14,
+  } = options;
 
-  const halfLen = ruler.lengthPx / 2;
-  const halfThick = ruler.thicknessPx / 2;
+  const dx = endClientX - startClientX;
+  const dy = endClientY - startClientY;
+  const len = Math.hypot(dx, dy);
 
-  if (!forcedEdge) {
-    if (Math.abs(u) > halfLen + 18) {
-      return { snapped: false, edge: null, clientX, clientY };
-    }
-    const distTop = Math.abs(v + halfThick);
-    const distBottom = Math.abs(v - halfThick);
-    const minDist = Math.min(distTop, distBottom);
-    if (minDist > snapThresholdPx) {
-      return { snapped: false, edge: null, clientX, clientY };
-    }
-    const edge: 'top' | 'bottom' = distTop <= distBottom ? 'top' : 'bottom';
-    const targetV = edge === 'top' ? -halfThick - 2 : halfThick + 2;
-    const clampedU = Math.max(-halfLen, Math.min(halfLen, u));
+  if (!Number.isFinite(len) || len < 1) {
     return {
-      snapped: true,
-      edge,
-      clientX: ruler.centerX + clampedU * cos - targetV * sin,
-      clientY: ruler.centerY + clampedU * sin + targetV * cos,
+      clientX: endClientX,
+      clientY: endClientY,
+      angleDeg: 0,
+      snappedAxisLabel: null,
     };
   }
 
-  const targetV = forcedEdge === 'top' ? -halfThick - 2 : halfThick + 2;
-  const clampedU = Math.max(-halfLen, Math.min(halfLen, u));
+  const rawDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+  if (snapAngles && len >= minSnapLengthPx) {
+    for (const targetDeg of STRAIGHT_LINE_SNAP_TARGETS_DEG) {
+      if (Math.abs(rawDeg - targetDeg) <= angleSnapToleranceDeg) {
+        const rad = (targetDeg * Math.PI) / 180;
+        return {
+          clientX: startClientX + len * Math.cos(rad),
+          clientY: startClientY + len * Math.sin(rad),
+          angleDeg: targetDeg === -180 ? 180 : targetDeg,
+          snappedAxisLabel: formatStraightLineAxisLabel(targetDeg),
+        };
+      }
+    }
+  }
+
   return {
-    snapped: true,
-    edge: forcedEdge,
-    clientX: ruler.centerX + clampedU * cos - targetV * sin,
-    clientY: ruler.centerY + clampedU * sin + targetV * cos,
+    clientX: endClientX,
+    clientY: endClientY,
+    angleDeg: Math.round(rawDeg),
+    snappedAxisLabel: null,
   };
+}
+
+export function isStrokeEligibleForHoldStraighten(
+  points: NormalizedPoint[],
+  pageDims: { width: number; height: number } = { width: 595, height: 842 }
+): boolean {
+  if (points.length < 2) return false;
+  const pageW = pageDims.width > 1 ? pageDims.width : 595;
+  const pageH = pageDims.height > 1 ? pageDims.height : 842;
+
+  const pxPoints = points.map((pt) => ({
+    x: pt.x * pageW,
+    y: pt.y * pageH,
+  }));
+
+  const first = pxPoints[0];
+  const last = pxPoints[pxPoints.length - 1];
+  const directDist = Math.hypot(last.x - first.x, last.y - first.y);
+  if (directDist < 28) return false;
+
+  const pathLen = polylineLengthPx(pxPoints);
+  if (pathLen <= 0) return false;
+
+  return directDist / pathLen >= 0.88;
 }
 
 export interface PageRectSnapshot {

@@ -14,8 +14,6 @@ import {
   PanelLeft,
   Pen,
   Redo2,
-  RotateCw,
-  Ruler,
   Shield,
   Trash2,
   Undo2,
@@ -53,9 +51,10 @@ import {
   resolveStrokeSizeFromPreset,
   savePaperAnnotations,
   SCROLL_RAIL_SIDE_STORAGE_KEY,
+  computeStraightLineEndpoint,
+  isStrokeEligibleForHoldStraighten,
   shouldIgnoreSinglePointerForPalmLock,
   shouldStartSinglePointerBackgroundPan,
-  snapClientPointToRulerEdge,
   STROKE_SIZE_BOUNDS,
   undoAnnotationHistory,
   type AnnotationHistoryState,
@@ -64,7 +63,6 @@ import {
   type NormalizedPoint,
   type PaperAnnotationsMap,
   type PdfZoomAnchor,
-  type RulerClientGeometry,
   type ScrollRailSide,
   type StrokeWidthPresetId,
 } from '../utils/pdfAnnotations';
@@ -119,7 +117,10 @@ interface PdfPageCanvasProps {
   multiTouchSignal: number;
   palmLock: boolean;
   onDetectStylus?: () => void;
-  getRulerGeometry: () => RulerClientGeometry | null;
+  straightLineEnabled: boolean;
+  onStraightLineStatus?: (
+    status: { angleDeg: number; snappedAxisLabel: string | null; mode: 'line' | 'hold' } | null
+  ) => void;
   onCommitStroke: (pageNumber: number, stroke: AnnotationStroke) => void;
   onEraseSegment: (
     pageNumber: number,
@@ -151,7 +152,8 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
   multiTouchSignal,
   palmLock,
   onDetectStylus,
-  getRulerGeometry,
+  straightLineEnabled,
+  onStraightLineStatus,
   onCommitStroke,
   onEraseSegment,
   registerCanvases,
@@ -160,7 +162,13 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
   const pdfCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const liveStrokeRef = useRef<AnnotationStroke | null>(null);
-  const snappedEdgeRef = useRef<'top' | 'bottom' | null>(null);
+  const straightLineEnabledRef = useRef(straightLineEnabled);
+  straightLineEnabledRef.current = straightLineEnabled;
+  const straightStartClientRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPointerClientRef = useRef<{ x: number; y: number } | null>(null);
+  const lastHoldMoveClientRef = useRef<{ x: number; y: number } | null>(null);
+  const holdStraightenedRef = useRef(false);
+  const holdStraightenTimerRef = useRef<number | null>(null);
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const activePointerTypeRef = useRef<string>('mouse');
@@ -312,12 +320,66 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
     }
   }, [activeTool, redrawOverlay]);
 
+  const clearHoldStraightenTimer = useCallback(() => {
+    if (holdStraightenTimerRef.current !== null) {
+      window.clearTimeout(holdStraightenTimerRef.current);
+      holdStraightenTimerRef.current = null;
+    }
+  }, []);
+
   const detachWindowStrokeListeners = useCallback(() => {
+    clearHoldStraightenTimer();
     if (windowListenersCleanupRef.current) {
       windowListenersCleanupRef.current();
       windowListenersCleanupRef.current = null;
     }
-  }, []);
+  }, [clearHoldStraightenTimer]);
+
+  const scheduleHoldStraightenTimer = useCallback(() => {
+    clearHoldStraightenTimer();
+    holdStraightenTimerRef.current = window.setTimeout(() => {
+      holdStraightenTimerRef.current = null;
+      if (
+        !isDrawingRef.current ||
+        activeEraseModeRef.current ||
+        straightLineEnabledRef.current ||
+        holdStraightenedRef.current ||
+        !liveStrokeRef.current
+      ) {
+        return;
+      }
+      const canvas = drawCanvasRef.current;
+      const anchor = straightStartClientRef.current;
+      const lastClient = lastPointerClientRef.current;
+      if (!canvas || !anchor || !lastClient) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const pageDims = {
+        width: rect.width > 1 ? rect.width : 595,
+        height: rect.height > 1 ? rect.height : 842,
+      };
+      if (!isStrokeEligibleForHoldStraighten(liveStrokeRef.current.points, pageDims)) {
+        return;
+      }
+
+      holdStraightenedRef.current = true;
+      const snapped = computeStraightLineEndpoint(
+        anchor.x,
+        anchor.y,
+        lastClient.x,
+        lastClient.y
+      );
+      const endPt = normalizePointerToPage(snapped.clientX, snapped.clientY, rect);
+      const startPt = liveStrokeRef.current.points[0];
+      liveStrokeRef.current.points = [startPt, endPt];
+      onStraightLineStatus?.({
+        angleDeg: snapped.angleDeg,
+        snappedAxisLabel: snapped.snappedAxisLabel,
+        mode: 'hold',
+      });
+      redrawOverlay();
+    }, 450);
+  }, [clearHoldStraightenTimer, onStraightLineStatus, redrawOverlay]);
 
   const resetActiveGesture = useCallback(
     (clearCursor = true) => {
@@ -331,10 +393,14 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         liveEraseCursorRef.current = null;
       }
       liveStrokeRef.current = null;
-      snappedEdgeRef.current = null;
+      straightStartClientRef.current = null;
+      lastPointerClientRef.current = null;
+      lastHoldMoveClientRef.current = null;
+      holdStraightenedRef.current = false;
+      onStraightLineStatus?.(null);
       redrawOverlay();
     },
-    [detachWindowStrokeListeners, redrawOverlay]
+    [detachWindowStrokeListeners, onStraightLineStatus, redrawOverlay]
   );
 
   useEffect(() => {
@@ -386,7 +452,11 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         lastErasePointRef.current = null;
         liveEraseCursorRef.current = null;
         liveStrokeRef.current = null;
-        snappedEdgeRef.current = null;
+        straightStartClientRef.current = null;
+        lastPointerClientRef.current = null;
+        lastHoldMoveClientRef.current = null;
+        holdStraightenedRef.current = false;
+        onStraightLineStatus?.(null);
         redrawOverlay();
         return;
       }
@@ -401,18 +471,31 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         ) {
           liveEraseCursorRef.current = null;
         }
+        onStraightLineStatus?.(null);
         redrawOverlay();
         return;
       }
 
-      snappedEdgeRef.current = null;
+      straightStartClientRef.current = null;
+      lastPointerClientRef.current = null;
+      lastHoldMoveClientRef.current = null;
+      holdStraightenedRef.current = false;
+      onStraightLineStatus?.(null);
       if (activeTool !== 'eraser' && liveStrokeRef.current) {
         const committed = liveStrokeRef.current;
         liveStrokeRef.current = null;
         onCommitStroke(pageNumber, committed);
       }
     },
-    [activeTool, detachWindowStrokeListeners, isMultiTouchActiveRef, onCommitStroke, pageNumber, redrawOverlay]
+    [
+      activeTool,
+      detachWindowStrokeListeners,
+      isMultiTouchActiveRef,
+      onCommitStroke,
+      onStraightLineStatus,
+      pageNumber,
+      redrawOverlay,
+    ]
   );
 
   const processActivePointerMove = useCallback(
@@ -470,18 +553,31 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
 
       if (!liveStrokeRef.current) return;
 
-      if (snappedEdgeRef.current) {
-        const ruler = getRulerGeometry();
-        if (ruler) {
-          const snap = snapClientPointToRulerEdge(clientX, clientY, ruler, {
-            forcedEdge: snappedEdgeRef.current,
+      lastPointerClientRef.current = { x: clientX, y: clientY };
+
+      if (straightLineEnabledRef.current || holdStraightenedRef.current) {
+        const anchor = straightStartClientRef.current ?? { x: clientX, y: clientY };
+        const snapped = computeStraightLineEndpoint(anchor.x, anchor.y, clientX, clientY);
+        const endPt = normalizePointerToPage(snapped.clientX, snapped.clientY, rect);
+        const startPt = liveStrokeRef.current.points[0];
+        liveStrokeRef.current.points = [startPt, endPt];
+        if (Math.hypot(clientX - anchor.x, clientY - anchor.y) >= 8) {
+          onStraightLineStatus?.({
+            angleDeg: snapped.angleDeg,
+            snappedAxisLabel: snapped.snappedAxisLabel,
+            mode: straightLineEnabledRef.current ? 'line' : 'hold',
           });
-          const endPt = normalizePointerToPage(snap.clientX, snap.clientY, rect);
-          const startPt = liveStrokeRef.current.points[0];
-          liveStrokeRef.current.points = [startPt, endPt];
-          redrawOverlay();
-          return;
+        } else {
+          onStraightLineStatus?.(null);
         }
+        redrawOverlay();
+        return;
+      }
+
+      const lastHoldPos = lastHoldMoveClientRef.current;
+      if (!lastHoldPos || Math.hypot(clientX - lastHoldPos.x, clientY - lastHoldPos.y) >= 4) {
+        lastHoldMoveClientRef.current = { x: clientX, y: clientY };
+        scheduleHoldStraightenTimer();
       }
 
       const point = normalizePointerToPage(clientX, clientY, rect);
@@ -495,12 +591,13 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
     [
       activeTool,
       completeActiveGesture,
-      getRulerGeometry,
       isMultiTouchActiveRef,
       onEraseSegment,
+      onStraightLineStatus,
       pageNumber,
       redrawOverlay,
       resetActiveGesture,
+      scheduleHoldStraightenTimer,
     ]
   );
 
@@ -607,17 +704,11 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
       return;
     }
 
-    const ruler = getRulerGeometry();
-    const snap = ruler
-      ? snapClientPointToRulerEdge(e.clientX, e.clientY, ruler, { snapThresholdPx: 32 })
-      : null;
-
-    snappedEdgeRef.current = snap?.snapped ? snap.edge : null;
-    const point = normalizePointerToPage(
-      snap?.snapped ? snap.clientX : e.clientX,
-      snap?.snapped ? snap.clientY : e.clientY,
-      rect
-    );
+    const point = normalizePointerToPage(e.clientX, e.clientY, rect);
+    straightStartClientRef.current = { x: e.clientX, y: e.clientY };
+    lastPointerClientRef.current = { x: e.clientX, y: e.clientY };
+    lastHoldMoveClientRef.current = { x: e.clientX, y: e.clientY };
+    holdStraightenedRef.current = false;
 
     isDrawingRef.current = true;
     activeEraseModeRef.current = false;
@@ -626,8 +717,11 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
       tool: activeTool,
       color: activeColor,
       size: activeSize,
-      points: [point],
+      points: straightLineEnabledRef.current ? [point, point] : [point],
     };
+    if (!straightLineEnabledRef.current) {
+      scheduleHoldStraightenTimer();
+    }
     redrawOverlay();
   };
 
@@ -732,14 +826,12 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   const [eraserSize, setEraserSize] = useState<number>(STROKE_SIZE_BOUNDS.eraser.defaultSize);
   const [activeExportPage, setActiveExportPage] = useState(1);
 
-  const [rulerEnabled, setRulerEnabled] = useState(false);
-  const [rulerState, setRulerState] = useState({
-    xPct: 50,
-    yPct: 45,
-    angleDeg: 0,
-    lengthPx: 360,
-    thicknessPx: 42,
-  });
+  const [straightLineEnabled, setStraightLineEnabled] = useState(false);
+  const [straightLineStatus, setStraightLineStatus] = useState<{
+    angleDeg: number;
+    snappedAxisLabel: string | null;
+    mode: 'line' | 'hold';
+  } | null>(null);
 
   // Right-handed ergonomic defaults: Left-edge auto-hide scroll rail + S Pen Palm Lock
   const [railSide, setRailSide] = useState<ScrollRailSide>(() => {
@@ -853,17 +945,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     targetZoom: 1,
   });
 
-  // Ruler drag/rotate state
-  const rulerDragRef = useRef<
-    | { mode: 'none' }
-    | { mode: 'move'; startX: number; startY: number; startXPct: number; startYPct: number }
-    | { mode: 'rotate'; centerX: number; centerY: number }
-  >({ mode: 'none' });
-
-  const rulerEnabledRef = useRef(rulerEnabled);
-  rulerEnabledRef.current = rulerEnabled;
-  const rulerStateRef = useRef(rulerState);
-  rulerStateRef.current = rulerState;
+  // Straight line mode keeps the canvas clean without a floating ruler overlay
 
   const pageCanvasesRef = useRef<
     Record<number, { pdfCanvas: HTMLCanvasElement | null; drawCanvas: HTMLCanvasElement | null }>
@@ -1253,21 +1335,15 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     [scrollState, numPages]
   );
 
-  const getRulerGeometry = useCallback((): RulerClientGeometry | null => {
-    if (!rulerEnabledRef.current) return null;
-    const box = viewportBoxRef.current;
-    if (!box) return null;
-    const rect = box.getBoundingClientRect();
-    const curRuler = rulerStateRef.current;
-    const effectiveLength = Math.min(curRuler.lengthPx, Math.max(200, rect.width - 40));
-    return {
-      centerX: rect.left + (rect.width * curRuler.xPct) / 100,
-      centerY: rect.top + (rect.height * curRuler.yPct) / 100,
-      angleDeg: curRuler.angleDeg,
-      lengthPx: effectiveLength,
-      thicknessPx: curRuler.thicknessPx,
-    };
-  }, []);
+  const handleToggleStraightLine = useCallback(() => {
+    setStraightLineEnabled((prev) => {
+      const next = !prev;
+      if (next && (tool === 'pan' || tool === 'eraser')) {
+        setTool('pen');
+      }
+      return next;
+    });
+  }, [tool]);
 
   const applyRailPointerY = useCallback(
     (clientY: number, grabOffsetRatio: number) => {
@@ -1916,85 +1992,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     };
   }, [syncScrollMetrics, releaseTouchPointer]);
 
-  // Ruler drag & rotate handlers
-  const handleRulerBodyPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-    rulerDragRef.current = {
-      mode: 'move',
-      startX: e.clientX,
-      startY: e.clientY,
-      startXPct: rulerState.xPct,
-      startYPct: rulerState.yPct,
-    };
-  };
-
-  const handleRulerRotatePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-    const geom = getRulerGeometry();
-    if (!geom) return;
-    rulerDragRef.current = {
-      mode: 'rotate',
-      centerX: geom.centerX,
-      centerY: geom.centerY,
-    };
-  };
-
-  const handleRulerPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const drag = rulerDragRef.current;
-    if (drag.mode === 'none') return;
-    e.stopPropagation();
-    e.preventDefault();
-
-    if (drag.mode === 'move') {
-      const box = viewportBoxRef.current;
-      if (!box) return;
-      const rect = box.getBoundingClientRect();
-      const dxPct = ((e.clientX - drag.startX) / Math.max(1, rect.width)) * 100;
-      const dyPct = ((e.clientY - drag.startY) / Math.max(1, rect.height)) * 100;
-      setRulerState((prev) => ({
-        ...prev,
-        xPct: Math.min(92, Math.max(8, drag.startXPct + dxPct)),
-        yPct: Math.min(92, Math.max(8, drag.startYPct + dyPct)),
-      }));
-      return;
-    }
-
-    if (drag.mode === 'rotate') {
-      const angleRad = Math.atan2(e.clientY - drag.centerY, e.clientX - drag.centerX);
-      let deg = Math.round((angleRad * 180) / Math.PI);
-      for (const target of [-90, -45, 0, 45, 90, 135, -135, 180, -180]) {
-        if (Math.abs(deg - target) <= 3) {
-          deg = target;
-          break;
-        }
-      }
-      setRulerState((prev) => ({ ...prev, angleDeg: deg }));
-    }
-  };
-
-  const handleRulerPointerUp = (e: React.PointerEvent<HTMLElement>) => {
-    if (rulerDragRef.current.mode === 'none') return;
-    rulerDragRef.current = { mode: 'none' };
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-    }
-  };
+  // Straight line drawing happens directly on each page canvas (toggle or Draw & Hold)
 
   const preventContextMenu = (e: React.MouseEvent | React.PointerEvent) => {
     e.preventDefault();
@@ -2165,19 +2163,38 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
             </div>
           )}
 
-          {/* Ruler Toggle for Straight Function & Graph Lines */}
+          {/* Galaxy Notes-style Straight Line Toggle (also supports Draw & Hold when off) */}
           <button
             type="button"
-            onClick={() => setRulerEnabled((r) => !r)}
-            aria-pressed={rulerEnabled}
+            data-testid="pdf-straight-line-btn"
+            onClick={handleToggleStraightLine}
+            aria-pressed={straightLineEnabled}
+            aria-label="Straight Line mode"
+            title={
+              straightLineEnabled
+                ? 'Straight Line ON: drag with Pen or Highlighter to draw crisp straight lines with 0°/45°/90° snap.'
+                : 'Straight Line OFF: tap to lock straight lines, or draw & hold any stroke still to straighten it like Galaxy Notes.'
+            }
             className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-[11px] cursor-pointer whitespace-nowrap ${
-              rulerEnabled
+              straightLineEnabled
                 ? 'bg-[var(--sk-acc-soft)] border-2 border-[var(--sk-ink)] text-[var(--sk-ink)] shadow-[2px_2px_0_var(--sk-acc)]'
                 : 'sk-btn-subtle'
             }`}
           >
-            <Ruler className="w-3.5 h-3.5" />
-            Ruler
+            <svg
+              viewBox="0 0 16 16"
+              className="w-3.5 h-3.5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <line x1="3" y1="13" x2="13" y2="3" />
+              <circle cx="3" cy="13" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="13" cy="3" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            Straight Line
           </button>
 
           {/* S Pen Mode: S Pen & mouse draw/erase; finger touch scrolls smoothly */}
@@ -2348,7 +2365,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
         </div>
       </div>
 
-      {/* Scrollable Multi-Page PDF + Pinch-Zoom + Interactive Ruler + Wide Touch Scroll Rail */}
+      {/* Scrollable Multi-Page PDF + Pinch-Zoom + Straight Line Feedback + Wide Touch Scroll Rail */}
       <div className="flex items-stretch w-full flex-1 min-h-0">
         <div
           ref={viewportBoxRef}
@@ -2465,7 +2482,8 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
                     multiTouchSignal={multiTouchSignal}
                     palmLock={palmLock}
                     onDetectStylus={handleDetectStylus}
-                    getRulerGeometry={getRulerGeometry}
+                    straightLineEnabled={straightLineEnabled}
+                    onStraightLineStatus={setStraightLineStatus}
                     onCommitStroke={handleCommitStroke}
                     onEraseSegment={handleEraseSegment}
                     registerCanvases={registerCanvases}
@@ -2475,107 +2493,20 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
             )}
           </div>
 
-          {/* Interactive Straight-Edge Ruler Overlay */}
-          {rulerEnabled && (
+          {/* Transient Galaxy Notes-style Angle & Snap Pill while drawing a straight line */}
+          {straightLineStatus && (
             <div
-              data-testid="pdf-ruler-overlay"
-              onPointerDown={handleRulerBodyPointerDown}
-              onPointerMove={handleRulerPointerMove}
-              onPointerUp={handleRulerPointerUp}
-              onPointerCancel={handleRulerPointerUp}
-              onContextMenu={preventContextMenu}
-              style={{
-                left: `${rulerState.xPct}%`,
-                top: `${rulerState.yPct}%`,
-                width: `${rulerState.lengthPx}px`,
-                maxWidth: 'calc(100% - 40px)',
-                height: `${rulerState.thicknessPx}px`,
-                transform: `translate(-50%, -50%) rotate(${rulerState.angleDeg}deg)`,
-                touchAction: 'none',
-                WebkitTouchCallout: 'none',
-                WebkitUserSelect: 'none',
-                userSelect: 'none',
-              }}
-              className="absolute z-20 bg-amber-100/90 border-2 border-[var(--sk-ink)] rounded-lg shadow-[3px_3px_0_var(--sk-soft)] cursor-move flex items-center justify-between px-2 select-none"
+              data-testid="pdf-straight-line-badge"
+              aria-live="polite"
+              className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2.5 py-1 rounded-lg bg-[var(--sk-ink)] text-white text-[11px] font-mono font-semibold shadow-[2px_2px_0_var(--sk-soft)] flex items-center gap-1.5"
             >
-              {/* Ruler cm tick marks along top edge */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-2 top-0 h-2.5 flex justify-between pointer-events-none"
-              >
-                {Array.from({ length: 19 }).map((_, idx) => (
-                  <span
-                    key={idx}
-                    className={`w-px bg-amber-800/60 ${idx % 2 === 0 ? 'h-2.5' : 'h-1.5'}`}
-                  />
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1 z-10">
-                <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-white/90 text-amber-950 border border-amber-400/70 rounded">
-                  {rulerState.angleDeg}°
-                </span>
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setRulerState((r) => ({ ...r, angleDeg: 0 }))}
-                  className="px-1.5 py-0.5 text-[10px] font-mono bg-white/90 hover:bg-white text-slate-700 border border-amber-400/70 rounded cursor-pointer"
-                  title="Reset ruler to 0° horizontal"
-                >
-                  0°
-                </button>
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setRulerState((r) => ({ ...r, angleDeg: -45 }))}
-                  className="px-1.5 py-0.5 text-[10px] font-mono bg-white/90 hover:bg-white text-slate-700 border border-amber-400/70 rounded cursor-pointer"
-                  title="Set ruler to -45°"
-                >
-                  -45°
-                </button>
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setRulerState((r) => ({ ...r, angleDeg: 90 }))}
-                  className="px-1.5 py-0.5 text-[10px] font-mono bg-white/90 hover:bg-white text-slate-700 border border-amber-400/70 rounded cursor-pointer"
-                  title="Set ruler to 90° vertical"
-                >
-                  90°
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1 z-10">
-                <button
-                  type="button"
-                  data-testid="pdf-ruler-rotate-handle"
-                  onPointerDown={handleRulerRotatePointerDown}
-                  onPointerMove={handleRulerPointerMove}
-                  onPointerUp={handleRulerPointerUp}
-                  onPointerCancel={handleRulerPointerUp}
-                  onContextMenu={preventContextMenu}
-                  aria-label="Rotate ruler"
-                  title="Drag to rotate ruler"
-                  style={{
-                    touchAction: 'none',
-                    WebkitTouchCallout: 'none',
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                  }}
-                  className="p-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-md cursor-grab active:cursor-grabbing shadow-xs"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setRulerEnabled(false)}
-                  aria-label="Hide ruler"
-                  title="Hide ruler"
-                  className="p-1 bg-white/90 hover:bg-white text-slate-700 border border-amber-400/70 rounded cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <span>
+                {straightLineStatus.mode === 'hold' ? 'Snapped to Line' : 'Straight Line'}
+              </span>
+              <span className="opacity-70">·</span>
+              <span>
+                {straightLineStatus.snappedAxisLabel ?? `${straightLineStatus.angleDeg}°`}
+              </span>
             </div>
           )}
 

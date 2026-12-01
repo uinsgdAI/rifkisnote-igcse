@@ -431,8 +431,8 @@ export const TopicalPastPapersSection: React.FC<TopicalPastPapersSectionProps> =
             </h2>
             <p className="text-xs text-[var(--sk-body)] mt-1 max-w-2xl">
               {subject === '0606'
-                ? 'Practise real 0606 Additional Mathematics topical exam PDFs sourced from PapaCambridge. Open any topic directly in the S Pen PDF annotator (Pen, Highlighter, Ruler) or jump straight to its 0606 study notes.'
-                : 'Practise real exam-style topical PDF sheets with step-by-step worked solutions. Open any topic directly in the PDF annotator (Pen, Highlighter, Ruler, Split Questions + Answers) or jump back to its 0580 study notes.'}
+                ? 'Practise real 0606 Additional Mathematics topical exam PDFs sourced from PapaCambridge. Open any topic directly in the S Pen PDF annotator (Pen, Highlighter, Straight Line) or jump straight to its 0606 study notes.'
+                : 'Practise real exam-style topical PDF sheets with step-by-step worked solutions. Open any topic directly in the PDF annotator (Pen, Highlighter, Straight Line, Split Questions + Answers) or jump back to its 0580 study notes.'}
             </p>
           </div>
 

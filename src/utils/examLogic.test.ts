@@ -44,7 +44,7 @@ import {
   parseAnnotationsJson,
   pushAnnotationHistory,
   redoAnnotationHistory,
-  snapClientPointToRulerEdge,
+  computeStraightLineEndpoint,
   undoAnnotationHistory,
   type AnnotationStroke,
 } from './pdfAnnotations';
@@ -650,23 +650,16 @@ test('Scroll rail, pinch-to-zoom, and straight-edge ruler snap calculations work
     2.5
   );
 
-  // Straight-edge ruler snaps near top/bottom edge and leaves far points unsnapped
-  const ruler = {
-    centerX: 400,
-    centerY: 300,
-    angleDeg: 0,
-    lengthPx: 300,
-    thicknessPx: 40,
-  };
-  const topSnap = snapClientPointToRulerEdge(450, 272, ruler, { snapThresholdPx: 30 });
-  assert.equal(topSnap.snapped, true);
-  assert.equal(topSnap.edge, 'top');
-  assert.equal(Math.round(topSnap.clientX), 450);
-  assert.equal(Math.round(topSnap.clientY), 278); // centerY(300) - halfThick(20) - 2
+  // Straight-line endpoint snaps near 45° diagonal and leaves off-axis angles free
+  const diagSnap = computeStraightLineEndpoint(100, 100, 200, 198);
+  assert.equal(diagSnap.snappedAxisLabel, 'Diagonal 45°');
+  assert.equal(diagSnap.angleDeg, 45);
+  assert.equal(Math.round(diagSnap.clientX), Math.round(diagSnap.clientY));
 
-  const farFreehand = snapClientPointToRulerEdge(450, 450, ruler, { snapThresholdPx: 30 });
-  assert.equal(farFreehand.snapped, false);
-  assert.equal(farFreehand.edge, null);
+  const freeAngle = computeStraightLineEndpoint(100, 100, 240, 160);
+  assert.equal(freeAngle.snappedAxisLabel, null);
+  assert.equal(freeAngle.clientX, 240);
+  assert.equal(freeAngle.clientY, 160);
 });
 
 test('gradeStudentAnswer awards Cambridge rounding & partial marks (e.g. 88.2 vs 88.25 never gives 0/3)', () => {
