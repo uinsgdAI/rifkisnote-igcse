@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { getGraphPresetForTopic } from '../data/graphPresets';
 import type { SandboxType } from '../types/syllabus';
+import {
+  anglesForTargetA,
+  clampDraggedVertex,
+  computeCyclicQuadProof,
+} from '../utils/circleTheoremGeometry';
 import {
   fitCubicSequence,
   fitQuadraticSequence,
@@ -229,63 +234,439 @@ const TrigTriangleSandbox: React.FC = () => {
   );
 };
 
-const CircleTheoremSandbox: React.FC = () => {
+const DEFAULT_CYCLIC_ANGLES = { A: 254, B: 20, C: 106, D: 178 };
+
+const CircleTheoremSandbox: React.FC<{ topicId?: string }> = ({ topicId }) => {
+  const [explorerMode, setExplorerMode] = useState<'cyclic-proof' | 'centre-angle'>(
+    topicId === '4.8' ? 'cyclic-proof' : 'centre-angle'
+  );
+  useEffect(() => {
+    setExplorerMode(topicId === '4.8' ? 'cyclic-proof' : 'centre-angle');
+  }, [topicId]);
   const [circumAngle, setCircumAngle] = useState(42);
+  const [quadAngles, setQuadAngles] = useState(DEFAULT_CYCLIC_ANGLES);
+  const [showDegreesOnDiagram, setShowDegreesOnDiagram] = useState(false);
+  const [proofFocus, setProofFocus] = useState<'all' | 'orange' | 'blue'>('all');
+  const [draggingVertex, setDraggingVertex] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
   const centreAngle = circumAngle * 2;
   const cyclicOpp = 180 - circumAngle;
 
+  const geom = computeCyclicQuadProof(quadAngles, 160, 148, 104);
+  const roundedA = Math.round(geom.angleA);
+  const roundedB = 180 - roundedA;
+  const rounded2A = roundedA * 2;
+  const rounded2B = roundedB * 2;
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!draggingVertex || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const svgX = ((e.clientX - rect.left) / rect.width) * 320;
+    const svgY = ((e.clientY - rect.top) / rect.height) * 296;
+    const deg = (Math.atan2(svgY - geom.cy, svgX - geom.cx) * 180) / Math.PI;
+    setQuadAngles((prev) => clampDraggedVertex(draggingVertex, deg, prev));
+  };
+
+  const stopDragging = () => {
+    setDraggingVertex(null);
+  };
+
+  const orangeDimmed = proofFocus === 'blue';
+  const blueDimmed = proofFocus === 'orange';
+
   return (
-    <div className="grid md:grid-cols-2 gap-6 items-center">
-      <div className="space-y-4">
-        <div>
-          <div className="flex justify-between text-xs mb-1">
-            <label htmlFor="circle-theta" className="font-semibold text-[var(--sk-ink)]">
-              Circumference Angle θ (degrees)
-            </label>
-            <span className="font-mono tabular-nums font-bold text-[var(--sk-pri)]">{circumAngle}°</span>
-          </div>
-          <SakugaSlider
-            id="circle-theta"
-            min={20}
-            max={75}
-            step={1}
-            value={circumAngle}
-            onChange={setCircumAngle}
-          />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Circle Theorem Explorer Mode" className="inline-flex gap-1 sk-tabs">
+          <button
+            type="button"
+            data-active={explorerMode === 'cyclic-proof'}
+            onClick={() => setExplorerMode('cyclic-proof')}
+            className="px-3 py-1.5 text-xs font-semibold cursor-pointer sk-tab"
+          >
+            Cyclic Quad Proof (a + b = 180°)
+          </button>
+          <button
+            type="button"
+            data-active={explorerMode === 'centre-angle'}
+            onClick={() => setExplorerMode('centre-angle')}
+            className="px-3 py-1.5 text-xs font-semibold cursor-pointer sk-tab"
+          >
+            Angle at Centre (2θ)
+          </button>
         </div>
-        <div className="space-y-2 text-xs sk-card-soft p-3.5 font-mono">
-          <div className="flex justify-between">
-            <span className="text-[var(--sk-dim)]">Angle at centre (2θ):</span>
-            <strong className="text-emerald-700">{centreAngle}°</strong>
+
+        {explorerMode === 'cyclic-proof' && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowDegreesOnDiagram((v) => !v)}
+              aria-pressed={showDegreesOnDiagram}
+              className="px-2.5 py-1 text-[11px] font-semibold sk-btn-subtle cursor-pointer"
+            >
+              {showDegreesOnDiagram ? 'Diagram: Show ° On' : 'Diagram: Symbolic (a, b)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setQuadAngles(DEFAULT_CYCLIC_ANGLES);
+                setProofFocus('all');
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold sk-btn-subtle cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3 text-[var(--sk-pri)]" />
+              Reset
+            </button>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--sk-dim)]">Cyclic opposite (180° − θ):</span>
-            <strong className="text-[var(--sk-acc-ink)]">{cyclicOpp}°</strong>
-          </div>
-        </div>
+        )}
       </div>
 
-      <svg
-        viewBox="0 0 220 200"
-        className="w-full max-w-[230px] mx-auto bg-[var(--sk-surface)] border-[1.5px] border-[var(--sk-line)] rounded-xl"
-        role="img"
-        aria-label="Circle theorem angle at centre demonstration"
-      >
-        <circle cx="110" cy="100" r="76" fill="white" stroke="#B8B3FF" strokeWidth="1.8" />
-        {/* Chord endpoints A, B */}
-        <line x1="56" y1="154" x2="110" y2="24" stroke="#6D69F2" strokeWidth="2.2" />
-        <line x1="164" y1="154" x2="110" y2="24" stroke="#6D69F2" strokeWidth="2.2" />
-        {/* Centre lines */}
-        <line x1="56" y1="154" x2="110" y2="100" stroke="#FF5FA8" strokeWidth="2.2" />
-        <line x1="164" y1="154" x2="110" y2="100" stroke="#FF5FA8" strokeWidth="2.2" />
-        <circle cx="110" cy="100" r="3.5" fill="#1D1A4A" />
-        <text x="110" y="54" fontSize="11" textAnchor="middle" fill="#5B57E8" fontWeight="700">
-          {circumAngle}°
-        </text>
-        <text x="110" y="128" fontSize="11" textAnchor="middle" fill="#C0266B" fontWeight="700">
-          {centreAngle}°
-        </text>
-      </svg>
+      {explorerMode === 'cyclic-proof' ? (
+        <div className="grid md:grid-cols-2 gap-6 items-center">
+          {/* Interactive Proof SVG matching 2a + 2b = 360° construction */}
+          <div className="space-y-2">
+            <svg
+              ref={svgRef}
+              viewBox="0 0 320 296"
+              data-testid="cyclic-quad-proof-svg"
+              onPointerMove={handleSvgPointerMove}
+              onPointerUp={stopDragging}
+              onPointerCancel={stopDragging}
+              onPointerLeave={stopDragging}
+              className="w-full max-w-[330px] mx-auto bg-white border-[1.5px] border-[var(--sk-line)] rounded-2xl touch-none select-none shadow-xs"
+              role="img"
+              aria-label={`Cyclic quadrilateral opposite angles proof: a equals ${roundedA} degrees, 2a equals ${rounded2A} degrees, b equals ${roundedB} degrees, 2b equals ${rounded2B} degrees`}
+            >
+              {/* Circle outline */}
+              <circle
+                cx={geom.cx}
+                cy={geom.cy}
+                r={geom.r}
+                fill="#FCFDFF"
+                stroke="#0F172A"
+                strokeWidth="3"
+              />
+
+              {/* Central angle 2a (Orange, facing right arc ABC) */}
+              <path
+                d={geom.arcs.centre2A}
+                fill="none"
+                stroke="#EA580C"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                opacity={orangeDimmed ? 0.2 : 1}
+              />
+
+              {/* Central angle 2b (Blue, facing left arc CDA) */}
+              <path
+                d={geom.arcs.centre2B}
+                fill="none"
+                stroke="#2563EB"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                opacity={blueDimmed ? 0.2 : 1}
+              />
+
+              {/* Circumference angle a at vertex D (Orange) */}
+              <path
+                d={geom.arcs.vertexA}
+                fill="none"
+                stroke="#EA580C"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                opacity={orangeDimmed ? 0.2 : 1}
+              />
+
+              {/* Circumference angle b at vertex B (Blue) */}
+              <path
+                d={geom.arcs.vertexB}
+                fill="none"
+                stroke="#2563EB"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                opacity={blueDimmed ? 0.2 : 1}
+              />
+
+              {/* Cyclic quadrilateral chords A-B-C-D */}
+              <polygon
+                points={`${geom.points.A.x},${geom.points.A.y} ${geom.points.B.x},${geom.points.B.y} ${geom.points.C.x},${geom.points.C.y} ${geom.points.D.x},${geom.points.D.y}`}
+                fill="none"
+                stroke="#0F172A"
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+              />
+
+              {/* Two radii from centre O to A and C */}
+              <line
+                x1={geom.cx}
+                y1={geom.cy}
+                x2={geom.points.A.x}
+                y2={geom.points.A.y}
+                stroke="#0F172A"
+                strokeWidth="2.6"
+              />
+              <line
+                x1={geom.cx}
+                y1={geom.cy}
+                x2={geom.points.C.x}
+                y2={geom.points.C.y}
+                stroke="#0F172A"
+                strokeWidth="2.6"
+              />
+
+              {/* Red centre dot O */}
+              <circle cx={geom.cx} cy={geom.cy} r="5" fill="#EF4444" stroke="#FFFFFF" strokeWidth="1.2" />
+
+              {/* Angle labels a, 2a, b, 2b */}
+              <text
+                x={geom.labels.a.x}
+                y={geom.labels.a.y + 4}
+                textAnchor="middle"
+                fontSize={showDegreesOnDiagram ? '12.5' : '16'}
+                fontWeight="800"
+                fill="#C2410C"
+                opacity={orangeDimmed ? 0.22 : 1}
+              >
+                {showDegreesOnDiagram ? `${roundedA}°` : 'a'}
+              </text>
+              <text
+                x={geom.labels.twoA.x}
+                y={geom.labels.twoA.y + 4}
+                textAnchor="middle"
+                fontSize={showDegreesOnDiagram ? '11.5' : '15'}
+                fontWeight="800"
+                fill="#C2410C"
+                opacity={orangeDimmed ? 0.22 : 1}
+              >
+                {showDegreesOnDiagram ? `${rounded2A}°` : '2a'}
+              </text>
+
+              <text
+                x={geom.labels.b.x}
+                y={geom.labels.b.y + 4}
+                textAnchor="middle"
+                fontSize={showDegreesOnDiagram ? '12.5' : '16'}
+                fontWeight="800"
+                fill="#1D4ED8"
+                opacity={blueDimmed ? 0.22 : 1}
+              >
+                {showDegreesOnDiagram ? `${roundedB}°` : 'b'}
+              </text>
+              <text
+                x={geom.labels.twoB.x}
+                y={geom.labels.twoB.y + 4}
+                textAnchor="middle"
+                fontSize={showDegreesOnDiagram ? '11.5' : '15'}
+                fontWeight="800"
+                fill="#1D4ED8"
+                opacity={blueDimmed ? 0.22 : 1}
+              >
+                {showDegreesOnDiagram ? `${rounded2B}°` : '2b'}
+              </text>
+
+              {/* Draggable vertices A, B, C, D */}
+              {(['A', 'B', 'C', 'D'] as const).map((key) => {
+                const pt = geom.points[key];
+                const lbl = geom.labels[key];
+                const isActive = draggingVertex === key;
+                const fill =
+                  key === 'D' ? '#EA580C' : key === 'B' ? '#2563EB' : '#0F172A';
+                return (
+                  <g key={key}>
+                    <text
+                      x={lbl.x}
+                      y={lbl.y + 3.5}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="700"
+                      fill="#475569"
+                    >
+                      {key}
+                    </text>
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isActive ? 9 : 7}
+                      fill={fill}
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
+                      className="cursor-grab active:cursor-grabbing"
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        setDraggingVertex(key);
+                      }}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            <p className="text-[11px] text-center text-[var(--sk-dim)]">
+              Drag vertices <strong className="text-[var(--sk-ink)]">A, B, C, D</strong> on the circle — sliding <strong className="text-[#C2410C]">D</strong> or <strong className="text-[#1D4ED8]">B</strong> along its arc leaves <em>a</em> and <em>b</em> unchanged!
+            </p>
+          </div>
+
+          {/* Controls + Step-by-step Proof Readout */}
+          <div className="space-y-3.5">
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <label htmlFor="cyclic-angle-a" className="font-semibold text-[var(--sk-ink)]">
+                  Circumference Angle <span className="text-[#C2410C] font-bold">a</span> (at vertex D)
+                </label>
+                <span className="font-mono tabular-nums font-bold text-[#C2410C]">{roundedA}°</span>
+              </div>
+              <SakugaSlider
+                id="cyclic-angle-a"
+                min={35}
+                max={145}
+                step={1}
+                value={roundedA}
+                onChange={(val) => setQuadAngles((prev) => anglesForTargetA(val, prev))}
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setQuadAngles(DEFAULT_CYCLIC_ANGLES)}
+                className="px-2.5 py-1 text-[11px] font-semibold sk-btn-subtle cursor-pointer"
+              >
+                a = 106°, b = 74°
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuadAngles((prev) => anglesForTargetA(64, prev))}
+                className="px-2.5 py-1 text-[11px] font-semibold sk-btn-subtle cursor-pointer"
+              >
+                a = 64°, b = 116°
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuadAngles((prev) => anglesForTargetA(90, prev))}
+                className="px-2.5 py-1 text-[11px] font-semibold sk-btn-subtle cursor-pointer"
+              >
+                a = 90°, b = 90°
+              </button>
+            </div>
+
+            {/* Proof Step Focus Buttons */}
+            <div role="group" aria-label="Highlight proof step" className="grid grid-cols-3 gap-1 sk-tabs">
+              <button
+                type="button"
+                data-active={proofFocus === 'all'}
+                onClick={() => setProofFocus('all')}
+                className="px-2 py-1 text-[11px] font-semibold cursor-pointer sk-tab"
+              >
+                Full Proof
+              </button>
+              <button
+                type="button"
+                data-active={proofFocus === 'orange'}
+                onClick={() => setProofFocus('orange')}
+                className="px-2 py-1 text-[11px] font-semibold cursor-pointer sk-tab"
+              >
+                Orange (a, 2a)
+              </button>
+              <button
+                type="button"
+                data-active={proofFocus === 'blue'}
+                onClick={() => setProofFocus('blue')}
+                className="px-2 py-1 text-[11px] font-semibold cursor-pointer sk-tab"
+              >
+                Blue (b, 2b)
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs sk-card-soft p-3.5">
+              <div className="font-bold text-[var(--sk-ink)]">
+                Why opposite angles sum to 180° (Proof):
+              </div>
+              <div className="space-y-1.5 font-mono">
+                <div
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition-opacity ${
+                    orangeDimmed ? 'opacity-45' : 'opacity-100'
+                  } bg-orange-50 border-orange-200 text-orange-900`}
+                >
+                  <span>1. Centre = 2 × circum (arc ABC):</span>
+                  <strong>a = {roundedA}° ⇒ 2a = {rounded2A}°</strong>
+                </div>
+                <div
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition-opacity ${
+                    blueDimmed ? 'opacity-45' : 'opacity-100'
+                  } bg-blue-50 border-blue-200 text-blue-900`}
+                >
+                  <span>2. Centre = 2 × circum (arc CDA):</span>
+                  <strong>b = {roundedB}° ⇒ 2b = {rounded2B}°</strong>
+                </div>
+                <div className="pt-1.5 border-t border-[var(--sk-line)] space-y-1 text-[var(--sk-ink)]">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--sk-dim)]">3. Angles around centre O:</span>
+                    <strong>2a + 2b = {rounded2A}° + {rounded2B}° = 360°</strong>
+                  </div>
+                  <div className="flex justify-between text-[var(--sk-pri)]">
+                    <span className="font-sans font-semibold">4. Divide both sides by 2:</span>
+                    <strong>a + b = {roundedA}° + {roundedB}° = 180°</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-6 items-center">
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <label htmlFor="circle-theta" className="font-semibold text-[var(--sk-ink)]">
+                  Circumference Angle θ (degrees)
+                </label>
+                <span className="font-mono tabular-nums font-bold text-[var(--sk-pri)]">{circumAngle}°</span>
+              </div>
+              <SakugaSlider
+                id="circle-theta"
+                min={20}
+                max={75}
+                step={1}
+                value={circumAngle}
+                onChange={setCircumAngle}
+              />
+            </div>
+            <div className="space-y-2 text-xs sk-card-soft p-3.5 font-mono">
+              <div className="flex justify-between">
+                <span className="text-[var(--sk-dim)]">Angle at centre (2θ):</span>
+                <strong className="text-emerald-700">{centreAngle}°</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--sk-dim)]">Cyclic opposite (180° − θ):</span>
+                <strong className="text-[var(--sk-acc-ink)]">{cyclicOpp}°</strong>
+              </div>
+            </div>
+          </div>
+
+          <svg
+            viewBox="0 0 220 200"
+            className="w-full max-w-[230px] mx-auto bg-[var(--sk-surface)] border-[1.5px] border-[var(--sk-line)] rounded-xl"
+            role="img"
+            aria-label="Circle theorem angle at centre demonstration"
+          >
+            <circle cx="110" cy="100" r="76" fill="white" stroke="#B8B3FF" strokeWidth="1.8" />
+            {/* Chord endpoints A, B */}
+            <line x1="56" y1="154" x2="110" y2="24" stroke="#6D69F2" strokeWidth="2.2" />
+            <line x1="164" y1="154" x2="110" y2="24" stroke="#6D69F2" strokeWidth="2.2" />
+            {/* Centre lines */}
+            <line x1="56" y1="154" x2="110" y2="100" stroke="#FF5FA8" strokeWidth="2.2" />
+            <line x1="164" y1="154" x2="110" y2="100" stroke="#FF5FA8" strokeWidth="2.2" />
+            <circle cx="110" cy="100" r="3.5" fill="#1D1A4A" />
+            <text x="110" y="54" fontSize="11" textAnchor="middle" fill="#5B57E8" fontWeight="700">
+              {circumAngle}°
+            </text>
+            <text x="110" y="128" fontSize="11" textAnchor="middle" fill="#C0266B" fontWeight="700">
+              {centreAngle}°
+            </text>
+          </svg>
+        </div>
+      )}
     </div>
   );
 };
@@ -877,7 +1258,7 @@ export const TopicSandbox: React.FC<TopicSandboxProps> = ({ type, topicId }) => 
       {type === 'percentage-interest' && <CompoundInterestSandbox />}
       {isGeoGebra && <GeoGebraGraphTool topicId={topicId} allowPresetSwitch={true} />}
       {type === 'trigonometry-triangle' && <TrigTriangleSandbox />}
-      {type === 'circle-theorems' && <CircleTheoremSandbox />}
+      {type === 'circle-theorems' && <CircleTheoremSandbox topicId={topicId} />}
       {type === 'probability-tree' && <ProbabilityTreeSandbox />}
       {type === 'mensuration-3d' && <MensurationSandbox />}
       {type === 'standard-form' && <StandardFormSandbox />}
