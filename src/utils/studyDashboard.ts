@@ -98,22 +98,96 @@ export function loadDashboardState(): DashboardStoreState {
   try {
     const raw = window.localStorage.getItem(DASHBOARD_STORAGE_KEY);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<DashboardStoreState>;
+    const parsedRaw: unknown = JSON.parse(raw);
+    if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
+      return fallback;
+    }
+    const parsed = parsedRaw as Partial<DashboardStoreState>;
+
+    const safeMinutesMap: Record<string, number> = {};
+    if (
+      parsed.dailyMinutesByDate &&
+      typeof parsed.dailyMinutesByDate === 'object' &&
+      !Array.isArray(parsed.dailyMinutesByDate)
+    ) {
+      for (const [k, v] of Object.entries(parsed.dailyMinutesByDate)) {
+        if (typeof k === 'string' && typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+          safeMinutesMap[k] = v;
+        }
+      }
+    }
+
+    const safeBookmarks = Array.isArray(parsed.bookmarks)
+      ? parsed.bookmarks.filter(
+          (b): b is StudyBookmarkItem =>
+            Boolean(b) &&
+            typeof b === 'object' &&
+            typeof b.id === 'string' &&
+            typeof b.title === 'string' &&
+            Boolean(b.route) &&
+            typeof b.route === 'object' &&
+            typeof b.route.view === 'string'
+        )
+      : [];
+
+    const safeExamDates = Array.isArray(parsed.examDates)
+      ? parsed.examDates.filter(
+          (e): e is ExamCountdownItem =>
+            Boolean(e) &&
+            typeof e === 'object' &&
+            typeof e.id === 'string' &&
+            typeof e.title === 'string' &&
+            typeof e.dateIso === 'string'
+        )
+      : [];
+
+    const safeTasks = Array.isArray(parsed.tasks)
+      ? parsed.tasks.filter(
+          (t): t is StudyTaskItem =>
+            Boolean(t) &&
+            typeof t === 'object' &&
+            typeof t.id === 'string' &&
+            typeof t.title === 'string' &&
+            typeof t.done === 'boolean'
+        )
+      : [];
+
+    const safeCalendarEvents = Array.isArray(parsed.calendarEvents)
+      ? parsed.calendarEvents.filter(
+          (ev): ev is CalendarStudyEvent =>
+            Boolean(ev) &&
+            typeof ev === 'object' &&
+            typeof ev.id === 'string' &&
+            typeof ev.dateIso === 'string' &&
+            typeof ev.title === 'string'
+        )
+      : [];
+
+    const safeMockHistory = Array.isArray(parsed.mockHistory)
+      ? parsed.mockHistory.filter(
+          (m): m is MockAttemptRecord =>
+            Boolean(m) &&
+            typeof m === 'object' &&
+            typeof m.id === 'string' &&
+            typeof m.title === 'string'
+        )
+      : [];
+
     return {
       version: 1,
       dailyGoalMinutes:
-        typeof parsed.dailyGoalMinutes === 'number' && parsed.dailyGoalMinutes >= 10 && parsed.dailyGoalMinutes <= 480
+        typeof parsed.dailyGoalMinutes === 'number' &&
+        Number.isFinite(parsed.dailyGoalMinutes) &&
+        parsed.dailyGoalMinutes >= 10 &&
+        parsed.dailyGoalMinutes <= 480
           ? parsed.dailyGoalMinutes
           : 60,
-      dailyMinutesByDate:
-        parsed.dailyMinutesByDate && typeof parsed.dailyMinutesByDate === 'object'
-          ? parsed.dailyMinutesByDate
-          : {},
-      examDates: Array.isArray(parsed.examDates) ? parsed.examDates : [],
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-      calendarEvents: Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [],
-      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
-      mockHistory: Array.isArray(parsed.mockHistory) ? parsed.mockHistory : [],
+      dailyMinutesByDate: safeMinutesMap,
+      examDates: safeExamDates,
+      tasks: safeTasks,
+      calendarEvents: safeCalendarEvents,
+      bookmarks: safeBookmarks,
+      mockHistory: safeMockHistory,
     };
   } catch {
     return fallback;

@@ -61,8 +61,10 @@ const STORAGE_KEYS: Record<SubjectCode, { studied: string; weak: string }> = {
 function readStoredTopicList(key: string): string[] {
   try {
     const saved = window.localStorage.getItem(key);
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed: unknown = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
+      : [];
   } catch {
     return [];
   }

@@ -102,8 +102,16 @@ export function loadCustomFlashcards(): FlashcardItem[] {
   try {
     const raw = window.localStorage.getItem(CUSTOM_FLASHCARDS_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as FlashcardItem[]) : [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (c): c is FlashcardItem =>
+        Boolean(c) &&
+        typeof c === 'object' &&
+        typeof (c as Partial<FlashcardItem>).id === 'string' &&
+        typeof (c as Partial<FlashcardItem>).front === 'string' &&
+        typeof (c as Partial<FlashcardItem>).back === 'string'
+    );
   } catch {
     return [];
   }
@@ -123,8 +131,15 @@ export function loadFlashcardMasteryMap(): Record<string, FlashcardMasteryStatus
   try {
     const raw = window.localStorage.getItem(FLASHCARD_MASTERY_STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, FlashcardMasteryStatus>) : {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const safe: Record<string, FlashcardMasteryStatus> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (v === 'new' || v === 'review' || v === 'mastered') {
+        safe[k] = v;
+      }
+    }
+    return safe;
   } catch {
     return {};
   }

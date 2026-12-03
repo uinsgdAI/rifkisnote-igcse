@@ -6,11 +6,17 @@ import {
   computeMilestonesSummary,
   computeStudyStreak,
   computeWeeklyTrend,
+  DASHBOARD_STORAGE_KEY,
+  loadDashboardState,
 } from './studyDashboard';
 import {
   buildAutoFlashcardsFromSyllabus,
   countFlashcardMastery,
+  CUSTOM_FLASHCARDS_STORAGE_KEY,
   filterFlashcards,
+  FLASHCARD_MASTERY_STORAGE_KEY,
+  loadCustomFlashcards,
+  loadFlashcardMasteryMap,
 } from './flashcardEngine';
 import {
   buildDefaultMockSlots,
@@ -260,4 +266,48 @@ test('App routes support /dashboard, /flashcards, and /practice/*/mock-builder f
   assert.equal(buildAppRoutePath({ view: 'dashboard', subject: '0606' }), '/0606/dashboard');
   assert.equal(buildAppRoutePath({ view: 'flashcards', subject: '0580' }), '/flashcards');
   assert.equal(resolvePracticeSection('mock-builder'), 'mock-builder');
+});
+
+test('Storage loaders recover safely from null, array, or malformed legacy localStorage payloads', () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  (globalThis as { window: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    },
+  };
+
+  try {
+    store.set(DASHBOARD_STORAGE_KEY, 'null');
+    store.set(CUSTOM_FLASHCARDS_STORAGE_KEY, 'null');
+    store.set(FLASHCARD_MASTERY_STORAGE_KEY, '[]');
+    const d1 = loadDashboardState();
+    assert.equal(d1.dailyGoalMinutes, 60);
+    assert.deepEqual(d1.bookmarks, []);
+    assert.deepEqual(loadCustomFlashcards(), []);
+    assert.deepEqual(loadFlashcardMasteryMap(), {});
+
+    store.set(
+      DASHBOARD_STORAGE_KEY,
+      JSON.stringify({
+        dailyGoalMinutes: 'bad',
+        dailyMinutesByDate: ['invalid'],
+        bookmarks: [{ id: 'broken-only' }, null],
+        tasks: [{ bad: true }],
+      })
+    );
+    const d2 = loadDashboardState();
+    assert.equal(d2.dailyGoalMinutes, 60);
+    assert.deepEqual(d2.dailyMinutesByDate, {});
+    assert.deepEqual(d2.bookmarks, []);
+    assert.deepEqual(d2.tasks, []);
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  }
 });
