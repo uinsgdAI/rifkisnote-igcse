@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ChevronRight, Pin } from 'lucide-react';
 import type { SubjectCode } from '../types/syllabus';
 import { KaTeXFormula } from './MathText';
 
@@ -167,6 +167,8 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
   subject = '0580',
   onClose,
 }) => {
+  const [pinnedForAnnotate, setPinnedForAnnotate] = useState(false);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -184,17 +186,19 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[var(--sk-ink)]/30 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex justify-end ${
+        pinnedForAnnotate ? 'pointer-events-none' : 'bg-[var(--sk-ink)]/30 backdrop-blur-[1px]'
+      }`}
       role="dialog"
-      aria-modal="true"
+      aria-modal={!pinnedForAnnotate}
       aria-labelledby="formula-sheet-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!pinnedForAnnotate && e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="bg-white border-l-2 border-[var(--sk-ink)] w-full sm:w-[470px] md:w-[520px] h-full flex flex-col shadow-[-6px_0_24px_rgba(15,37,87,0.16)]">
-        <div className="px-5 py-4 border-b-[1.5px] border-[var(--sk-line)] flex items-center justify-between gap-4 bg-[var(--sk-surface)]">
-          <div>
+      <aside className="pointer-events-auto bg-white border-l-2 border-[var(--sk-ink)] w-full sm:w-[470px] md:w-[520px] h-full flex flex-col shadow-[-6px_0_24px_rgba(15,37,87,0.16)]">
+        <div className="px-5 py-4 border-b-[1.5px] border-[var(--sk-line)] flex items-center justify-between gap-3 bg-[var(--sk-surface)]">
+          <div className="min-w-0">
             <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)] mb-0.5">
               Quick Formula Sidebar · {subject}
             </div>
@@ -209,14 +213,33 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                 : 'Printed exam formulas vs essential memorised formulas (2025–2027)'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close formula sheet"
-            className="p-2 rounded-xl text-[var(--sk-dim)] hover:text-[var(--sk-ink)] hover:bg-white border border-transparent hover:border-[var(--sk-line)] cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="pin-formula-sidebar-btn"
+              aria-pressed={pinnedForAnnotate}
+              onClick={() => setPinnedForAnnotate((v) => !v)}
+              title="Keep sidebar open while annotating PDFs on the left"
+              className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                pinnedForAnnotate
+                  ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)] border-[var(--sk-pri)]'
+                  : 'bg-white text-[var(--sk-dim)] border-[var(--sk-line)] hover:text-[var(--sk-ink)]'
+              }`}
+            >
+              <Pin className="w-3.5 h-3.5 shrink-0" />
+              <span>{pinnedForAnnotate ? 'Pinned' : 'Allow Annotate'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="hide-formula-sidebar-btn"
+              onClick={onClose}
+              aria-label="Hide formula sidebar"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-[var(--sk-ink)] bg-white hover:bg-[var(--sk-chip)] border border-[var(--sk-line)] cursor-pointer shrink-0"
+            >
+              <ChevronRight className="w-4 h-4 shrink-0" />
+              <span>Hide</span>
+            </button>
+          </div>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-6 flex-1">

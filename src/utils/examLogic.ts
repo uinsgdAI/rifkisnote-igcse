@@ -773,3 +773,26 @@ export function findMatchingSyllabusTopics(
     .slice(0, limit);
 }
 
+export const TOOLS_SIDEBAR_HIDDEN_KEY = 'rifkis_tools_sidebar_hidden_v1';
+
+export function readToolsSidebarHidden(): boolean {
+  try {
+    return window.localStorage.getItem(TOOLS_SIDEBAR_HIDDEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeToolsSidebarHidden(hidden: boolean): void {
+  try {
+    if (hidden) {
+      window.localStorage.setItem(TOOLS_SIDEBAR_HIDDEN_KEY, 'true');
+    } else {
+      window.localStorage.removeItem(TOOLS_SIDEBAR_HIDDEN_KEY);
+    }
+  } catch {
+    // ignore storage quota or restricted context errors
+  }
+}
+
+

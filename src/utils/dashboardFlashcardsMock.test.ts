@@ -27,7 +27,14 @@ import {
 import { handleMockPdfApiRequest, type MockPdfStorageAdapter } from './mockPdfServer';
 import { SYLLABUS_0580 } from '../data/syllabus0580';
 import { SYLLABUS_0606 } from '../data/syllabus0606';
-import { buildAppRoutePath, parseAppRoute, resolvePracticeSection } from './examLogic';
+import {
+  buildAppRoutePath,
+  parseAppRoute,
+  readToolsSidebarHidden,
+  resolvePracticeSection,
+  TOOLS_SIDEBAR_HIDDEN_KEY,
+  writeToolsSidebarHidden,
+} from './examLogic';
 
 function createMemoryMockStorage(): MockPdfStorageAdapter {
   const jsonMap = new Map<string, string>();
@@ -303,6 +310,13 @@ test('Storage loaders recover safely from null, array, or malformed legacy local
     assert.deepEqual(d2.dailyMinutesByDate, {});
     assert.deepEqual(d2.bookmarks, []);
     assert.deepEqual(d2.tasks, []);
+
+    assert.equal(readToolsSidebarHidden(), false);
+    writeToolsSidebarHidden(true);
+    assert.equal(store.get(TOOLS_SIDEBAR_HIDDEN_KEY), 'true');
+    assert.equal(readToolsSidebarHidden(), true);
+    writeToolsSidebarHidden(false);
+    assert.equal(readToolsSidebarHidden(), false);
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;
