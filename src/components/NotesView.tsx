@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
   BookOpen,
   CheckCircle2,
   Columns2,
@@ -44,7 +45,9 @@ interface NotesViewProps {
   note: SubtopicNote;
   studiedTopicIds: string[];
   weakTopicIds: string[];
+  isBookmarked?: boolean;
   onToggleStudied: (topicId: string) => void;
+  onToggleBookmark?: () => void;
   onClearWeakTopic: (topicId: string) => void;
   onNavigate: (route: AppRoute) => void;
 }
@@ -57,7 +60,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
   note,
   studiedTopicIds,
   weakTopicIds,
+  isBookmarked = false,
   onToggleStudied,
+  onToggleBookmark,
   onClearWeakTopic,
   onNavigate,
 }) => {
@@ -174,7 +179,23 @@ export const NotesView: React.FC<NotesViewProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onToggleBookmark && (
+                <button
+                  type="button"
+                  data-testid="notes-bookmark-btn"
+                  aria-pressed={isBookmarked}
+                  onClick={onToggleBookmark}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                    isBookmarked
+                      ? 'rounded-xl border-2 border-[var(--sk-acc)] bg-[var(--sk-acc-soft)] text-[var(--sk-acc-ink)]'
+                      : 'sk-btn-subtle'
+                  }`}
+                >
+                  <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
+                  {isBookmarked ? 'Bookmarked' : 'Bookmark'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={(e) => {

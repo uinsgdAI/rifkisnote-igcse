@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -8,18 +9,117 @@ import {
   fetchUpstreamPdfWithFallback,
   isAllowedPdfProxyUrl,
 } from './src/utils/papacambridge';
+import {
+  handleMockPdfApiRequest,
+  type MockPdfStorageAdapter,
+} from './src/utils/mockPdfServer';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function createLocalMockPdfStorage(baseDir: string): MockPdfStorageAdapter {
+  const resolveConfined = (key: string): string => {
+    const resolved = path.resolve(baseDir, key);
+    if (!resolved.startsWith(baseDir + path.sep)) {
+      throw new Error('Disallowed mock storage path');
+    }
+    return resolved;
+  };
+
+  return {
+    async readJson<T>(key: string): Promise<T | null> {
+      try {
+        const raw = await fs.readFile(resolveConfined(key), 'utf8');
+        return JSON.parse(raw) as T;
+      } catch {
+        return null;
+      }
+    },
+    async writeJson(key: string, value: unknown): Promise<void> {
+      const target = resolveConfined(key);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, JSON.stringify(value, null, 2), 'utf8');
+    },
+    async readPdf(key: string) {
+      try {
+        const buf = await fs.readFile(resolveConfined(key));
+        return { body: new Uint8Array(buf), size: buf.byteLength };
+      } catch {
+        return null;
+      }
+    },
+    async writePdf(key: string, bytes: Uint8Array): Promise<void> {
+      const target = resolveConfined(key);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, bytes);
+    },
+    async deleteObject(key: string): Promise<void> {
+      try {
+        await fs.unlink(resolveConfined(key));
+      } catch {
+        // ignore missing file
+      }
+    },
+  };
+}
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
   const isProd = process.env.NODE_ENV === 'production';
+  const mockStoreDir = path.resolve(__dirname, '.mock-pdfs-store');
+  const localMockStorage = createLocalMockPdfStorage(mockStoreDir);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  app.all(
+    '/api/mock-pdfs/*',
+    express.raw({ type: () => true, limit: '26mb' }),
+    async (req, res) => {
+      try {
+        const fullUrl = `${req.protocol}://${req.get('host') || 'localhost:3000'}${req.originalUrl}`;
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(req.headers)) {
+          if (typeof v === 'string') headers.set(k, v);
+          else if (Array.isArray(v)) headers.set(k, v.join(', '));
+        }
+        const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+        const rawBody =
+          hasBody && Buffer.isBuffer(req.body)
+            ? new Uint8Array(req.body)
+            : undefined;
+
+        const webReq = new Request(fullUrl, {
+          method: req.method,
+          headers,
+          body: rawBody,
+        });
+
+        const apiRes = await handleMockPdfApiRequest({
+          request: webReq,
+          storage: localMockStorage,
+          envAdminPin: process.env.MOCK_ADMIN_PIN,
+          envSessionSecret: process.env.MOCK_SESSION_SECRET,
+        });
+
+        if (!apiRes) {
+          res.status(404).json({ error: 'Not found' });
+          return;
+        }
+
+        res.status(apiRes.status);
+        apiRes.headers.forEach((value, key) => {
+          res.setHeader(key, value);
+        });
+        const buf = Buffer.from(await apiRes.arrayBuffer());
+        res.send(buf);
+      } catch {
+        res.status(500).json({ error: 'Mock PDF server error' });
+      }
+    }
+  );
 
   app.get('/api/papacambridge/sessions', async (req, res) => {
     const rawSubject = typeof req.query.subject === 'string' ? req.query.subject : '0580';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ClipboardCheck, FileText, Menu, X } from 'lucide-react';
+import { ChevronDown, ClipboardCheck, FileText, Menu, Sparkles, X } from 'lucide-react';
 import type { AppRoute, SubjectCode } from '../types/syllabus';
 import type { PracticeSectionMode } from '../utils/examLogic';
 import { loadSubjectSyllabus, preloadRouteView } from '../utils/routePreloaders';
@@ -81,8 +81,21 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Concise single-line nav links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-3 lg:gap-5 text-xs lg:text-sm font-semibold"
+          className="hidden md:flex items-center gap-2.5 lg:gap-4 text-xs lg:text-sm font-semibold"
         >
+          <button
+            type="button"
+            onPointerEnter={() => preloadRouteView('dashboard')}
+            onFocus={() => preloadRouteView('dashboard')}
+            onClick={() => onNavigate({ view: 'dashboard', subject: activeSubject })}
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+              activeView === 'dashboard'
+                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
+            }`}
+          >
+            Dashboard
+          </button>
           <button
             type="button"
             onClick={() =>
@@ -196,11 +209,41 @@ export const Header: React.FC<HeaderProps> = ({
                       </div>
                     </div>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTopical('mock-builder')}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl flex items-start gap-2.5 transition-colors cursor-pointer ${
+                      activeView === 'practice' && activePracticeSection === 'mock-builder'
+                        ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)] border border-[var(--sk-pri-bright)]'
+                        : 'text-[var(--sk-ink)] hover:bg-[var(--sk-surface)] border border-transparent'
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4 mt-0.5 text-[var(--sk-pri)] shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold leading-tight">AI Mock Builder</div>
+                      <div className="text-[11px] font-normal text-[var(--sk-dim)] mt-0.5">
+                        4 PDF mock sets per paper · QP + MS
+                      </div>
+                    </div>
+                  </button>
                 </div>
               </div>
             )}
           </div>
 
+          <button
+            type="button"
+            onPointerEnter={() => preloadRouteView('flashcards')}
+            onFocus={() => preloadRouteView('flashcards')}
+            onClick={() => onNavigate({ view: 'flashcards', subject: activeSubject })}
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+              activeView === 'flashcards'
+                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
+            }`}
+          >
+            Flashcards
+          </button>
           <button
             type="button"
             onPointerEnter={() => preloadRouteView('graph')}
@@ -314,6 +357,20 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => {
+              onNavigate({ view: 'dashboard', subject: activeSubject });
+              onToggleMobileMenu();
+            }}
+            className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
+              activeView === 'dashboard'
+                ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
+                : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
+            }`}
+          >
+            Dashboard
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               onNavigate({ view: 'notes', subject: activeSubject, chapterId: 1, topicId: '1.1' });
               onToggleMobileMenu();
             }}
@@ -373,8 +430,37 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 Topical Paper
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' });
+                  onToggleMobileMenu();
+                }}
+                className={`block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl cursor-pointer ${
+                  activeView === 'practice' && activePracticeSection === 'mock-builder'
+                    ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
+                    : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
+                }`}
+              >
+                AI Mock Builder
+              </button>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate({ view: 'flashcards', subject: activeSubject });
+              onToggleMobileMenu();
+            }}
+            className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
+              activeView === 'flashcards'
+                ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
+                : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
+            }`}
+          >
+            Flashcards
+          </button>
 
           <button
             type="button"

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { SakugaCanvasOverlay } from './components/SakugaCanvasOverlay';
 import { UniversalPageScroller } from './components/UniversalPageScroller';
@@ -12,18 +12,38 @@ import {
 } from './utils/examLogic';
 import { startBackgroundAppWarmup, setBackgroundWarmupPaused } from './utils/backgroundPreloader';
 import {
+  loadFlashcardsView,
   loadFormulaSheetModal,
   loadGraphCalculatorModal,
   loadNotesView,
   loadPastPapersView,
   loadPracticeExamView,
+  loadStudyDashboardView,
   loadSubjectSyllabus,
   preloadAllAppViews,
 } from './utils/routePreloaders';
+import {
+  formatDateIsoLocal,
+  loadDashboardState,
+  saveDashboardState,
+  type DashboardStoreState,
+} from './utils/studyDashboard';
+import {
+  buildAutoFlashcardsFromSyllabus,
+  countFlashcardMastery,
+  loadCustomFlashcards,
+  loadFlashcardMasteryMap,
+  saveCustomFlashcards,
+  saveFlashcardMasteryMap,
+  type FlashcardItem,
+  type FlashcardMasteryStatus,
+} from './utils/flashcardEngine';
 
+const StudyDashboardView = lazy(loadStudyDashboardView);
 const NotesView = lazy(loadNotesView);
 const PastPapersView = lazy(loadPastPapersView);
 const PracticeExamView = lazy(loadPracticeExamView);
+const FlashcardsView = lazy(loadFlashcardsView);
 const FormulaSheetModal = lazy(loadFormulaSheetModal);
 const GraphCalculatorModal = lazy(loadGraphCalculatorModal);
 
@@ -93,9 +113,71 @@ export default function App() {
     '0606': readStoredTopicList(STORAGE_KEYS['0606'].weak),
   }));
 
+  const [dashboardState, setDashboardState] = useState<DashboardStoreState>(() => loadDashboardState());
+  const [customFlashcards, setCustomFlashcards] = useState<FlashcardItem[]>(() => loadCustomFlashcards());
+  const [flashcardMasteryMap, setFlashcardMasteryMap] = useState<Record<string, FlashcardMasteryStatus>>(
+    () => loadFlashcardMasteryMap()
+  );
+
   const studiedTopicIds = studiedBySubject[activeSubject];
   const weakTopicIds = weakBySubject[activeSubject];
   const activeSyllabus = syllabusBySubject[activeSubject];
+
+  const updateDashboardState = useCallback(
+    (updater: (prev: DashboardStoreState) => DashboardStoreState) => {
+      setDashboardState((prev) => {
+        const next = updater(prev);
+        saveDashboardState(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleAddCustomFlashcard = useCallback(
+    (card: Omit<FlashcardItem, 'id' | 'source'>) => {
+      const created: FlashcardItem = {
+        ...card,
+        id: `custom:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+        source: 'custom',
+      };
+      setCustomFlashcards((prev) => {
+        const next = [created, ...prev];
+        saveCustomFlashcards(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleDeleteCustomFlashcard = useCallback((cardId: string) => {
+    setCustomFlashcards((prev) => {
+      const next = prev.filter((c) => c.id !== cardId);
+      saveCustomFlashcards(next);
+      return next;
+    });
+  }, []);
+
+  const handleSetFlashcardMastery = useCallback(
+    (cardId: string, status: FlashcardMasteryStatus) => {
+      setFlashcardMasteryMap((prev) => {
+        const next = { ...prev, [cardId]: status };
+        saveFlashcardMasteryMap(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const flashcardCounts = useMemo(() => {
+    if (!activeSyllabus) {
+      return { total: 0, mastered: 0, review: 0 };
+    }
+    const auto = buildAutoFlashcardsFromSyllabus(activeSubject, activeSyllabus);
+    const combined = [...customFlashcards.filter((c) => c.subject === activeSubject), ...auto];
+    const counts = countFlashcardMastery(combined, flashcardMasteryMap);
+    return { total: counts.total, mastered: counts.mastered, review: counts.review };
+  }, [activeSyllabus, activeSubject, customFlashcards, flashcardMasteryMap]);
 
   useEffect(() => {
     if (syllabusBySubject[activeSubject]) return;
@@ -174,7 +256,11 @@ export default function App() {
   const handleSwitchSubject = useCallback(
     (nextSubject: SubjectCode) => {
       void loadSubjectSyllabus(nextSubject).catch(() => undefined);
-      if (route.view === 'past-papers') {
+      if (route.view === 'dashboard') {
+        navigate({ view: 'dashboard', subject: nextSubject });
+      } else if (route.view === 'flashcards') {
+        navigate({ view: 'flashcards', subject: nextSubject });
+      } else if (route.view === 'past-papers') {
         navigate({ view: 'past-papers', subject: nextSubject });
       } else if (route.view === 'practice') {
         const section = resolvePracticeSection(route.mode, route.topicalPackId);
@@ -245,6 +331,39 @@ export default function App() {
     [activeSubject, syllabusBySubject, clearWeakTopic, showToast]
   );
 
+  const handleRecordMockCompletion = useCallback(
+    (record: {
+      subject: SubjectCode;
+      title: string;
+      mode: string;
+      scorePct?: number;
+      earnedMarks?: number;
+      totalMarks?: number;
+      durationSeconds: number;
+      source: 'procedural' | 'ai-pdf-vault';
+    }) => {
+      const todayIso = formatDateIsoLocal();
+      const addedMinutes = Math.max(1, Math.round(record.durationSeconds / 60));
+      updateDashboardState((prev) => ({
+        ...prev,
+        dailyMinutesByDate: {
+          ...prev.dailyMinutesByDate,
+          [todayIso]: (prev.dailyMinutesByDate[todayIso] ?? 0) + addedMinutes,
+        },
+        mockHistory: [
+          {
+            id: `mock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            ...record,
+            completedAt: new Date().toISOString(),
+          },
+          ...prev.mockHistory,
+        ].slice(0, 60),
+      }));
+      showToast(`Saved ${record.title} (+${addedMinutes}m logged to Dashboard)`);
+    },
+    [updateDashboardState, showToast]
+  );
+
   const activeNote = activeSyllabus
     ? (route.view === 'notes'
         ? findSubtopicInSyllabus(activeSyllabus, route.chapterId, route.topicId)
@@ -252,6 +371,50 @@ export default function App() {
       findSubtopicInSyllabus(activeSyllabus, 1, '1.1') ||
       activeSyllabus[0]?.subtopics[0]
     : undefined;
+
+  const activeNoteBookmarkId = activeNote ? `topic:${activeSubject}:${activeNote.id}` : '';
+  const isActiveNoteBookmarked = Boolean(
+    activeNoteBookmarkId && dashboardState.bookmarks.some((b) => b.id === activeNoteBookmarkId)
+  );
+
+  const handleToggleActiveNoteBookmark = useCallback(() => {
+    if (!activeNote) return;
+    const bookmarkId = `topic:${activeSubject}:${activeNote.id}`;
+    const alreadySaved = dashboardState.bookmarks.some((b) => b.id === bookmarkId);
+    updateDashboardState((prev) => {
+      if (prev.bookmarks.some((b) => b.id === bookmarkId)) {
+        return {
+          ...prev,
+          bookmarks: prev.bookmarks.filter((b) => b.id !== bookmarkId),
+        };
+      }
+      return {
+        ...prev,
+        bookmarks: [
+          {
+            id: bookmarkId,
+            subject: activeSubject,
+            kind: 'topic',
+            title: `${activeNote.code} ${activeNote.title}`,
+            subtitle: `${activeSubject} Chapter ${activeNote.chapterId} · Study Note`,
+            route: {
+              view: 'notes',
+              subject: activeSubject,
+              chapterId: activeNote.chapterId,
+              topicId: activeNote.id,
+            },
+            savedAt: new Date().toISOString(),
+          },
+          ...prev.bookmarks,
+        ],
+      };
+    });
+    showToast(
+      alreadySaved
+        ? `Removed ${activeNote.code} bookmark`
+        : `Bookmarked ${activeNote.code} in Study Dashboard`
+    );
+  }, [activeNote, activeSubject, dashboardState.bookmarks, updateDashboardState, showToast]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--sk-page)] text-[var(--sk-ink)] overflow-x-clip">
@@ -289,6 +452,19 @@ export default function App() {
           <ViewLoadingFallback subject={activeSubject} />
         ) : (
           <Suspense fallback={<ViewLoadingFallback subject={activeSubject} />}>
+            {route.view === 'dashboard' && (
+              <StudyDashboardView
+                subject={activeSubject}
+                syllabus={activeSyllabus}
+                dashboardState={dashboardState}
+                onUpdateDashboardState={updateDashboardState}
+                studiedTopicIds={studiedTopicIds}
+                weakTopicIds={weakTopicIds}
+                flashcardCounts={flashcardCounts}
+                onNavigate={navigate}
+              />
+            )}
+
             {route.view === 'notes' && activeNote && (
               <NotesView
                 subject={activeSubject}
@@ -298,7 +474,9 @@ export default function App() {
                 note={activeNote}
                 studiedTopicIds={studiedTopicIds}
                 weakTopicIds={weakTopicIds}
+                isBookmarked={isActiveNoteBookmarked}
                 onToggleStudied={toggleStudied}
+                onToggleBookmark={handleToggleActiveNoteBookmark}
                 onClearWeakTopic={clearWeakTopic}
                 onNavigate={navigate}
               />
@@ -327,7 +505,20 @@ export default function App() {
                 navNonce={practiceNavNonce}
                 onOpenFormulaSheet={() => setFormulaModalOpen(true)}
                 onFlagWeakTopics={flagWeakTopics}
+                onRecordMockCompletion={handleRecordMockCompletion}
                 onNavigate={navigate}
+              />
+            )}
+
+            {route.view === 'flashcards' && (
+              <FlashcardsView
+                subject={activeSubject}
+                syllabus={activeSyllabus}
+                customCards={customFlashcards}
+                masteryMap={flashcardMasteryMap}
+                onAddCustomCard={handleAddCustomFlashcard}
+                onDeleteCustomCard={handleDeleteCustomFlashcard}
+                onSetCardMastery={handleSetFlashcardMastery}
               />
             )}
           </Suspense>
@@ -341,33 +532,21 @@ export default function App() {
               ? 'Cambridge IGCSE Additional Mathematics (0606) · 2025–2027 Syllabus · Free Study Notes, Practice & Past Papers'
               : 'Cambridge IGCSE Mathematics (0580) · 2025–2027 Syllabus · Free Study Notes & Practice'}
           </div>
-          <div className="flex items-center gap-5">
-            {activeSubject === '0606' ? (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate({
-                    view: 'notes',
-                    subject: '0606',
-                    chapterId: 14,
-                    topicId: '14.1',
-                  })
-                }
-                className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
-              >
-                14.1 Calculus
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate({ view: 'notes', subject: '0580', chapterId: 1, topicId: '1.16' })
-                }
-                className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
-              >
-                1.16 Money
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'dashboard', subject: activeSubject })}
+              className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
+            >
+              Study Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'flashcards', subject: activeSubject })}
+              className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
+            >
+              Flashcards
+            </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'past-papers', subject: activeSubject })}
@@ -377,10 +556,12 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => navigate({ view: 'practice', subject: activeSubject })}
+              onClick={() =>
+                navigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' })
+              }
               className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
             >
-              Practice Exams
+              AI Mock Builder
             </button>
           </div>
         </div>

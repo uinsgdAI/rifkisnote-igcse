@@ -15,6 +15,16 @@ export const loadPracticeExamView = () =>
     default: m.PracticeExamView,
   }));
 
+export const loadStudyDashboardView = () =>
+  import('../components/StudyDashboardView').then((m) => ({
+    default: m.StudyDashboardView,
+  }));
+
+export const loadFlashcardsView = () =>
+  import('../components/FlashcardsView').then((m) => ({
+    default: m.FlashcardsView,
+  }));
+
 export const loadFormulaSheetModal = () =>
   import('../components/FormulaSheetModal').then((m) => ({
     default: m.FormulaSheetModal,
@@ -40,9 +50,11 @@ export function preloadAllAppViews(): Promise<void> {
   if (preloadedAll) return Promise.resolve();
   preloadedAll = true;
   return Promise.allSettled([
+    loadStudyDashboardView(),
     loadNotesView(),
     loadPracticeExamView(),
     loadPastPapersView(),
+    loadFlashcardsView(),
     loadFormulaSheetModal(),
     loadGraphCalculatorModal(),
     import('./pdfJsCache').then((m) => m.warmSharedPdfWorker()),
@@ -50,14 +62,18 @@ export function preloadAllAppViews(): Promise<void> {
 }
 
 export function preloadRouteView(
-  target: 'notes' | 'past-papers' | 'practice' | 'formula' | 'graph'
+  target: 'dashboard' | 'notes' | 'past-papers' | 'practice' | 'flashcards' | 'formula' | 'graph'
 ): void {
-  if (target === 'notes') {
+  if (target === 'dashboard') {
+    void loadStudyDashboardView().catch(() => undefined);
+  } else if (target === 'notes') {
     void loadNotesView().catch(() => undefined);
   } else if (target === 'past-papers') {
     void loadPastPapersView().catch(() => undefined);
   } else if (target === 'practice') {
     void loadPracticeExamView().catch(() => undefined);
+  } else if (target === 'flashcards') {
+    void loadFlashcardsView().catch(() => undefined);
   } else if (target === 'formula') {
     void loadFormulaSheetModal().catch(() => undefined);
   } else if (target === 'graph') {

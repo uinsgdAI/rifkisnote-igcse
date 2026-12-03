@@ -162,6 +162,9 @@ export interface TopicalPaperPack {
 }
 
 export type AppRoute =
+  | { view: 'dashboard'; subject?: SubjectCode }
   | { view: 'notes'; subject?: SubjectCode; chapterId: number; topicId: string }
   | { view: 'past-papers'; subject?: SubjectCode; sessionSlug?: string; paperFilename?: string }
-  | { view: 'practice'; subject?: SubjectCode; mode?: string; topicId?: string; topicalPackId?: string };
+  | { view: 'practice'; subject?: SubjectCode; mode?: string; topicId?: string; topicalPackId?: string }
+  | { view: 'flashcards'; subject?: SubjectCode; chapterId?: number };
+

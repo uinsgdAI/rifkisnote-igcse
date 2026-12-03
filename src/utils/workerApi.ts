@@ -5,6 +5,10 @@ import {
   fetchUpstreamPdfWithFallback,
   isAllowedPdfProxyUrl,
 } from './papacambridge';
+import {
+  handleMockPdfApiRequest,
+  type MockPdfStorageAdapter,
+} from './mockPdfServer';
 
 export interface R2ObjectBodyLike {
   body: ReadableStream<Uint8Array> | ArrayBuffer | Uint8Array | string | null;
@@ -25,10 +29,13 @@ export interface R2BucketBinding {
       };
     }
   ): Promise<unknown>;
+  delete?(key: string): Promise<unknown>;
 }
 
 export interface WorkerApiEnv {
   PDF_BUCKET?: R2BucketBinding;
+  MOCK_ADMIN_PIN?: string;
+  MOCK_SESSION_SECRET?: string;
 }
 
 export interface WorkerExecutionContext {
@@ -79,6 +86,44 @@ function parseValidatedSubjectParam(rawSubject: string | null): SubjectCode | nu
   return null;
 }
 
+function createR2MockPdfAdapter(bucket: R2BucketBinding): MockPdfStorageAdapter {
+  return {
+    async readJson<T>(key: string): Promise<T | null> {
+      const obj = await bucket.get(key);
+      if (!obj || obj.body === null) return null;
+      try {
+        const text = await new Response(obj.body as BodyInit).text();
+        return JSON.parse(text) as T;
+      } catch {
+        return null;
+      }
+    },
+    async writeJson(key: string, value: unknown): Promise<void> {
+      await bucket.put(key, JSON.stringify(value), {
+        httpMetadata: { contentType: 'application/json; charset=utf-8' },
+      });
+    },
+    async readPdf(key: string) {
+      const obj = await bucket.get(key);
+      if (!obj || obj.body === null) return null;
+      return {
+        body: obj.body as ReadableStream<Uint8Array> | ArrayBuffer | Uint8Array,
+        size: obj.size,
+      };
+    },
+    async writePdf(key: string, bytes: Uint8Array): Promise<void> {
+      await bucket.put(key, bytes, {
+        httpMetadata: { contentType: 'application/pdf' },
+      });
+    },
+    async deleteObject(key: string): Promise<void> {
+      if (typeof bucket.delete === 'function') {
+        await bucket.delete(key);
+      }
+    },
+  };
+}
+
 export async function handleApiRequest(
   request: Request,
   fetchImpl: typeof fetch = fetch,
@@ -89,14 +134,6 @@ export async function handleApiRequest(
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/')) {
     return null;
-  }
-
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
-  }
-
-  if (url.pathname === '/api/health') {
-    return jsonResponse({ ok: true, runtime: 'cloudflare-worker' }, 200, 'no-store');
   }
 
   const resolvedEdgeCacheOverride =
@@ -110,6 +147,27 @@ export async function handleApiRequest(
     envOrEdgeCache && !isCacheLike(envOrEdgeCache)
       ? (envOrEdgeCache as WorkerApiEnv)
       : undefined;
+
+  if (url.pathname.startsWith('/api/mock-pdfs/')) {
+    if (!env?.PDF_BUCKET) {
+      return jsonResponse({ error: 'R2 PDF_BUCKET binding is not configured.' }, 503);
+    }
+    const storage = createR2MockPdfAdapter(env.PDF_BUCKET);
+    return handleMockPdfApiRequest({
+      request,
+      storage,
+      envAdminPin: env.MOCK_ADMIN_PIN,
+      envSessionSecret: env.MOCK_SESSION_SECRET,
+    });
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  if (url.pathname === '/api/health') {
+    return jsonResponse({ ok: true, runtime: 'cloudflare-worker' }, 200, 'no-store');
+  }
 
   const edgeCache =
     resolvedEdgeCacheOverride !== undefined

@@ -44,6 +44,20 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
   const paperParam = params.get('paper') || undefined;
   const packParam = params.get('pack') || undefined;
 
+  if (clean === '/dashboard' || clean === '/dashboard/0580') {
+    return { view: 'dashboard', subject: '0580' };
+  }
+  if (clean === '/0606/dashboard' || clean === '/dashboard/0606') {
+    return { view: 'dashboard', subject: '0606' };
+  }
+
+  if (clean === '/flashcards' || clean === '/flashcards/0580') {
+    return { view: 'flashcards', subject: '0580' };
+  }
+  if (clean === '/0606/flashcards' || clean === '/flashcards/0606') {
+    return { view: 'flashcards', subject: '0606' };
+  }
+
   // Clean 0606 routes: /0606, /0606/notes/..., /0606/past-papers/..., /0606/practice/...
   // Also accept /notes/0606/..., /past-papers/0606/..., /practice/0606/...
   if (clean === '/0606' || clean === '/0606/notes' || clean === '/notes/0606') {
@@ -141,6 +155,12 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
 export function buildAppRoutePath(route: AppRoute): string {
   const is0606 = route.subject === '0606';
 
+  if (route.view === 'dashboard') {
+    return is0606 ? '/0606/dashboard' : '/dashboard';
+  }
+  if (route.view === 'flashcards') {
+    return is0606 ? '/0606/flashcards' : '/flashcards';
+  }
   if (route.view === 'notes') {
     return is0606
       ? `/0606/notes/${route.chapterId}/${route.topicId}`
@@ -168,12 +188,15 @@ export function buildAppRoutePath(route: AppRoute): string {
   return '/notes/0580/1/1.16';
 }
 
-export type PracticeSectionMode = 'practice-test' | 'topical-paper';
+export type PracticeSectionMode = 'practice-test' | 'topical-paper' | 'mock-builder';
 
 export function resolvePracticeSection(
   mode?: string,
   topicalPackId?: string
 ): PracticeSectionMode {
+  if (mode === 'mock-builder') {
+    return 'mock-builder';
+  }
   if (topicalPackId || mode === 'topical-paper') {
     return 'topical-paper';
   }

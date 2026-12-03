@@ -39,6 +39,12 @@ const TopicalPastPapersSection = lazy(() =>
   }))
 );
 
+const MockExamBuilderSection = lazy(() =>
+  import('./MockExamBuilderSection').then((m) => ({
+    default: m.MockExamBuilderSection,
+  }))
+);
+
 type CombinedPracticeMode = MockPaperMode | MockPaperMode0606;
 type Generator0606Module = typeof import('../utils/questionGenerator0606');
 
@@ -51,6 +57,16 @@ interface PracticeExamViewProps {
   navNonce?: number;
   onOpenFormulaSheet: () => void;
   onFlagWeakTopics?: (topicIds: string[]) => void;
+  onRecordMockCompletion?: (record: {
+    subject: SubjectCode;
+    title: string;
+    mode: string;
+    scorePct?: number;
+    earnedMarks?: number;
+    totalMarks?: number;
+    durationSeconds: number;
+    source: 'procedural' | 'ai-pdf-vault';
+  }) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -95,6 +111,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
   navNonce = 0,
   onOpenFormulaSheet,
   onFlagWeakTopics,
+  onRecordMockCompletion,
   onNavigate,
 }) => {
   const activeSection = resolvePracticeSection(initialMode, initialTopicalPackId);
@@ -443,15 +460,39 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
     return () => window.clearInterval(timer);
   }, [activeExam, submitted]);
 
+  const recordedExamRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!submitted || !activeExam || !onFlagWeakTopics) return;
-    const wrongTopicIds = activeExam.questions
-      .filter((q) => !gradeStudentAnswer(answers[q.id] || '', q).isCorrect)
-      .map((q) => q.topicId);
-    if (wrongTopicIds.length > 0) {
-      onFlagWeakTopics(wrongTopicIds);
+    if (!submitted || !activeExam) return;
+    if (onFlagWeakTopics) {
+      const wrongTopicIds = activeExam.questions
+        .filter((q) => !gradeStudentAnswer(answers[q.id] || '', q).isCorrect)
+        .map((q) => q.topicId);
+      if (wrongTopicIds.length > 0) {
+        onFlagWeakTopics(wrongTopicIds);
+      }
     }
-  }, [submitted, activeExam, answers, onFlagWeakTopics]);
+    const attemptKey = `${activeExam.id}:${activeExam.attemptNumber}`;
+    if (onRecordMockCompletion && recordedExamRef.current !== attemptKey) {
+      recordedExamRef.current = attemptKey;
+      const totalMarks = activeExam.questions.reduce((s, q) => s + q.marks, 0);
+      const earnedMarks = activeExam.questions.reduce(
+        (s, q) => (gradeStudentAnswer(answers[q.id] || '', q).isCorrect ? s + q.marks : s),
+        0
+      );
+      const scorePct = totalMarks > 0 ? Math.round((earnedMarks / totalMarks) * 100) : 0;
+      onRecordMockCompletion({
+        subject,
+        title: activeExam.title,
+        mode: activeExam.mode,
+        scorePct,
+        earnedMarks,
+        totalMarks,
+        durationSeconds: Math.max(60, activeExam.durationSeconds - secondsLeft),
+        source: 'procedural',
+      });
+    }
+  }, [submitted, activeExam, answers, onFlagWeakTopics, onRecordMockCompletion, subject, secondsLeft]);
 
   const previewQuestionCount = useMemo(() => {
     if (subject === '0606') {
@@ -482,7 +523,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
 
     return (
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Topical Section Switcher (matches Topical nav dropdown: Practice Test & Topical Paper) */}
+        {/* Section Switcher: Practice Test, AI Mock Builder, Topical Paper */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -502,6 +543,16 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
             <button
               type="button"
               role="tab"
+              aria-selected={activeSection === 'mock-builder'}
+              data-active={activeSection === 'mock-builder'}
+              onClick={() => onNavigate({ view: 'practice', subject, mode: 'mock-builder' })}
+              className="px-4 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap sk-tab"
+            >
+              AI Mock Builder
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeSection === 'topical-paper'}
               data-active={activeSection === 'topical-paper'}
               onClick={() => onNavigate({ view: 'practice', subject, mode: 'topical-paper' })}
@@ -511,11 +562,13 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
             </button>
           </div>
           <span className="text-xs text-[var(--sk-dim)]">
-            {activeSection === 'practice-test'
-              ? `Timed ${subject} Mock Exams & Auto-Graded Chapter Drills`
-              : subject === '0606'
-                ? '14 Annotatable PapaCambridge 0606 Topical PDFs'
-                : '78 Annotatable Topical Question & Worked Solution PDFs'}
+            {activeSection === 'mock-builder'
+              ? `AI-Assembled Timed ${subject} Mock PDFs (4 per Paper) + Mark Schemes`
+              : activeSection === 'practice-test'
+                ? `Timed ${subject} Mock Exams & Auto-Graded Chapter Drills`
+                : subject === '0606'
+                  ? '14 Annotatable PapaCambridge 0606 Topical PDFs'
+                  : '78 Annotatable Topical Question & Worked Solution PDFs'}
           </span>
         </div>
 
@@ -663,6 +716,19 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
               </div>
             </section>
           </div>
+        ) : activeSection === 'mock-builder' ? (
+          <Suspense
+            fallback={
+              <div className="p-8 sk-card text-center text-xs text-[var(--sk-dim)]">
+                Loading AI Mock Exam Builder...
+              </div>
+            }
+          >
+            <MockExamBuilderSection
+              subject={subject}
+              onRecordMockCompletion={onRecordMockCompletion}
+            />
+          </Suspense>
         ) : (
           /* Topical Past Papers (0580 Q+Ans + 0606 PapaCambridge Annotatable PDFs) */
           <Suspense
