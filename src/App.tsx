@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { SakugaCanvasOverlay } from './components/SakugaCanvasOverlay';
+import { StudyToolsSidebar } from './components/StudyToolsSidebar';
 import { UniversalPageScroller } from './components/UniversalPageScroller';
 import type { AppRoute, SubjectCode, SyllabusChapter } from './types/syllabus';
 import {
@@ -528,7 +529,7 @@ export default function App() {
       </div>
 
       <footer className="border-t-[1.5px] border-[var(--sk-line)] bg-white mt-12">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--sk-dim)]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:pr-56 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--sk-dim)]">
           <div>
             {activeSubject === '0606'
               ? 'Cambridge IGCSE Additional Mathematics (0606) · 2025–2027 Syllabus · Free Study Notes, Practice & Past Papers'
@@ -563,7 +564,7 @@ export default function App() {
               }
               className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
             >
-              AI Mock Builder
+              AI Mock Generator
             </button>
           </div>
         </div>
@@ -597,6 +598,10 @@ export default function App() {
           />
         </Suspense>
       )}
+      <StudyToolsSidebar
+        onOpenFormulaSheet={() => setFormulaModalOpen(true)}
+        onOpenGraphTool={() => setGraphModalOpen(true)}
+      />
       <UniversalPageScroller />
       <SakugaCanvasOverlay />
     </div>

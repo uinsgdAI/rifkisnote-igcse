@@ -123,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({
             Past Papers
           </button>
 
-          {/* Topical hover/click dropdown: Practice Test & Topical Paper */}
+          {/* Topical hover/click dropdown: Practice Test & Topical Paper only */}
           <div
             ref={topicalDropdownRef}
             className="relative"
@@ -150,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               className={`inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
-                activeView === 'practice'
+                activeView === 'practice' && activePracticeSection !== 'mock-builder'
                   ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
                   : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
               }`}
@@ -209,27 +209,27 @@ export const Header: React.FC<HeaderProps> = ({
                       </div>
                     </div>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTopical('mock-builder')}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl flex items-start gap-2.5 transition-colors cursor-pointer ${
-                      activeView === 'practice' && activePracticeSection === 'mock-builder'
-                        ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)] border border-[var(--sk-pri-bright)]'
-                        : 'text-[var(--sk-ink)] hover:bg-[var(--sk-surface)] border border-transparent'
-                    }`}
-                  >
-                    <Sparkles className="w-4 h-4 mt-0.5 text-[var(--sk-pri)] shrink-0" />
-                    <div>
-                      <div className="text-xs font-bold leading-tight">AI Mock Exam (PDF)</div>
-                      <div className="text-[11px] font-normal text-[var(--sk-dim)] mt-0.5">
-                        Generate PDF mocks &amp; solve with Annotate
-                      </div>
-                    </div>
-                  </button>
                 </div>
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onPointerEnter={() => preloadRouteView('practice')}
+            onFocus={() => preloadRouteView('practice')}
+            onClick={() =>
+              onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' })
+            }
+            className={`inline-flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+              activeView === 'practice' && activePracticeSection === 'mock-builder'
+                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+            <span>AI Mock Generator</span>
+          </button>
 
           <button
             type="button"
@@ -243,24 +243,6 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             Flashcards
-          </button>
-          <button
-            type="button"
-            onPointerEnter={() => preloadRouteView('graph')}
-            onFocus={() => preloadRouteView('graph')}
-            onClick={onOpenGraphTool}
-            className="py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer"
-          >
-            Graph Tool
-          </button>
-          <button
-            type="button"
-            onPointerEnter={() => preloadRouteView('formula')}
-            onFocus={() => preloadRouteView('formula')}
-            onClick={onOpenFormulaSheet}
-            className="py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer"
-          >
-            Formula Sheet
           </button>
         </nav>
 
@@ -430,22 +412,24 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 Topical Paper
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' });
-                  onToggleMobileMenu();
-                }}
-                className={`block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl cursor-pointer ${
-                  activeView === 'practice' && activePracticeSection === 'mock-builder'
-                    ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
-                    : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
-                }`}
-              >
-                AI Mock Exam (PDF)
-              </button>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' });
+              onToggleMobileMenu();
+            }}
+            className={`flex items-center gap-2 w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
+              activeView === 'practice' && activePracticeSection === 'mock-builder'
+                ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
+                : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-[var(--sk-pri)] shrink-0" />
+            <span>AI Mock Generator</span>
+          </button>
 
           <button
             type="button"
@@ -462,26 +446,32 @@ export const Header: React.FC<HeaderProps> = ({
             Flashcards
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              onOpenGraphTool();
-              onToggleMobileMenu();
-            }}
-            className="block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
-          >
-            Graph Tool
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onOpenFormulaSheet();
-              onToggleMobileMenu();
-            }}
-            className="block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
-          >
-            Formula Sheet
-          </button>
+          <div className="pt-2 mt-1 border-t border-[var(--sk-line)] space-y-1">
+            <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--sk-dim)]">
+              Study Sidebar Tools
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenFormulaSheet();
+                onToggleMobileMenu();
+              }}
+              className="block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
+            >
+              Formula Sheet
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenGraphTool();
+                onToggleMobileMenu();
+              }}
+              className="block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
+            >
+              Graph Tool
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={(e) => {

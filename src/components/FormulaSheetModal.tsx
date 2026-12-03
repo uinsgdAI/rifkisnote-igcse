@@ -184,36 +184,42 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--sk-ink)]/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex justify-end bg-[var(--sk-ink)]/30 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="formula-sheet-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white border-2 border-[var(--sk-ink)] rounded-[20px] max-w-4xl w-full max-h-[88vh] flex flex-col shadow-[6px_7px_0_var(--sk-soft)]">
-        <div className="px-6 py-4 border-b-[1.5px] border-[var(--sk-line)] flex items-center justify-between gap-4">
+      <aside className="bg-white border-l-2 border-[var(--sk-ink)] w-full sm:w-[470px] md:w-[520px] h-full flex flex-col shadow-[-6px_0_24px_rgba(15,37,87,0.16)]">
+        <div className="px-5 py-4 border-b-[1.5px] border-[var(--sk-line)] flex items-center justify-between gap-4 bg-[var(--sk-surface)]">
           <div>
-            <h2 id="formula-sheet-title" className="font-display text-lg font-bold text-[var(--sk-ink)]">
+            <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)] mb-0.5">
+              Quick Formula Sidebar · {subject}
+            </div>
+            <h2 id="formula-sheet-title" className="font-display text-base sm:text-lg font-bold text-[var(--sk-ink)]">
               {is0606
-                ? 'Cambridge IGCSE Additional Mathematics (0606) Formula Sheet (2025–2027)'
-                : 'Cambridge IGCSE 0580 Formula Sheet (2025–2027)'}
+                ? 'IGCSE Add Maths (0606) Formulas'
+                : 'IGCSE Maths (0580) Formula Sheet'}
             </h2>
             <p className="text-xs text-[var(--sk-dim)] mt-0.5">
               {is0606
-                ? 'Official formulae printed on Paper 1 (Non-Calculator) & Paper 2 (Calculator) plus essential calculus, log & circular measure recall'
-                : 'Official formulae printed on Papers 1–4 compared with essential memorised formulae'}
+                ? 'Official Paper 1 & Paper 2 formulas + key recall rules'
+                : 'Printed exam formulas vs essential memorised formulas (2025–2027)'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close formula sheet"
-            className="p-2 rounded-xl text-[var(--sk-dim)] hover:text-[var(--sk-ink)] hover:bg-[var(--sk-chip)] border border-transparent hover:border-[var(--sk-line)] cursor-pointer"
+            className="p-2 rounded-xl text-[var(--sk-dim)] hover:text-[var(--sk-ink)] hover:bg-white border border-transparent hover:border-[var(--sk-line)] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-8">
+        <div className="p-5 overflow-y-auto space-y-6 flex-1">
           <section>
             <div className="mb-3">
               <h3 className="font-display text-sm font-bold text-[var(--sk-ink)]">
@@ -225,12 +231,12 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                   : 'Included inside Papers 1, 2, 3, and 4 for reference during the exam'}
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {givenFormulas.map((f) => (
-                <div key={f.title} className="p-4 sk-card-soft">
-                  <div className="flex items-baseline justify-between gap-2 text-xs text-[var(--sk-dim)] mb-2">
+                <div key={f.title} className="p-3.5 sk-card-soft">
+                  <div className="flex items-baseline justify-between gap-2 text-xs text-[var(--sk-dim)] mb-1.5">
                     <span className="font-semibold text-[var(--sk-ink)]">{f.title}</span>
-                    <span className="shrink-0">{f.tier}</span>
+                    <span className="shrink-0 text-[11px]">{f.tier}</span>
                   </div>
                   <div className="overflow-x-auto text-[var(--sk-ink)]">
                     <KaTeXFormula latex={f.latex} />
@@ -251,13 +257,13 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                   : 'Required by syllabus recall in both Core and Extended tiers'}
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {memorisedFormulas.map((f) => (
                 <div
                   key={f.title}
-                  className="p-4 rounded-xl border-[1.5px] border-[var(--sk-line)] bg-white"
+                  className="p-3.5 rounded-xl border-[1.5px] border-[var(--sk-line)] bg-white"
                 >
-                  <div className="text-xs font-semibold text-[var(--sk-ink)] mb-2">{f.title}</div>
+                  <div className="text-xs font-semibold text-[var(--sk-ink)] mb-1.5">{f.title}</div>
                   <div className="overflow-x-auto text-[var(--sk-ink)]">
                     <KaTeXFormula latex={f.latex} />
                   </div>
@@ -266,7 +272,7 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
             </div>
           </section>
         </div>
-      </div>
+      </aside>
     </div>
   );
 };

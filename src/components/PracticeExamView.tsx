@@ -524,11 +524,11 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
 
     return (
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Section Switcher: Practice Test, AI Mock Builder, Topical Paper */}
+        {/* Section Switcher: Practice Test, AI Mock Generator, Topical Paper */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
-            aria-label="Topical section view"
+            aria-label="Practice section view"
             className="inline-flex sk-tabs"
           >
             <button
@@ -549,7 +549,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
               onClick={() => onNavigate({ view: 'practice', subject, mode: 'mock-builder' })}
               className="px-4 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap sk-tab"
             >
-              AI Mock Exam (PDF)
+              AI Mock Generator
             </button>
             <button
               type="button"
