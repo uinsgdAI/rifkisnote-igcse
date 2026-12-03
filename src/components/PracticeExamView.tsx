@@ -395,7 +395,8 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
     if (
       initialTopicalPackId ||
       initialMode === 'topical-paper' ||
-      initialMode === 'practice-test'
+      initialMode === 'practice-test' ||
+      initialMode === 'mock-builder'
     ) {
       setActiveExam(null);
       handledRouteKeyRef.current = '';
@@ -548,7 +549,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
               onClick={() => onNavigate({ view: 'practice', subject, mode: 'mock-builder' })}
               className="px-4 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap sk-tab"
             >
-              AI Mock Builder
+              AI Mock Exam (PDF)
             </button>
             <button
               type="button"
@@ -563,9 +564,9 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
           </div>
           <span className="text-xs text-[var(--sk-dim)]">
             {activeSection === 'mock-builder'
-              ? `AI-Assembled Timed ${subject} Mock PDFs (4 per Paper) + Mark Schemes`
+              ? `Generate Timed ${subject} PDF Mock Exams & Solve with Annotate`
               : activeSection === 'practice-test'
-                ? `Timed ${subject} Mock Exams & Auto-Graded Chapter Drills`
+                ? `Interactive Web ${subject} Mock Exams & Auto-Graded Drills`
                 : subject === '0606'
                   ? '14 Annotatable PapaCambridge 0606 Topical PDFs'
                   : '78 Annotatable Topical Question & Worked Solution PDFs'}
@@ -579,10 +580,10 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
                 <div className="text-xs text-[var(--sk-dim)] mb-1">
                   {subject === '0606'
                     ? 'Cambridge IGCSE Additional Mathematics (0606) · 2025–2027 Syllabus'
-                    : 'Cambridge IGCSE Mathematics (0580) · Timed Exam & Topical Drills'}
+                    : 'Cambridge IGCSE Mathematics (0580) · Interactive Web Mock & Topical Drills'}
                 </div>
                 <h1 className="font-display text-2xl font-bold text-[var(--sk-ink)]">
-                  IGCSE {subject} Practice Tests
+                  IGCSE {subject} Web Mock Exams &amp; Practice Tests
                 </h1>
                 <p className="text-sm text-[var(--sk-body)] mt-1 max-w-2xl">
                   {subject === '0606'

@@ -184,8 +184,8 @@ export const Header: React.FC<HeaderProps> = ({
                       <div className="text-xs font-bold leading-tight">Practice Test</div>
                       <div className="text-[11px] font-normal text-[var(--sk-dim)] mt-0.5">
                         {activeSubject === '0606'
-                          ? 'Paper 1 Non-Calc & Paper 2 Calc drills'
-                          : 'Timed mocks & chapter drills'}
+                          ? 'Web 0606 Paper 1 & Paper 2 mocks'
+                          : 'Web mock exams & chapter drills'}
                       </div>
                     </div>
                   </button>
@@ -220,9 +220,9 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Sparkles className="w-4 h-4 mt-0.5 text-[var(--sk-pri)] shrink-0" />
                     <div>
-                      <div className="text-xs font-bold leading-tight">AI Mock Builder</div>
+                      <div className="text-xs font-bold leading-tight">AI Mock Exam (PDF)</div>
                       <div className="text-[11px] font-normal text-[var(--sk-dim)] mt-0.5">
-                        4 PDF mock sets per paper · QP + MS
+                        Generate PDF mocks &amp; solve with Annotate
                       </div>
                     </div>
                   </button>
@@ -442,7 +442,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
                 }`}
               >
-                AI Mock Builder
+                AI Mock Exam (PDF)
               </button>
             </div>
           </div>

@@ -442,7 +442,7 @@ export default function App() {
           navigate({
             view: 'practice',
             subject: activeSubject,
-            mode: activeSubject === '0606' ? 'practice-test' : 'mock-extended',
+            mode: 'mock-builder',
           })
         }
         mobileMenuOpen={mobileMenuOpen}
