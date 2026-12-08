@@ -255,7 +255,7 @@ export default function App() {
       setPracticeNavNonce((n) => n + 1);
     }
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const handleSwitchSubject = useCallback(
@@ -456,6 +456,7 @@ export default function App() {
         }
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobileMenu={() => setMobileMenuOpen((o) => !o)}
+        onCloseMobileMenu={() => setMobileMenuOpen(false)}
       />
 
       <div className="flex-1 w-full min-w-0">

@@ -890,11 +890,11 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         </section>
       )}
 
-      {/* Main Two-Zone Doing Math Stage */}
+      {/* Main Two-Zone Doing Math Stage: Problem & Reasoning Left, Scratchpad Right */}
       {activeProblemView && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left / Top Zone: Pyramid Progression (when active) + Math Scratchpad Canvas */}
-          <div className="lg:col-span-7 space-y-5">
+          {/* Left / Top Zone: Pyramid Progression (when active) + Question Prompt + "Doing Math" Reasoning & Audit Deck */}
+          <div data-testid="practice-problem-column" className="lg:col-span-5 space-y-3.5">
             {activeMethod === 'pyramid-build' && (
               <div className="sk-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1017,16 +1017,6 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
               </div>
             )}
 
-            <MathScratchpadCanvas
-              storageKey={activeProblemView.workspaceKey}
-              paperPattern={prefs.paperPattern}
-              onChangePaperPattern={handleChangePattern}
-              titleLabel={activeProblemView.titleLabel}
-            />
-          </div>
-
-          {/* Right / Bottom Zone: Question Prompt + "Doing Math" Reasoning & Audit Deck */}
-          <div className="lg:col-span-5 space-y-3.5">
             {/* Problem Statement Card */}
             <article className="sk-card p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--sk-dim)] font-mono">
@@ -1298,6 +1288,16 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                 </div>
               )}
             </section>
+          </div>
+
+          {/* Right / Bottom Zone: Math Scratchpad Canvas */}
+          <div data-testid="practice-scratchpad-column" className="lg:col-span-7 lg:sticky lg:top-20">
+            <MathScratchpadCanvas
+              storageKey={activeProblemView.workspaceKey}
+              paperPattern={prefs.paperPattern}
+              onChangePaperPattern={handleChangePattern}
+              titleLabel={activeProblemView.titleLabel}
+            />
           </div>
         </section>
       )}

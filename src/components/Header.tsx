@@ -17,6 +17,24 @@ interface HeaderProps {
   onStartQuickMock: () => void;
   mobileMenuOpen: boolean;
   onToggleMobileMenu: () => void;
+  onCloseMobileMenu: () => void;
+}
+
+function getActivePageLabel(
+  activeView: AppRoute['view'],
+  activePracticeSection?: PracticeSectionMode
+): string {
+  if (activeView === 'dashboard') return 'Dashboard';
+  if (activeView === 'notes') return 'Study Notes';
+  if (activeView === 'past-papers') return 'Past Papers';
+  if (activeView === 'practice-session') return 'Practice Session';
+  if (activeView === 'flashcards') return 'Flashcards';
+  if (activeView === 'practice') {
+    if (activePracticeSection === 'mock-builder') return 'AI Mock Generator';
+    if (activePracticeSection === 'topical-paper') return 'Topical Paper';
+    return 'Practice Test';
+  }
+  return 'Study Notes';
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -31,23 +49,41 @@ export const Header: React.FC<HeaderProps> = ({
   onStartQuickMock,
   mobileMenuOpen,
   onToggleMobileMenu,
+  onCloseMobileMenu,
 }) => {
   const [topicalMenuOpen, setTopicalMenuOpen] = useState(false);
   const topicalDropdownRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const hoverOpenedAtRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!topicalMenuOpen) return;
+    setTopicalMenuOpen(false);
+    onCloseMobileMenu();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, activePracticeSection, activeSubject]);
+
+  useEffect(() => {
+    if (!topicalMenuOpen && !mobileMenuOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
       if (
+        topicalMenuOpen &&
         topicalDropdownRef.current &&
         !topicalDropdownRef.current.contains(e.target as Node)
       ) {
         setTopicalMenuOpen(false);
       }
+      if (
+        mobileMenuOpen &&
+        headerRef.current &&
+        !headerRef.current.contains(e.target as Node)
+      ) {
+        onCloseMobileMenu();
+      }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setTopicalMenuOpen(false);
+        if (mobileMenuOpen) onCloseMobileMenu();
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
@@ -56,15 +92,24 @@ export const Header: React.FC<HeaderProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [topicalMenuOpen]);
+  }, [topicalMenuOpen, mobileMenuOpen, onCloseMobileMenu]);
 
   const navigateTopical = (mode: PracticeSectionMode) => {
     setTopicalMenuOpen(false);
+    onCloseMobileMenu();
     onNavigate({ view: 'practice', subject: activeSubject, mode });
   };
 
+  const handleDesktopNav = (route: AppRoute) => {
+    setTopicalMenuOpen(false);
+    onCloseMobileMenu();
+    onNavigate(route);
+  };
+
+  const activePageLabel = getActivePageLabel(activeView, activePracticeSection);
+
   return (
-    <header className="sticky top-0 z-30 bg-white border-b-[1.5px] border-[var(--sk-line)]">
+    <header ref={headerRef} className="sticky top-0 z-30 bg-white border-b-[1.5px] border-[var(--sk-line)]">
       <div className="max-w-[1440px] mx-auto pl-4 pr-14 sm:pl-6 sm:pr-14 h-16 flex items-center justify-between gap-2.5 lg:gap-6">
         {/* Zone 1: Single text element wordmark */}
         <a
@@ -85,12 +130,13 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <button
             type="button"
+            aria-current={activeView === 'dashboard' ? 'page' : undefined}
             onPointerEnter={() => preloadRouteView('dashboard')}
             onFocus={() => preloadRouteView('dashboard')}
-            onClick={() => onNavigate({ view: 'dashboard', subject: activeSubject })}
-            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            onClick={() => handleDesktopNav({ view: 'dashboard', subject: activeSubject })}
+            className={`px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'dashboard'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -98,12 +144,13 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            aria-current={activeView === 'notes' ? 'page' : undefined}
             onClick={() =>
-              onNavigate({ view: 'notes', subject: activeSubject, chapterId: 1, topicId: '1.1' })
+              handleDesktopNav({ view: 'notes', subject: activeSubject, chapterId: 1, topicId: '1.1' })
             }
-            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            className={`px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'notes'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -111,12 +158,13 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            aria-current={activeView === 'past-papers' ? 'page' : undefined}
             onPointerEnter={() => preloadRouteView('past-papers')}
             onFocus={() => preloadRouteView('past-papers')}
-            onClick={() => onNavigate({ view: 'past-papers', subject: activeSubject })}
-            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            onClick={() => handleDesktopNav({ view: 'past-papers', subject: activeSubject })}
+            className={`px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'past-papers'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -129,7 +177,10 @@ export const Header: React.FC<HeaderProps> = ({
             className="relative"
             onMouseEnter={() => {
               preloadRouteView('practice');
-              setTopicalMenuOpen(true);
+              if (!topicalMenuOpen) {
+                hoverOpenedAtRef.current = Date.now();
+                setTopicalMenuOpen(true);
+              }
             }}
             onMouseLeave={() => setTopicalMenuOpen(false)}
           >
@@ -141,7 +192,11 @@ export const Header: React.FC<HeaderProps> = ({
               onFocus={() => preloadRouteView('practice')}
               onClick={() => {
                 preloadRouteView('practice');
-                setTopicalMenuOpen((open) => !open);
+                if (Date.now() - hoverOpenedAtRef.current < 450) {
+                  setTopicalMenuOpen(true);
+                } else {
+                  setTopicalMenuOpen((open) => !open);
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown') {
@@ -149,9 +204,9 @@ export const Header: React.FC<HeaderProps> = ({
                   setTopicalMenuOpen(true);
                 }
               }}
-              className={`inline-flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
                 activeView === 'practice' && activePracticeSection !== 'mock-builder'
-                  ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                  ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                   : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
               }`}
             >
@@ -216,14 +271,19 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={
+              activeView === 'practice' && activePracticeSection === 'mock-builder'
+                ? 'page'
+                : undefined
+            }
             onPointerEnter={() => preloadRouteView('practice')}
             onFocus={() => preloadRouteView('practice')}
             onClick={() =>
-              onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' })
+              handleDesktopNav({ view: 'practice', subject: activeSubject, mode: 'mock-builder' })
             }
-            className={`inline-flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'practice' && activePracticeSection === 'mock-builder'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -233,12 +293,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={activeView === 'practice-session' ? 'page' : undefined}
             onPointerEnter={() => preloadRouteView('practice-session')}
             onFocus={() => preloadRouteView('practice-session')}
-            onClick={() => onNavigate({ view: 'practice-session', subject: activeSubject })}
-            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            onClick={() => handleDesktopNav({ view: 'practice-session', subject: activeSubject })}
+            className={`px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'practice-session'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -247,12 +308,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={activeView === 'flashcards' ? 'page' : undefined}
             onPointerEnter={() => preloadRouteView('flashcards')}
             onFocus={() => preloadRouteView('flashcards')}
-            onClick={() => onNavigate({ view: 'flashcards', subject: activeSubject })}
-            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+            onClick={() => handleDesktopNav({ view: 'flashcards', subject: activeSubject })}
+            className={`px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
               activeView === 'flashcards'
-                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                ? 'bg-[var(--sk-chip)] border-[var(--sk-pri)] text-[var(--sk-ink)] font-bold'
                 : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
             }`}
           >
@@ -308,6 +370,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            data-testid="mobile-menu-toggle-btn"
             onClick={onToggleMobileMenu}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
@@ -318,8 +381,28 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
+      {/* Mobile active-page strip so users always see which page is open after the drawer closes */}
+      <div className="md:hidden border-t border-[var(--sk-line)] bg-[var(--sk-surface)] px-4 py-1.5 flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2 h-2 rounded-full bg-[var(--sk-pri)] shrink-0" aria-hidden="true" />
+          <span className="text-[var(--sk-dim)] font-medium shrink-0">Page:</span>
+          <strong
+            data-testid="mobile-active-page"
+            className="font-display font-bold text-[var(--sk-ink)] truncate"
+          >
+            {activePageLabel}
+          </strong>
+        </div>
+        <span className="font-mono text-[11px] font-semibold text-[var(--sk-dim)] shrink-0">
+          IGCSE {activeSubject}
+        </span>
+      </div>
+
       {mobileMenuOpen && (
-        <div className="md:hidden border-t-[1.5px] border-[var(--sk-line)] bg-white px-4 py-3 space-y-1">
+        <div
+          data-testid="mobile-nav-drawer"
+          className="md:hidden border-t-[1.5px] border-[var(--sk-line)] bg-white px-4 py-3 space-y-1 max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-lg"
+        >
           <div className="pb-2 mb-1 border-b border-[var(--sk-line)]">
             <div className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--sk-dim)]">
               Syllabus Subject
@@ -329,8 +412,8 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 data-active={activeSubject === '0580'}
                 onClick={() => {
+                  onCloseMobileMenu();
                   if (activeSubject !== '0580') onSwitchSubject('0580');
-                  onToggleMobileMenu();
                 }}
                 className="px-2.5 py-1.5 text-xs font-bold sk-tab cursor-pointer whitespace-nowrap"
               >
@@ -340,8 +423,8 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 data-active={activeSubject === '0606'}
                 onClick={() => {
+                  onCloseMobileMenu();
                   if (activeSubject !== '0606') onSwitchSubject('0606');
-                  onToggleMobileMenu();
                 }}
                 className="px-2.5 py-1.5 text-xs font-bold sk-tab cursor-pointer whitespace-nowrap"
               >
@@ -352,9 +435,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={activeView === 'dashboard' ? 'page' : undefined}
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'dashboard', subject: activeSubject });
-              onToggleMobileMenu();
             }}
             className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'dashboard'
@@ -366,9 +450,10 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            aria-current={activeView === 'notes' ? 'page' : undefined}
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'notes', subject: activeSubject, chapterId: 1, topicId: '1.1' });
-              onToggleMobileMenu();
             }}
             className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'notes'
@@ -380,9 +465,10 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            aria-current={activeView === 'past-papers' ? 'page' : undefined}
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'past-papers', subject: activeSubject });
-              onToggleMobileMenu();
             }}
             className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'past-papers'
@@ -400,9 +486,14 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="pl-2 space-y-1">
               <button
                 type="button"
+                aria-current={
+                  activeView === 'practice' && activePracticeSection === 'practice-test'
+                    ? 'page'
+                    : undefined
+                }
                 onClick={() => {
+                  onCloseMobileMenu();
                   onNavigate({ view: 'practice', subject: activeSubject, mode: 'practice-test' });
-                  onToggleMobileMenu();
                 }}
                 className={`block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl cursor-pointer ${
                   activeView === 'practice' && activePracticeSection === 'practice-test'
@@ -414,9 +505,14 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
               <button
                 type="button"
+                aria-current={
+                  activeView === 'practice' && activePracticeSection === 'topical-paper'
+                    ? 'page'
+                    : undefined
+                }
                 onClick={() => {
+                  onCloseMobileMenu();
                   onNavigate({ view: 'practice', subject: activeSubject, mode: 'topical-paper' });
-                  onToggleMobileMenu();
                 }}
                 className={`block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl cursor-pointer ${
                   activeView === 'practice' && activePracticeSection === 'topical-paper'
@@ -431,9 +527,14 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={
+              activeView === 'practice' && activePracticeSection === 'mock-builder'
+                ? 'page'
+                : undefined
+            }
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'practice', subject: activeSubject, mode: 'mock-builder' });
-              onToggleMobileMenu();
             }}
             className={`flex items-center gap-2 w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'practice' && activePracticeSection === 'mock-builder'
@@ -447,9 +548,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={activeView === 'practice-session' ? 'page' : undefined}
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'practice-session', subject: activeSubject });
-              onToggleMobileMenu();
             }}
             className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'practice-session'
@@ -462,9 +564,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
+            aria-current={activeView === 'flashcards' ? 'page' : undefined}
             onClick={() => {
+              onCloseMobileMenu();
               onNavigate({ view: 'flashcards', subject: activeSubject });
-              onToggleMobileMenu();
             }}
             className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
               activeView === 'flashcards'
@@ -482,8 +585,8 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => {
+                onCloseMobileMenu();
                 onOpenFormulaSheet();
-                onToggleMobileMenu();
               }}
               className="block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
             >
@@ -492,8 +595,8 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => {
+                onCloseMobileMenu();
                 onOpenGraphTool();
-                onToggleMobileMenu();
               }}
               className="block w-full text-left px-3 py-2 text-sm font-semibold rounded-xl text-[var(--sk-body)] hover:bg-[var(--sk-chip)] cursor-pointer"
             >
@@ -505,8 +608,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={(e) => {
               triggerSakugaBurst(e, getActiveSubjectVfxVariant('primary'), 'GO!');
+              onCloseMobileMenu();
               onStartQuickMock();
-              onToggleMobileMenu();
             }}
             className="block w-full text-center mt-2 px-4 py-2.5 text-xs font-bold sk-btn-primary cursor-pointer"
           >
