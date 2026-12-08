@@ -204,7 +204,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <div className="text-xs font-bold leading-tight">Topical Paper</div>
                       <div className="text-[11px] font-normal text-[var(--sk-dim)] mt-0.5">
                         {activeSubject === '0606'
-                          ? '14 annotatable 0606 topical PDFs'
+                          ? '28 annotatable 0606 topical PDFs'
                           : '78 annotatable Q + MS PDFs'}
                       </div>
                     </div>

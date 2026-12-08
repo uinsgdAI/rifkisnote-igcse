@@ -251,16 +251,20 @@ test('buildTopicalWarmupQueue only queues Q + A PDFs for activeTopicId and skips
   assert.equal(queue[1].kind, 'A');
 });
 
-test('All 14 PapaCambridge 0606 topical packs map cleanly to 0606 syllabus topics and strip URL hashes', () => {
-  assert.equal(TOPICAL_PAPERS_0606.length, 14);
+test('All 28 PapaCambridge 0606 topical packs (2023 + 2022N) map cleanly to 0606 syllabus topics and strip URL hashes', () => {
+  assert.equal(TOPICAL_PAPERS_0606.length, 28);
 
   const validTopicIds = new Set(ALL_SUBTOPICS_0606.map((t) => t.id));
   const seenIds = new Set<string>();
+  const seenUrls = new Set<string>();
 
   for (const pack of TOPICAL_PAPERS_0606) {
     assert.ok(pack.id.length > 0);
     assert.equal(seenIds.has(pack.id), false, `Duplicate 0606 pack id ${pack.id}`);
     seenIds.add(pack.id);
+
+    assert.equal(seenUrls.has(pack.questionsUrl), false, `Duplicate 0606 PDF URL ${pack.questionsUrl}`);
+    seenUrls.add(pack.questionsUrl);
 
     assert.ok(pack.chapterId >= 1 && pack.chapterId <= 14, `Invalid 0606 chapterId on ${pack.title}`);
     assert.ok(pack.topicIds.length >= 1, `Missing topicIds on ${pack.title}`);
@@ -269,28 +273,36 @@ test('All 14 PapaCambridge 0606 topical packs map cleanly to 0606 syllabus topic
     }
 
     assert.ok(isAllowedPdfProxyUrl(pack.questionsUrl), `0606 URL rejected by proxy: ${pack.questionsUrl}`);
-    assert.match(pack.questionsFilename, /^2023-.*-Add-Math-0606\.pdf$/i);
+    assert.match(
+      pack.questionsFilename,
+      /^(?:2023-.*-Add-Math-0606|2022N-.*-IGCSE-0606-?Add-Math)\.pdf$/i
+    );
     assert.equal(pack.answersUrl, undefined);
   }
 
   const parsedWithHash = isAllowedPdfProxyUrl(
-    'https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/2023-Vectors-in-two-dimensions-Add-Math-0606.pdf#view=FitH'
+    'https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/2022N-Functions-IGCSE-0606-Add-Math.pdf#view=FitH'
   );
   assert.ok(parsedWithHash);
   assert.equal(parsedWithHash.hash, '');
 
   const counts = countTopicalPapersByChapter(TOPICAL_PAPERS_0606, 14);
   const totalCounted = Object.values(counts).reduce((acc, n) => acc + n, 0);
-  assert.equal(totalCounted, 14);
+  assert.equal(totalCounted, 28);
 
   const vectorsPacks = findTopicalPapersForTopic('13.1', TOPICAL_PAPERS_0606);
-  assert.equal(vectorsPacks.length, 1);
-  assert.equal(vectorsPacks[0].id, '2023-vectors-in-two-dimensions-0606');
+  assert.equal(vectorsPacks.length, 2);
+  assert.deepEqual(
+    vectorsPacks.map((p) => p.id),
+    ['2023-vectors-in-two-dimensions-0606', '2022n-vectors-in-two-dimensions-0606']
+  );
 
   const warmupQueue0606 = buildTopicalWarmupQueue(TOPICAL_PAPERS_0606, '13.1');
-  assert.equal(warmupQueue0606.length, 1);
+  assert.equal(warmupQueue0606.length, 2);
   assert.equal(warmupQueue0606[0].kind, 'Q');
   assert.equal(warmupQueue0606[0].packId, '2023-vectors-in-two-dimensions-0606');
+  assert.equal(warmupQueue0606[1].kind, 'Q');
+  assert.equal(warmupQueue0606[1].packId, '2022n-vectors-in-two-dimensions-0606');
 });
 
 test('/api/papacambridge/pdf follows Edge Cache -> R2 bucket -> Upstream -> async R2 mirror flow', async () => {

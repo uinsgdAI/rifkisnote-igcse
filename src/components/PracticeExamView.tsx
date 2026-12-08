@@ -568,7 +568,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
               : activeSection === 'practice-test'
                 ? `Interactive Web ${subject} Mock Exams & Auto-Graded Drills`
                 : subject === '0606'
-                  ? '14 Annotatable PapaCambridge 0606 Topical PDFs'
+                  ? '28 Annotatable PapaCambridge 0606 Topical PDFs'
                   : '78 Annotatable Topical Question & Worked Solution PDFs'}
           </span>
         </div>
