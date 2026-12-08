@@ -58,6 +58,30 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
     return { view: 'flashcards', subject: '0606' };
   }
 
+  const normalizeMethod = (raw?: string | null) =>
+    raw === 'blank-solve' || raw === 'pyramid-build' || raw === 'retrieval-48h'
+      ? raw
+      : undefined;
+
+  if (
+    clean === '/practice-session' ||
+    clean.startsWith('/practice-session/') ||
+    clean === '/0606/practice-session' ||
+    clean.startsWith('/0606/practice-session/')
+  ) {
+    const is0606 = clean.startsWith('/0606/');
+    const parts = clean.split('/').filter(Boolean);
+    const segmentMethod = normalizeMethod(is0606 ? parts[2] : parts[1]);
+    const queryMethod = normalizeMethod(params.get('method'));
+    const topicParam = params.get('topic') || undefined;
+    return {
+      view: 'practice-session',
+      subject: is0606 ? '0606' : '0580',
+      method: segmentMethod ?? queryMethod,
+      ...(topicParam ? { topicId: topicParam } : {}),
+    };
+  }
+
   // Clean 0606 routes: /0606, /0606/notes/..., /0606/past-papers/..., /0606/practice/...
   // Also accept /notes/0606/..., /past-papers/0606/..., /practice/0606/...
   if (clean === '/0606' || clean === '/0606/notes' || clean === '/notes/0606') {
@@ -171,6 +195,13 @@ export function buildAppRoutePath(route: AppRoute): string {
     const base = route.sessionSlug ? `${root}/${route.sessionSlug}` : root;
     return route.paperFilename
       ? `${base}?paper=${encodeURIComponent(route.paperFilename)}`
+      : base;
+  }
+  if (route.view === 'practice-session') {
+    const root = is0606 ? '/0606/practice-session' : '/practice-session';
+    const base = route.method ? `${root}/${route.method}` : root;
+    return route.topicId
+      ? `${base}?topic=${encodeURIComponent(route.topicId)}`
       : base;
   }
   if (route.view === 'practice') {

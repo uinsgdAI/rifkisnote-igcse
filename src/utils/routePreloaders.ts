@@ -15,6 +15,11 @@ export const loadPracticeExamView = () =>
     default: m.PracticeExamView,
   }));
 
+export const loadPracticeSessionView = () =>
+  import('../components/PracticeSessionView').then((m) => ({
+    default: m.PracticeSessionView,
+  }));
+
 export const loadStudyDashboardView = () =>
   import('../components/StudyDashboardView').then((m) => ({
     default: m.StudyDashboardView,
@@ -53,6 +58,7 @@ export function preloadAllAppViews(): Promise<void> {
     loadStudyDashboardView(),
     loadNotesView(),
     loadPracticeExamView(),
+    loadPracticeSessionView(),
     loadPastPapersView(),
     loadFlashcardsView(),
     loadFormulaSheetModal(),
@@ -62,7 +68,15 @@ export function preloadAllAppViews(): Promise<void> {
 }
 
 export function preloadRouteView(
-  target: 'dashboard' | 'notes' | 'past-papers' | 'practice' | 'flashcards' | 'formula' | 'graph'
+  target:
+    | 'dashboard'
+    | 'notes'
+    | 'past-papers'
+    | 'practice'
+    | 'practice-session'
+    | 'flashcards'
+    | 'formula'
+    | 'graph'
 ): void {
   if (target === 'dashboard') {
     void loadStudyDashboardView().catch(() => undefined);
@@ -72,6 +86,8 @@ export function preloadRouteView(
     void loadPastPapersView().catch(() => undefined);
   } else if (target === 'practice') {
     void loadPracticeExamView().catch(() => undefined);
+  } else if (target === 'practice-session') {
+    void loadPracticeSessionView().catch(() => undefined);
   } else if (target === 'flashcards') {
     void loadFlashcardsView().catch(() => undefined);
   } else if (target === 'formula') {

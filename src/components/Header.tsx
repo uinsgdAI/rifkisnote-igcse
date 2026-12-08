@@ -81,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Concise single-line nav links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-2.5 lg:gap-4 text-xs lg:text-sm font-semibold"
+          className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 text-xs xl:text-[13px] font-semibold"
         >
           <button
             type="button"
@@ -229,6 +229,20 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
             <span>AI Mock Generator</span>
+          </button>
+
+          <button
+            type="button"
+            onPointerEnter={() => preloadRouteView('practice-session')}
+            onFocus={() => preloadRouteView('practice-session')}
+            onClick={() => onNavigate({ view: 'practice-session', subject: activeSubject })}
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${
+              activeView === 'practice-session'
+                ? 'border-[var(--sk-pri)] text-[var(--sk-ink)]'
+                : 'border-transparent text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
+            }`}
+          >
+            Practice Session
           </button>
 
           <button
@@ -429,6 +443,21 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Sparkles className="w-4 h-4 text-[var(--sk-pri)] shrink-0" />
             <span>AI Mock Generator</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate({ view: 'practice-session', subject: activeSubject });
+              onToggleMobileMenu();
+            }}
+            className={`block w-full text-left px-3 py-2.5 text-sm font-semibold rounded-xl cursor-pointer ${
+              activeView === 'practice-session'
+                ? 'bg-[var(--sk-chip)] text-[var(--sk-ink)]'
+                : 'text-[var(--sk-body)] hover:bg-[var(--sk-chip)]'
+            }`}
+          >
+            Practice Session
           </button>
 
           <button

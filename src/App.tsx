@@ -19,6 +19,7 @@ import {
   loadNotesView,
   loadPastPapersView,
   loadPracticeExamView,
+  loadPracticeSessionView,
   loadStudyDashboardView,
   loadSubjectSyllabus,
   preloadAllAppViews,
@@ -44,6 +45,7 @@ const StudyDashboardView = lazy(loadStudyDashboardView);
 const NotesView = lazy(loadNotesView);
 const PastPapersView = lazy(loadPastPapersView);
 const PracticeExamView = lazy(loadPracticeExamView);
+const PracticeSessionView = lazy(loadPracticeSessionView);
 const FlashcardsView = lazy(loadFlashcardsView);
 const FormulaSheetModal = lazy(loadFormulaSheetModal);
 const GraphCalculatorModal = lazy(loadGraphCalculatorModal);
@@ -265,6 +267,12 @@ export default function App() {
         navigate({ view: 'flashcards', subject: nextSubject });
       } else if (route.view === 'past-papers') {
         navigate({ view: 'past-papers', subject: nextSubject });
+      } else if (route.view === 'practice-session') {
+        navigate({
+          view: 'practice-session',
+          subject: nextSubject,
+          method: route.method,
+        });
       } else if (route.view === 'practice') {
         const section = resolvePracticeSection(route.mode, route.topicalPackId);
         navigate({ view: 'practice', subject: nextSubject, mode: section });
@@ -513,6 +521,37 @@ export default function App() {
               />
             )}
 
+            {route.view === 'practice-session' && (
+              <PracticeSessionView
+                subject={activeSubject}
+                syllabus={activeSyllabus}
+                initialMethod={route.method}
+                initialTopicId={route.topicId}
+                onOpenFormulaSheet={() => setFormulaModalOpen(true)}
+                onOpenGraphTool={() => setGraphModalOpen(true)}
+                onFlagWeakTopics={flagWeakTopics}
+                onClearWeakTopic={clearWeakTopic}
+                onRecordStudyActivity={({
+                  subject: recSubject,
+                  title,
+                  mode,
+                  durationSeconds,
+                  scorePct,
+                }) =>
+                  handleRecordMockCompletion({
+                    subject: recSubject,
+                    title,
+                    mode,
+                    scorePct,
+                    durationSeconds,
+                    source: 'procedural',
+                  })
+                }
+                onShowToast={showToast}
+                onNavigate={navigate}
+              />
+            )}
+
             {route.view === 'flashcards' && (
               <FlashcardsView
                 subject={activeSubject}
@@ -556,6 +595,13 @@ export default function App() {
               className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
             >
               PapaCambridge {activeSubject} Papers
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'practice-session', subject: activeSubject })}
+              className="hover:text-[var(--sk-ink)] font-medium cursor-pointer"
+            >
+              Practice Session
             </button>
             <button
               type="button"
