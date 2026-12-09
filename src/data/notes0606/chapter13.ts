@@ -104,7 +104,7 @@ export const CHAPTER_13_NOTES_0606: SubtopicNote[] = [
     ],
     rapidSummary: [
       { rule: 'Equating like vectors', detail: 'If $\\mathbf{a} \\nparallel \\mathbf{b}$ and $\\lambda\\mathbf{a} + \\mu\\mathbf{b} = p\\mathbf{a} + q\\mathbf{b}$, then $\\lambda = p$ and $\\mu = q$.' },
-      { rule: 'Parallel & collinear', detail: '$\\overrightarrow{AB} = k\\overrightarrow{AC}$ (shared point $A$) $\\implies A, B, C$ collinear and $|AB|:|AC| = |k|:1$.' },
+      { rule: 'Parallel ($k > 0$ vs $k < 0$) & Collinear', detail: '$\\overrightarrow{AB} = k\\overrightarrow{CD}$ means parallel (same direction if $k > 0$, opposite if $k < 0$); sharing a common point ($\\overrightarrow{AB} = k\\overrightarrow{AC}$) also proves $A, B, C$ are **collinear**.' },
     ],
     coreObjectives: [
       'Add and subtract vectors and multiply vectors by scalars.',

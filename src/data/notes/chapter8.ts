@@ -14,8 +14,8 @@ export const CHAPTER_8_NOTES: SubtopicNote[] = [
       'Understand that the probability of an event occurring $= 1 -$ the probability of the event not occurring.',
     ],
     keyFormulas: [
-      { label: 'Theoretical probability', latex: 'P(A) = \\frac{\\text{Number of favourable outcomes}}{\\text{Total equally likely outcomes}}' },
-      { label: 'Complement rule', latex: 'P(A\') = 1 - P(A)' },
+      { label: 'Theoretical probability', latex: 'P(A) = \\frac{n(A)}{n(S)},\\qquad 0 \\le P(A) \\le 1' },
+      { label: 'Complement rule', latex: 'P(A\') = 1 - P(A)\\quad (A\' \\text{ or } A^c \\text{ means not } A)' },
     ],
     studyNotes: [
       {
@@ -107,14 +107,14 @@ export const CHAPTER_8_NOTES: SubtopicNote[] = [
       'Calculate the probability of simple combined events, using possibility diagrams, tree diagrams and Venn diagrams.',
     ],
     keyFormulas: [
-      { label: 'AND rule (independent)', latex: 'P(A \\text{ and } B) = P(A) \\times P(B)' },
-      { label: 'OR rule (mutually exclusive)', latex: 'P(A \\text{ or } B) = P(A) + P(B)' },
+      { label: 'Addition Law (Venn Diagrams)', latex: 'P(A \\cup B) = P(A) + P(B) - P(A \\cap B)\\quad (\\text{Mutually Exclusive: } P(A \\cap B) = 0)' },
+      { label: 'AND rule (independent)', latex: 'P(A \\cap B) = P(A) \\times P(B)\\quad (\\text{e.g. With Replacement})' },
       { label: 'At least one shortcut', latex: 'P(\\text{at least one}) = 1 - P(\\text{none})' },
     ],
     studyNotes: [
       {
-        heading: 'Branch rules for Probability Trees',
-        body: '1. Every pair/group of branches from a single node MUST sum to $1$. 2. Multiply probabilities ALONG a branch path (`AND`). 3. Add the resulting path probabilities DOWN across qualifying outcomes (`OR`). 4. Check "with replacement" vs "without replacement" before labelling the second column of branches!',
+        heading: 'Mutually Inclusive vs Mutually Exclusive, and With vs Without Replacement',
+        body: 'In Venn diagrams, events are **mutually inclusive** when they overlap ($P(A \\cap B) > 0$), so adding $P(A) + P(B)$ double-counts the intersection and you MUST subtract $P(A \\cap B)$ once. They are **mutually exclusive** when they cannot both happen ($A \\cap B = \\emptyset \\implies P(A \\cap B) = 0$), so $P(A \\text{ or } B) = P(A) + P(B)$ directly. On probability trees: **With Replacement** makes trials **independent** ($P(A \\text{ and } B) = P(A) \\times P(B)$ with unchanged denominators); **Without Replacement** makes trials **dependent** (denominator drops by $1$ on each draw). Always ensure every node\'s outgoing branches sum to $1$, multiply along paths, and add qualifying paths.',
       },
     ],
     workedExamples: [
@@ -181,6 +181,18 @@ export const CHAPTER_8_NOTES: SubtopicNote[] = [
         ],
         answer: '$\\frac{1}{3}$',
         markSchemeNotes: 'M1 for denominator $18$, A1 for $\\frac{1}{3}$.',
+      },
+      {
+        title: 'Conditional probability from a two-way sample space table (Extended)',
+        question: 'Two fair $4$-sided dice numbered $1, 2, 3, 4$ are rolled and their scores are summed in a $4 \\times 4$ possibility table ($16$ equally likely outcomes). Find the probability that the total is prime, given that the total is less than $6$.',
+        marks: 3,
+        steps: [
+          'List all pairs $(a, b)$ with sum $a + b < 6$: sum $= 2$ ($1$ way), sum $= 3$ ($2$ ways), sum $= 4$ ($3$ ways), sum $= 5$ ($4$ ways) $\\implies n(\\text{Total} < 6) = 1 + 2 + 3 + 4 = 10$ outcomes.',
+          'Among those $10$ restricted outcomes, prime sums ($2, 3, 5$) occur $1 + 2 + 4 = 7$ times (sum $= 4$ is not prime!).',
+          'Hence $P(\\text{Prime} \\mid \\text{Total} < 6) = \\frac{7}{10}$.',
+        ],
+        answer: '$\\frac{7}{10}$',
+        markSchemeNotes: 'B1 restricted denominator $10$, B1 numerator $7$ (excluding $4$), A1 $\\frac{7}{10}$.',
       },
     ],
     commonMistakes: [

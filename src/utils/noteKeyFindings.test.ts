@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import katex from 'katex';
 import { ALL_SUBTOPICS_0580 } from '../data/syllabus0580';
+import { ALL_SUBTOPICS_0606 } from '../data/syllabus0606';
 import { tokenizeMathText } from './mathTextParser';
 import { getKeyFindingsForNote, highlightImportantText } from './noteKeyFindings';
 
@@ -69,7 +71,17 @@ test('Geometry 4.2 Example 1 title and all 72 subtopic text fields tokenize math
     if (!val || !val.includes('$')) return;
     const segs = tokenizeMathText(val);
     for (const seg of segs) {
-      if (seg.type === 'underline' || seg.type === 'bold' || seg.type === 'italic') {
+      if (seg.type === 'inline' || seg.type === 'display') {
+        assert.doesNotThrow(
+          () =>
+            katex.renderToString(seg.content, {
+              displayMode: seg.type === 'display',
+              throwOnError: true,
+              strict: false,
+            }),
+          `KaTeX parse error in 0580 ${loc}: $${seg.content}$`
+        );
+      } else if (seg.type === 'underline' || seg.type === 'bold' || seg.type === 'italic') {
         assertCleanField(`${loc}[${seg.type}]`, seg.content);
       } else if (seg.type === 'code') {
         assert.equal(
@@ -132,3 +144,109 @@ test('Geometry 4.2 Example 1 title and all 72 subtopic text fields tokenize math
   }
 });
 
+test('Vector Geometry (7.4) and Chapter 1 (1.1–1.18) cover topical-paper proof and exam archetypes', () => {
+  const t74 = ALL_SUBTOPICS_0580.find((t) => t.id === '7.4');
+  assert.ok(t74);
+  const v74Text = [
+    t74.bigIdea,
+    ...t74.studyNotes.map((s) => `${s.heading} ${s.body} ${(s.bullets || []).join(' ')}`),
+    ...t74.workedExamples.map((e) => `${e.title} ${e.question} ${e.steps.join(' ')}`),
+  ].join(' ');
+  assert.match(v74Text, /collinear/i);
+  assert.match(v74Text, /parallel/i);
+  assert.match(v74Text, /trapezium/i);
+  assert.match(v74Text, /parallelogram/i);
+
+  const t110 = ALL_SUBTOPICS_0580.find((t) => t.id === '1.10');
+  const t112 = ALL_SUBTOPICS_0580.find((t) => t.id === '1.12');
+  const t118 = ALL_SUBTOPICS_0580.find((t) => t.id === '1.18');
+  assert.ok(t110 && t112 && t118);
+  assert.match(t110.studyNotes.map((s) => s.heading + s.body + (s.bullets || []).join(' ')).join(' '), /floor|pieces/i);
+  assert.match(t112.studyNotes.map((s) => s.heading + s.body + (s.bullets || []).join(' ')).join(' '), /bridge|platform|station/i);
+  assert.match(t118.studyNotes.map((s) => s.heading + s.body + (s.bullets || []).join(' ')).join(' '), /telescoping|conjugate/i);
+
+  const collectText = (id: string) => {
+    const t = ALL_SUBTOPICS_0580.find((n) => n.id === id);
+    assert.ok(t, `Missing subtopic ${id}`);
+    return [
+      t.summary,
+      t.bigIdea || '',
+      ...t.studyNotes.map((s) => `${s.heading} ${s.body} ${(s.bullets || []).join(' ')}`),
+      ...t.workedExamples.map((e) => `${e.title} ${e.question} ${e.steps.join(' ')}`),
+    ].join(' ');
+  };
+
+  assert.match(collectText('2.1'), /multiple of \$4\$/i);
+  assert.match(collectText('2.2'), /5\.37\^2.*4\.63\^2|four-term grouping|reordering/i);
+  assert.match(collectText('2.3'), /7x - x\^2|a - x = -\(x - a\)|grouping/i);
+  assert.match(collectText('2.4'), /5\^n \+ 5\^n|flip/i);
+  assert.match(collectText('2.5'), /18 - 3x - x\^2|2\\text\{ h \} 48\\text\{ min\}|chord/i);
+  assert.match(collectText('2.6'), /unwanted|interior point|positive integers/i);
+  assert.match(collectText('2.7'), /S_n|p\/q/i);
+  assert.match(collectText('2.8'), /\(x \+ 3\)\^2|\(x \+ 2\)\^2|30\\%|factor of \$4\$/i);
+  assert.match(collectText('2.9'), /1944\\text\{ km\/h\}\^2|45\\text\{ km\}|impossible/i);
+  assert.match(collectText('2.10'), /asymptote|0\.5\^x/i);
+  assert.match(collectText('2.11'), /x\(x - 2\)\^2|touches|2\^\{-x\}/i);
+  assert.match(collectText('2.12'), /x\^4 - 8x\^2|two tangents|42x\^6/i);
+  assert.match(collectText('2.13'), /\\mathrm\{h\}\^\{-1\}\(x\)|discrete domain/i);
+});
+
+test('Chapter 3 (3.1–3.7) and handwritten-PDF subtopics cover complete topical-paper and conceptual depth', () => {
+  const collect0580 = (id: string) => {
+    const t = ALL_SUBTOPICS_0580.find((n) => n.id === id);
+    assert.ok(t, `Missing 0580 subtopic ${id}`);
+    return [
+      t.summary,
+      t.bigIdea || '',
+      ...(t.stepByStepMethod || []),
+      ...t.keyFormulas.map((f) => `${f.label} ${f.latex}`),
+      ...t.studyNotes.map((s) => `${s.heading} ${s.body} ${(s.bullets || []).join(' ')}`),
+      ...t.workedExamples.map((e) => `${e.title} ${e.question} ${e.steps.join(' ')}`),
+      ...(t.rapidSummary || []).map((r) => `${r.rule} ${r.detail}`),
+      ...t.commonMistakes,
+    ].join(' ');
+  };
+
+  // Chapter 3 topical audit
+  assert.match(collect0580('3.1'), /congruent rectangles/i);
+  assert.match(collect0580('3.2'), /x-intercept|intersects.*y = 3/i);
+  assert.match(collect0580('3.3'), /3x - 8y \+ 20 = 0|a = b - 5/i);
+  assert.match(collect0580('3.4'), /3\\sqrt\{5\}|GH = 13|isosceles/i);
+  assert.match(collect0580('3.5'), /px \+ qy = r/i);
+  assert.match(collect0580('3.6'), /8y \+ 4x = 5|2y = 5 - x/i);
+  assert.match(collect0580('3.7'), /2y \+ 5x = 74|foot of|kite|origin/i);
+
+  // Handwritten-PDF additions across 0580
+  assert.match(collect0580('2.5'), /discriminant/i);
+  assert.match(collect0580('2.11'), /axis of symmetry|vertex form/i);
+  assert.match(collect0580('6.2'), /\\sin\^n\\theta|\\frac\{y\}\{r\}/i);
+  assert.match(collect0580('6.3'), /1\\text\{-\}|1-\\sqrt\{3\}-2|\\sqrt\{0\}/i);
+  assert.match(collect0580('6.4'), /ASTC|Principal Axis|\\tan\\varepsilon = \\frac\{3\}\{7\}/i);
+  assert.match(collect0580('6.5'), /Pair.*No-Pair/i);
+  assert.match(collect0580('7.2'), /Line Segment|Ray|\\mathbf\{i\}|\\mathbf\{j\}/i);
+  assert.match(collect0580('7.4'), /hexagon|collinear/i);
+  assert.match(collect0580('8.1'), /sample space/i);
+  assert.match(collect0580('8.3'), /Addition Law|mutually exclusive|With Replacement/i);
+  assert.match(collect0580('8.4'), /4-sided dice|Prime.*Total/i);
+  assert.match(collect0580('9.1'), /Qualitative|Quantitative|Continuous/i);
+  assert.match(collect0580('9.3'), /\\mu|\\bar\{x\}|ogive/i);
+  assert.match(collect0580('9.4'), /stem-and-leaf/i);
+  assert.match(collect0580('9.7'), /39\.5|boundary gap|scaled height/i);
+
+  // Handwritten-PDF additions across 0606
+  const collect0606 = (id: string) => {
+    const t = ALL_SUBTOPICS_0606.find((n) => n.id === id);
+    assert.ok(t, `Missing 0606 subtopic ${id}`);
+    return [
+      t.summary,
+      t.bigIdea || '',
+      ...t.studyNotes.map((s) => `${s.heading} ${s.body} ${(s.bullets || []).join(' ')}`),
+      ...t.workedExamples.map((e) => `${e.title} ${e.question} ${e.steps.join(' ')}`),
+      ...(t.rapidSummary || []).map((r) => `${r.rule} ${r.detail}`),
+    ].join(' ');
+  };
+  assert.match(collect0606('2.1'), /Three Forms of a Quadratic|Vertex Form/i);
+  assert.match(collect0606('2.3'), /completing the square|b\^2 - 4ac/i);
+  assert.match(collect0606('10.1'), /Unit Circle|Principal Axis/i);
+  assert.match(collect0606('13.2'), /k > 0.*same direction/i);
+});

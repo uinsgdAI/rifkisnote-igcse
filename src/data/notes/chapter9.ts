@@ -16,8 +16,8 @@ export const CHAPTER_9_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Distinguishing discrete and continuous data',
-        body: 'Shoe sizes ($6, 6.5, 7$) and numbers of siblings are DISCRETE because only fixed separated values exist. Heights, masses, temperatures, and race times are CONTINUOUS because any intermediate decimal value is possible depending on measurement accuracy.',
+        heading: 'Qualitative vs Quantitative (Discrete & Continuous)',
+        body: '**Qualitative (categorical)** data describes non-numerical qualities (eye colour, transport mode, preferred sport), whereas **Quantitative** data is numerical. Quantitative data splits into **Discrete** (exact counted or separated values like siblings, test marks, or UK shoe sizes $6, 6.5, 7$) and **Continuous** (measured along an unbroken scale like height, mass, temperature, or race times where any intermediate decimal is possible).',
       },
     ],
     workedExamples: [
@@ -105,13 +105,13 @@ export const CHAPTER_9_NOTES: SubtopicNote[] = [
       'Calculate an estimate of the mean for grouped and continuous data and identify the modal class.',
     ],
     keyFormulas: [
-      { label: 'Grouped estimated mean', latex: '\\bar{x} \\approx \\frac{\\sum (f \\times x_{\\text{mid}})}{\\sum f}' },
-      { label: 'Median position', latex: '\\text{Position} = \\frac{n + 1}{2}' },
+      { label: 'Population vs Sample Mean', latex: '\\mu = \\frac{\\sum x}{N}\\ (\\text{population}),\\qquad \\bar{x} = \\frac{\\sum x}{n}\\ (\\text{sample}),\\qquad \\bar{x} \\approx \\frac{\\sum (f \\times x_{\\text{mid}})}{\\sum f}' },
+      { label: 'Median position (Discrete vs Ogive)', latex: '\\text{Discrete list: } \\frac{n + 1}{2}\\text{th item},\\qquad \\text{Continuous ogive: read at } \\frac{N}{2}' },
     ],
     studyNotes: [
       {
-        heading: 'Estimated mean from grouped tables',
-        body: '1. Find the MIDPOINT of each class interval (add endpoints and divide by $2$). 2. Multiply each midpoint by its frequency ($f \\times x_{\\text{mid}}$). 3. Divide the sum $\\sum fx$ by the TOTAL FREQUENCY $\\sum f$ — NEVER divide by the number of rows!',
+        heading: 'Estimated mean from grouped tables & discrete vs continuous median',
+        body: '1. Find the MIDPOINT of each class interval (add endpoints and divide by $2$). 2. Multiply each midpoint by its frequency ($f \\times x_{\\text{mid}}$). 3. Divide the sum $\\sum fx$ by the TOTAL FREQUENCY $\\sum f$ — NEVER divide by the number of rows! Remember notation: $\\mu$ denotes the population mean and $\\bar{x}$ the sample mean. For the median, use the $\\frac{n + 1}{2}$-th ordered value for a **discrete list/table**, whereas on a **continuous cumulative frequency curve (ogive)** read directly at $\\frac{N}{2}$ on the vertical axis.',
       },
       {
         heading: 'How to extract Mean, Median & Mode from ANY chart',
@@ -170,8 +170,8 @@ export const CHAPTER_9_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Stem-and-leaf diagrams: structure, Key, and ordering',
-        body: 'A stem-and-leaf diagram splits each number into a leading **Stem** (left of the vertical line) and a final single-digit **Leaf** (right of the line), preserving every exact data value while showing the shape of the distribution. Always sketch an unordered diagram first, rewrite the leaves in **ascending order**, and include an explicit **Key**.',
+        heading: 'Stem-and-leaf diagrams: key advantage, structure, Key, and ordering',
+        body: 'A stem-and-leaf diagram splits each number into a leading **Stem** (left of the vertical line) and a final single-digit **Leaf** (right of the line). Its main exam advantage over a grouped frequency table or histogram is that **every individual raw data value is preserved** while still showing the distribution shape and modal row. Always sketch an unordered diagram first, rewrite leaves in **ascending order**, and include an explicit **Key**.',
         bullets: [
           'Choosing Stem & Leaf: for $2$-digit values ($34$), stem $= 3$, leaf $= 4$ (`Key: 3 | 4 = 34`). For decimals ($4.7$), stem $= 4$, leaf $= 7$ (`Key: 4 | 7 = 4.7`). For $3$-digit values ($128$), stem $= 12$, leaf $= 8$ (`Key: 12 | 8 = 128`).',
           'Equal spacing: align leaf digits neatly in vertical columns so row lengths act like a horizontal bar chart.',
@@ -338,8 +338,8 @@ export const CHAPTER_9_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Area = Frequency (NOT height!)',
-        body: 'In a histogram with unequal class widths, the AREA of each bar represents frequency, and the vertical axis is Frequency Density ($\\text{frequency} \\div \\text{class width}$). If one bar\'s height and frequency are given, use them to calibrate the vertical frequency density scale!',
+        heading: 'Area = Frequency, Closing Boundary Gaps & Scaled Heights',
+        body: 'In a histogram with unequal class widths, the AREA of each bar represents frequency ($\\text{Frequency} = \\text{Class Width} \\times \\text{FD}$), bars **touch with zero gaps** (unlike bar charts for discrete/categorical data), and the vertical axis plots Frequency Density ($\\text{FD} = \\frac{\\text{frequency}}{\\text{class width}}$). If raw grouped tables leave $1$-unit rounding gaps such as `40–49` and `50–59`, **close the gaps at the halfway boundaries first**: $39.5 \\le x < 49.5$ has true continuous **class width** $49.5 - 39.5 = 10$ (NOT $49 - 40 = 9$!), and `50–59` becomes $49.5 \\le x < 59.5$ (width $10$). When a grid uses a calibrated vertical scale factor $k$, plot bar height $h = k \\times \\text{FD}$.',
       },
     ],
     workedExamples: [

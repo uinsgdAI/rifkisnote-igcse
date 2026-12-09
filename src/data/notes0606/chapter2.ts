@@ -41,6 +41,10 @@ export const CHAPTER_2_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
+        heading: 'The Three Forms of a Quadratic & Axis of Symmetry',
+        body: 'Every quadratic function $f(x)$ can be written in three interchangeable forms depending on the feature you need: **General Form** $ax^2 + bx + c$ ($y$-intercept $c$, axis $x = -\\frac{b}{2a}$), **Vertex Form** $a(x - h)^2 + k$ (turning point $(h, k)$, axis $x = h$), and **Factored Form** $a(x - x_1)(x - x_2)$ (roots $x_1, x_2$, axis $x = \\frac{x_1 + x_2}{2}$). Concavity depends strictly on $a$: $a > 0$ opens upward ($\\cup$, minimum $k$) and $a < 0$ opens downward ($\\cap$, maximum $k$).',
+      },
+      {
         heading: 'Handling Non-Monic Quadratics ($a \\neq 1$)',
         body: 'Most errors happen when $a \\neq 1$ or $a < 0$. Never leave $a$ out when multiplying the constant inside the square bracket.',
         bullets: [
@@ -205,8 +209,8 @@ export const CHAPTER_2_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Exact Surd Answers vs Decimals',
-        body: 'In Paper 1 (Non-Calculator), quadratic equations that do not factorise must be left in exact simplified surd form such as $x = 2 \\pm \\sqrt{7}$. Simplify radicals like $\\sqrt{28} = 2\\sqrt{7}$ before cancelling common factors from numerator and denominator.',
+        heading: 'Exact Surd Answers & Completing-the-Square Formula Derivation',
+        body: 'In Paper 1 (Non-Calculator), quadratic equations that do not factorise must be left in exact simplified surd form such as $x = 2 \\pm \\sqrt{7}$. Remember why the quadratic formula works: completing the square on $ax^2 + bx + c = 0$ gives $a\\left[\\left(x + \\frac{b}{2a}\\right)^2 - \\frac{b^2}{4a^2}\\right] + c = 0 \\implies \\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2} \\implies x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Simplify radicals like $\\sqrt{28} = 2\\sqrt{7}$ before cancelling common factors.',
       },
     ],
     workedExamples: [

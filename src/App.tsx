@@ -204,12 +204,7 @@ export default function App() {
     document.documentElement.dataset.subject = activeSubject;
   }, [activeSubject]);
 
-  useEffect(() => {
-    document.title =
-      activeSubject === '0606'
-        ? "Rifki's Notes — Cambridge IGCSE Additional Mathematics (0606) | Study Notes, Practice & Past Papers"
-        : "Rifki's Notes — Cambridge IGCSE Mathematics (0580) | Study Notes, Mock Exams & Past Papers";
-  }, [activeSubject]);
+
 
   useEffect(() => {
     setBackgroundWarmupPaused(route.view === 'past-papers');
@@ -382,6 +377,56 @@ export default function App() {
       findSubtopicInSyllabus(activeSyllabus, 1, '1.1') ||
       activeSyllabus[0]?.subtopics[0]
     : undefined;
+
+  useEffect(() => {
+    const subjectName =
+      activeSubject === '0606'
+        ? 'IGCSE Additional Maths (0606)'
+        : 'IGCSE Mathematics (0580)';
+
+    let title = `Rifki's Notes – ${subjectName} Revision`;
+    let description =
+      activeSubject === '0606'
+        ? 'Master Cambridge IGCSE Additional Mathematics (0606) with complete study notes, worked examples, flashcards, and past paper practice.'
+        : 'Master Cambridge IGCSE Mathematics (0580) with complete study notes, topical past papers, flashcards, and timed practice exams.';
+
+    if (route.view === 'notes' && activeNote) {
+      title = `${activeNote.code} ${activeNote.title} – ${subjectName} | Rifki's Notes`;
+      description = `${activeNote.code} ${activeNote.title} (${activeNote.tier}): study notes, worked examples, formulas, and quick checks for Cambridge ${subjectName}.`;
+    } else if (route.view === 'practice-session') {
+      title = `Practice Session – ${subjectName} | Rifki's Notes`;
+      description = `Active recall doing math with Blank Solve, Pyramid Build, and 48-Hour Retrieval practice for Cambridge ${subjectName}.`;
+    } else if (route.view === 'past-papers') {
+      title = `Past Papers Vault – ${subjectName} | Rifki's Notes`;
+      description = `Browse and practice official Cambridge ${subjectName} past papers and mark schemes directly in your browser.`;
+    } else if (route.view === 'practice') {
+      title = `Topical & Mock Exams – ${subjectName} | Rifki's Notes`;
+      description = `Solve topical past paper packs and timed mock exams with automatic feedback for Cambridge ${subjectName}.`;
+    } else if (route.view === 'flashcards') {
+      title = `Revision Flashcards – ${subjectName} | Rifki's Notes`;
+      description = `Memorise formulas and exam techniques using spaced-mastery flashcards for Cambridge ${subjectName}.`;
+    } else if (route.view === 'dashboard') {
+      title = `Study Dashboard – ${subjectName} | Rifki's Notes`;
+      description = `Track your syllabus progress, weak topics, bookmarks, and practice streaks for Cambridge ${subjectName}.`;
+    }
+
+    document.title = title;
+
+    const setMeta = (selector: string, attr: 'content' | 'href', value: string) => {
+      const el = document.head.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+
+    const canonicalUrl = `${window.location.origin}${buildAppRoutePath(route)}`;
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+    setMeta('meta[name="theme-color"]', 'content', activeSubject === '0606' ? '#dc2626' : '#2563eb');
+  }, [activeSubject, route, activeNote]);
 
   const activeNoteBookmarkId = activeNote ? `topic:${activeSubject}:${activeNote.id}` : '';
   const isActiveNoteBookmarked = Boolean(

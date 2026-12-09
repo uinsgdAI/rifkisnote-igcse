@@ -17,11 +17,16 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     ],
     keyFormulas: [
       { label: 'Substitution discipline', latex: '\\text{Always wrap negative substitutions in brackets: } x = -3 \\implies x^2 = (-3)^2 = 9' },
+      { label: 'Unit-consistent expression', latex: 'n \\text{ items at } p \\text{ cents paid with } \\$y \\implies (100y - np)\\text{ cents}' },
     ],
     studyNotes: [
       {
-        heading: 'Changing the subject when the variable appears twice (Extended)',
-        body: 'Collect all terms containing the target subject on one side of the equals sign, factorise the subject out into a single bracket, and then divide by the remaining bracket.',
+        heading: 'Changing the subject when the variable appears twice or inside roots/cubes (Extended)',
+        body: 'Clear any denominators or roots first (square both sides for $\\sqrt{\\dots}$, cube both sides for $\\sqrt[3]{\\dots}$), collect all terms containing the target subject on one side of the equals sign, factorise the subject out into a single bracket, and then divide by the remaining bracket.',
+      },
+      {
+        heading: 'Proving algebraic multiples & symmetric roots (Paper 2 & Paper 4)',
+        body: 'To show an expression such as $(2n - 5)^2 - 13$ is ALWAYS a multiple of $4$ for every integer $n$, expand and simplify completely ($4n^2 - 20n + 12$), then factor out the required divisor explicitly: $4(n^2 - 5n + 3)$. Notice also symmetric equations like $ax^2 + b = 181$: since $(-8)^2 = (+8)^2$, knowing $x = 8$ is a solution immediately forces the second solution $x = -8$!',
       },
     ],
     workedExamples: [
@@ -38,10 +43,22 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '$x = \\frac{2y + 1}{y - 3}$',
         markSchemeNotes: 'M1 for clearing denominator, M1 for expanding & collecting $x$ terms, M1 for factorising $x$, A1 final.',
       },
+      {
+        title: 'Proving an expression is a multiple of $4$',
+        question: 'Show that $(2n - 5)^2 - 13$ is a multiple of $4$ for all integer values of $n$.',
+        marks: 3,
+        steps: [
+          'Expand carefully: $(2n - 5)^2 - 13 = (4n^2 - 20n + 25) - 13 = 4n^2 - 20n + 12$.',
+          'Factor out $4$: $4(n^2 - 5n + 3)$.',
+          'Since $n$ is an integer, $n^2 - 5n + 3$ is an integer, so the expression is a multiple of $4$.',
+        ],
+        answer: '$4(n^2 - 5n + 3)$',
+        markSchemeNotes: 'M1 for $4n^2 - 20n + 25$, A1 for $4n^2 - 20n + 12$, A1 for $4(n^2 - 5n + 3)$ conclusion.',
+      },
     ],
     commonMistakes: [
       'Writing $-3^2 = -9$ instead of $(-3)^2 = +9$ when substituting negative numbers.',
-      'Leaving the target variable on both sides when changing the subject.',
+      'Leaving the target variable on both sides when changing the subject, or forgetting to convert dollars to cents ($\\$y = 100y\\text{ cents}$) in money expressions.',
     ],
     quickCheck: {
       id: 'qc-2.1',
@@ -59,15 +76,15 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.2',
     title: 'Algebraic manipulation',
     tier: 'Core & Extended',
-    summary: 'Expand single, double, and triple brackets; factorise by common factors, grouping, quadratics, and difference of two squares.',
+    summary: 'Expand single, double, and triple brackets; factorise by common factors, reordered 4-term grouping, two-variable quadratics, and difference of two squares (including non-calculator decimal DOTS tricks).',
     coreObjectives: [
       'Manipulate directed numbers, use brackets and extract common factors.',
       'Expand products of algebraic expressions like $3x(2x - 5)$ and $(x + 4)(x - 7)$.',
       'Factorise expressions of the form $ax + bx$, $x^2 + bx + c$, and $a^2 - b^2$.',
     ],
     extendedObjectives: [
-      'Expand products of three binomials such as $(x + 2)(x - 3)(2x + 1)$.',
-      'Factorise quadratics $ax^2 + bx + c$ ($a > 1$) and four-term expressions by grouping.',
+      'Expand products of three binomials such as $(x + 2)(x - 3)(2x + 1)$ and match cubic coefficients.',
+      'Factorise quadratics $ax^2 + bx + c$ ($a > 1$), two-variable trinomials ($5x^2 - xy - 4y^2$), and four-term expressions requiring term reordering or factorising $-1$.',
     ],
     keyFormulas: [
       { label: 'Difference of two squares', latex: 'a^2 - b^2 = (a - b)(a + b)' },
@@ -75,32 +92,44 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Four-step Factorisation Checklist',
+        heading: 'Four-step Factorisation Checklist (Non-Calc & Extended)',
         body: 'When asked to "factorise completely", always check in this exact order:',
         bullets: [
-          '1. Highest Common Factor (HCF) first — e.g. $2x^2 - 18 = 2(x^2 - 9)$.',
-          '2. Difference of two squares — $2(x^2 - 9) = 2(x - 3)(x + 3)$.',
-          '3. Quadratic trinomial $ax^2 + bx + c$ — split the middle term into two numbers multiplying to $ac$ and adding to $b$.',
-          '4. Four-term grouping — factorise first pair and second pair to reveal a common bracket.',
+          '1. Highest Common Factor (HCF) first — including shared binomial brackets such as $7(a + 2b)^2 + 4a(a + 2b) = (a + 2b)[7(a + 2b) + 4a] = (a + 2b)(11a + 14b)$.',
+          '2. Difference of two squares (DOTS) — works both algebraically ($2x^3 - 18xy^2 = 2x(x - 3y)(x + 3y)$) AND numerically in Non-Calc Paper 1/2 ($5.37^2 - 4.63^2 = (5.37 - 4.63)(5.37 + 4.63) = 0.74 \\times 10 = 7.4$).',
+          '3. Quadratic trinomial $ax^2 + bx + c$ (or two-variable $5x^2 - xy - 4y^2$) — split the middle term into two numbers multiplying to $ac$ and adding to $b$.',
+          '4. Four-term grouping — reorder terms if adjacent pairs share nothing, and factorise $-1$ cleanly when signs are flipped (e.g. $1 + 4xy - 2x - 2y = (1 - 2x) - 2y(1 - 2x) = (1 - 2x)(1 - 2y)$).',
         ],
       },
     ],
     workedExamples: [
       {
-        title: 'Factorising completely (Extended)',
-        question: 'Factorise completely $3x^2 - 75y^2$.',
+        title: 'Factorising completely with HCF + DOTS (Extended)',
+        question: 'Factorise completely $2x^3 - 18xy^2$.',
         marks: 2,
         steps: [
-          'Extract common factor $3$: $3(x^2 - 25y^2)$.',
-          'Apply difference of two squares: $3(x - 5y)(x + 5y)$.',
+          'Extract common factor $2x$ first: $2x(x^2 - 9y^2)$.',
+          'Apply difference of two squares: $2x(x - 3y)(x + 3y)$.',
         ],
-        answer: '$3(x - 5y)(x + 5y)$',
-        markSchemeNotes: 'M1 for $3(x^2 - 25y^2)$, A1 for $3(x - 5y)(x + 5y)$.',
+        answer: '$2x(x - 3y)(x + 3y)$',
+        markSchemeNotes: 'M1 for $2x(x^2 - 9y^2)$, A1 for $2x(x - 3y)(x + 3y)$.',
+      },
+      {
+        title: 'Four-term grouping & integer-factor puzzle (Paper 2)',
+        question: 'Factorise $3y - xy + 15 - 5x$. Hence find the positive integer solutions $(x, y)$ if $3y - xy + 15 - 5x = 18$.',
+        marks: 4,
+        steps: [
+          'Group pairs: $y(3 - x) + 5(3 - x) = (3 - x)(y + 5)$.',
+          'Since $x, y$ are positive integers, $y + 5 \\ge 6$ and divides $18$. Factors of $18$ that are $\\ge 6$ are $6, 9, 18$.',
+          'Test each factor pair: $(3 - x)(y + 5) = 18$: $y + 5 = 6 \\implies y = 1, 3 - x = 3$ ($x = 0$, not positive); $y + 5 = 9 \\implies y = 4, 3 - x = 2 \\implies x = 1$; $y + 5 = 18 \\implies y = 13, 3 - x = 1 \\implies x = 2$.',
+        ],
+        answer: '$(3 - x)(y + 5)$; $(x, y) = (1, 4)$ or $(2, 13)$',
+        markSchemeNotes: 'M1 grouping, A1 $(3 - x)(y + 5)$, M1 testing factor pairs of $18$, A1 rejecting $x = 0$ and stating $(1,4), (2,13)$.',
       },
     ],
     commonMistakes: [
       'Expanding $(x + 5)^2$ as $x^2 + 25$ and forgetting the middle $+10x$ term.',
-      'Stopping after extracting a numerical factor without finishing the difference of two squares.',
+      'Stopping after extracting a numerical factor without finishing the difference of two squares, or losing the $-1$ factor in $1 - q - a + aq = (1 - q)(1 - a)$.',
     ],
     quickCheck: {
       id: 'qc-2.2',
@@ -118,20 +147,25 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.3',
     title: 'Algebraic fractions',
     tier: 'Extended',
-    summary: 'Simplify, add, subtract, multiply, and divide algebraic fractions by factorising numerators and denominators.',
+    summary: 'Simplify, add, subtract, multiply, and divide algebraic fractions by factorising numerators and denominators (including opposite-sign factors and 4-term grouping).',
     coreObjectives: [
       'Recall arithmetic rules for numerical fractions.',
     ],
     extendedObjectives: [
-      'Manipulate algebraic fractions and factorise and simplify rational expressions such as $\\frac{x^2 - 2x}{x^2 - 5x + 6}$.',
+      'Manipulate algebraic fractions and factorise and simplify rational expressions such as $\\frac{x^2 - 2x}{x^2 - 5x + 6}$, $\\frac{2x - 1 - 4ax + 2a}{2x^2 - x}$, and $\\frac{4}{2x - 3} \\div \\frac{2x^2 + 14x}{2x^2 + 11x - 21}$.',
     ],
     keyFormulas: [
       { label: 'Adding fractions', latex: '\\frac{A}{B} \\pm \\frac{C}{D} = \\frac{AD \\pm BC}{BD}' },
+      { label: 'Opposite-sign identity', latex: 'a - x = -(x - a) \\implies \\frac{a - x}{x - a} = -1' },
     ],
     studyNotes: [
       {
         heading: 'Never cancel individual terms across $+$ or $-$ signs',
-        body: 'In $\\frac{x^2 - 9}{x^2 + 5x + 6}$, you CANNOT cancel $x^2$. You MUST factorise top and bottom completely first: $\\frac{(x - 3)(x + 3)}{(x + 2)(x + 3)} = \\frac{x - 3}{x + 2}$.',
+        body: 'In $\\frac{x^2 - 9}{x^2 + 5x + 6}$, you CANNOT cancel $x^2$. You MUST factorise top and bottom completely first: $\\frac{(x - 3)(x + 3)}{(x + 2)(x + 3)} = \\frac{x - 3}{x + 2}$. Watch out for reversed binomial brackets such as $\\frac{7x - x^2}{49 - x^2} = \\frac{x(7 - x)}{(7 - x)(7 + x)} = \\frac{x}{7 + x}$!',
+      },
+      {
+        heading: 'Integers minus fractions & identity coefficient matching',
+        body: 'When combining a whole number with an algebraic fraction, e.g. $2 - \\frac{4 - 3x}{x - 2}$, put brackets around the subtracted numerator: $\\frac{2(x - 2) - (4 - 3x)}{x - 2} = \\frac{2x - 4 - 4 + 3x}{x - 2} = \\frac{5x - 8}{x - 2}$. For identity questions like $\\frac{2x - 3}{2x + 3} - \\frac{2x + 3}{2x - 3} \\equiv \\frac{ax}{bx^2 - c}$, combine into one fraction and match $a, b, c$ directly.',
       },
     ],
     workedExamples: [
@@ -147,10 +181,22 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '$\\frac{x + 14}{(x - 1)(x + 4)}$',
         markSchemeNotes: 'M1 for common denominator, M1 for $3(x+4) - 2(x-1)$, A1 for $\\frac{x+14}{(x-1)(x+4)}$.',
       },
+      {
+        title: 'Simplifying via 4-term grouping & rational division',
+        question: 'Simplify fully (a) $\\frac{3 - a}{3p - 6t - ap + 2at}$ and (b) $\\frac{4}{2x - 3} \\div \\frac{2x^2 + 14x}{2x^2 + 11x - 21}$.',
+        marks: 5,
+        steps: [
+          '(a) Factor denominator by grouping: $3(p - 2t) - a(p - 2t) = (3 - a)(p - 2t)$, so $\\frac{3 - a}{(3 - a)(p - 2t)} = \\frac{1}{p - 2t}$.',
+          '(b) Flip second fraction and multiply: $\\frac{4}{2x - 3} \\times \\frac{2x^2 + 11x - 21}{2x^2 + 14x}$.',
+          'Factorise completely: $\\frac{4}{2x - 3} \\times \\frac{(2x - 3)(x + 7)}{2x(x + 7)} = \\frac{4}{2x} = \\frac{2}{x}$.',
+        ],
+        answer: '(a) $\\frac{1}{p - 2t}$; (b) $\\frac{2}{x}$',
+        markSchemeNotes: 'B1 grouping $(3-a)(p-2t)$, A1 $\\frac{1}{p-2t}$; M1 invert, B1 $(2x-3)(x+7)$, A1 $\\frac{2}{x}$.',
+      },
     ],
     commonMistakes: [
-      'Writing $-2(x - 1) = -2x - 2$ instead of $-2x + 2$.',
-      'Cancelling terms inside sums instead of common factors.',
+      'Writing $-2(x - 1) = -2x - 2$ instead of $-2x + 2$, or cancelling $\\frac{x - 3}{3 - x}$ as $+1$ instead of $-1$.',
+      'Cancelling terms inside sums instead of common factors, or forgetting to divide $4$ by $2$ at the end.',
     ],
     quickCheck: {
       id: 'qc-2.3',
@@ -169,39 +215,57 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.4',
     title: 'Indices II',
     tier: 'Core & Extended',
-    summary: 'Apply the laws of indices to algebraic terms and solve exponential equations by equating powers of a common base.',
+    summary: 'Apply the laws of indices (including fractional and negative powers) to algebraic terms, convert roots into fractional exponents, and solve exponential equations.',
     coreObjectives: [
       'Understand and use indices (positive, zero, negative) with algebraic expressions.',
     ],
     extendedObjectives: [
-      'Simplify algebraic expressions with fractional and negative indices and solve equations such as $2^{3x-1} = 32$.',
+      'Simplify algebraic expressions with fractional and negative indices such as $\\left(\\frac{27x^9 y^{27}}{64}\\right)^{-\\frac{1}{3}}$ and solve equations such as $2^{3x-1} = 32$ or $m^{-\\frac{1}{4}} = 27m^{-1}$.',
     ],
     keyFormulas: [
       { label: 'Power of a product/power', latex: '(ax^m)^n = a^n x^{mn}' },
+      { label: 'Fractional & negative indices', latex: 'x^{-\\frac{p}{q}} = \\frac{1}{(\\sqrt[q]{x})^p}, \\qquad \\left(\\frac{A}{B}\\right)^{-n} = \\left(\\frac{B}{A}\\right)^n' },
       { label: 'Equating bases', latex: 'a^{f(x)} = a^{g(x)} \\implies f(x) = g(x) \\quad (a > 0, a \\neq 1)' },
     ],
     studyNotes: [
       {
-        heading: 'Raising coefficients inside brackets',
-        body: 'In $(3x^4)^2$, remember the exponent $2$ applies to BOTH the coefficient $3$ AND $x^4$: $3^2 x^{4 \\times 2} = 9x^8$, NOT $3x^8$ or $6x^8$.',
+        heading: 'Raising coefficients & flipping negative fraction powers',
+        body: 'In $(3x^4)^2$, remember the exponent $2$ applies to BOTH the coefficient $3$ AND $x^4$: $3^2 x^{4 \\times 2} = 9x^8$, NOT $3x^8$. When a whole fraction has a negative exponent such as $\\left(\\frac{27x^9 y^{27}}{64}\\right)^{-\\frac{1}{3}}$, flip the fraction upside-down FIRST to clear the minus sign: $\\left(\\frac{64}{27x^9 y^{27}}\\right)^{\\frac{1}{3}} = \\frac{4}{3x^3 y^9}$.',
+      },
+      {
+        heading: 'Non-Calc traps: sums of identical powers & root equations',
+        body: 'Be alert for the Paper 2 non-calculator trap $5^n + 5^n + 5^n + 5^n + 5^n = 5^m$: adding five copies of $5^n$ equals $5 \\times 5^n = 5^1 \\times 5^n = 5^{n+1}$, so $m = n + 1$ (NOT $5n$!). For root/fractional-power equations like $m^{-\\frac{1}{4}} = 27m^{-1}$, multiply by $m^1$ to gather $m$ onto one side: $m^{\\frac{3}{4}} = 27 \\implies m = 27^{\\frac{4}{3}} = (\\sqrt[3]{27})^4 = 81$.',
       },
     ],
     workedExamples: [
       {
-        title: 'Solving an exponential equation (Extended)',
-        question: 'Solve $4^{2x - 1} = 8^{x + 2}$.',
+        title: 'Solving an exponential equation with mixed bases (Extended)',
+        question: 'Solve $3^{3x} \\times \\left(\\frac{1}{9}\\right)^{4 - 3x} = 3$.',
         marks: 3,
         steps: [
-          'Rewrite both sides with base $2$: $4 = 2^2$ and $8 = 2^3$.',
-          '$(2^2)^{2x - 1} = (2^3)^{x + 2} \\implies 2^{4x - 2} = 2^{3x + 6}$.',
-          'Equate exponents: $4x - 2 = 3x + 6 \\implies x = 8$.',
+          'Rewrite $\\frac{1}{9}$ as $3^{-2}$ and $3$ as $3^1$: $3^{3x} \\times (3^{-2})^{4 - 3x} = 3^1$.',
+          'Combine indices on left: $3^{3x - 8 + 6x} = 3^1 \\implies 3^{9x - 8} = 3^1$.',
+          'Equate exponents: $9x - 8 = 1 \\implies 9x = 9 \\implies x = 1$.',
         ],
-        answer: '$x = 8$',
-        markSchemeNotes: 'M1 for base $2$ conversion, M1 for $4x - 2 = 3x + 6$, A1 for $x = 8$.',
+        answer: '$x = 1$',
+        markSchemeNotes: 'M1 for base $3$ conversion, M1 for $9x - 8 = 1$, A1 for $x = 1$.',
+      },
+      {
+        title: 'Negative fractional power of an algebraic fraction',
+        question: 'Simplify fully $\\left(\\frac{16}{x^{16} y^8}\\right)^{-\\frac{3}{2}}$.',
+        marks: 3,
+        steps: [
+          'Flip fraction inside brackets to remove negative exponent: $\\left(\\frac{x^{16} y^8}{16}\\right)^{\\frac{3}{2}}$.',
+          'Take square root ($\\frac{1}{2}$ power) of numerator and denominator: $\\left(\\frac{x^8 y^4}{4}\\right)^3$.',
+          'Cube every factor: $\\frac{x^{24} y^{12}}{64}$.',
+        ],
+        answer: '$\\frac{x^{24} y^{12}}{64}$',
+        markSchemeNotes: 'M1 flipping fraction or raising to $-3/2$, B1 for denominator $64$, A1 for $x^{24} y^{12}$.',
       },
     ],
     commonMistakes: [
-      'Forgetting to raise numerical coefficients inside parentheses to the outer power.',
+      'Forgetting to raise numerical coefficients inside parentheses to the outer power, or treating $5^n + 5^n$ as $5^{2n}$ instead of $2 \\times 5^n$.',
+      'Applying a negative exponent only to the variable $x$ and leaving the numerical fraction unflipped.',
     ],
     quickCheck: {
       id: 'qc-2.4',
@@ -219,23 +283,32 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.5',
     title: 'Equations',
     tier: 'Core & Extended',
-    summary: 'Solve linear, fractional, simultaneous (linear & non-linear), and quadratic equations by factorising, quadratic formula, or completing the square.',
+    summary: 'Solve linear, fractional, simultaneous (linear & non-linear), and quadratic equations by factorising, quadratic formula, or completing the square (including $a > 1$ and $-x^2$).',
     coreObjectives: [
-      'Solve simple linear equations and simultaneous linear equations in two unknowns.',
+      'Solve simple linear equations and simultaneous linear equations in two unknowns (including fractional coefficients like $\\frac{1}{2}x - \\frac{1}{3}y = 7$).',
       'Construct and solve linear equations from word problems.',
     ],
     extendedObjectives: [
-      'Solve quadratic equations by factorisation, completing the square, and the quadratic formula.',
-      'Solve simultaneous equations with one linear and one quadratic equation.',
+      'Solve quadratic equations by factorisation, completing the square ($a(x+p)^2 + q$ and $q - a(x+p)^2$), and the quadratic formula, plus exact surd forms $a \\pm \\sqrt{b}$.',
+      'Solve simultaneous equations with one linear and one quadratic equation (including curve-line intersections and finding chord length $AB$), plus Paper 4 geometry/journey quadratics.',
     ],
     keyFormulas: [
       { label: 'Quadratic Formula (Provided in 2025+)', latex: 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}' },
       { label: 'Completing the Square', latex: 'x^2 + bx + c = \\left(x + \\frac{b}{2}\\right)^2 - \\left(\\frac{b}{2}\\right)^2 + c' },
+      { label: 'Chord length between intersections', latex: 'AB = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}' },
     ],
     studyNotes: [
       {
-        heading: 'When to use which quadratic method',
-        body: 'If the question says "give your answers correct to $2$ decimal places" or "3 significant figures", it will NOT factorise cleanly — go straight to the quadratic formula and show the substitution line clearly to guarantee method marks.',
+        heading: 'When to use which quadratic method & exact surd form',
+        body: 'If the question says "give your answers correct to $2$ decimal places" or "$3$ significant figures", it will NOT factorise cleanly — go straight to the quadratic formula and show the substitution line cleanly to guarantee method marks. If Paper 2 asks for exact solutions in the form $a \\pm \\sqrt{b}$ (no calculator), complete the square: e.g. $x^2 - 2x - 6 = 0 \\implies (x - 1)^2 = 7 \\implies x = 1 \\pm \\sqrt{7}$. Conversely, given roots $\\frac{-7 \\pm \\sqrt{61}}{2}$ for $x^2 + bx + c = 0$, match $-b = -7$ (WAIT: check denominator $2a = 2 \\implies b = 7$) and $b^2 - 4c = 61 \\implies 49 - 4c = 61 \\implies c = -3$!',
+      },
+      {
+        heading: 'Completing the square with negative $x^2$ ($q - a(x + p)^2$)',
+        body: 'When $x^2$ is negative, factor $-1$ (or $-2$) out of the $x^2$ and $x$ terms FIRST: e.g. $5 + 12x - 2x^2 = 5 - 2(x^2 - 6x) = 5 - 2[(x - 3)^2 - 9] = 5 + 18 - 2(x - 3)^2 = 23 - 2(x - 3)^2$. Notice how $-2(-9) = +18$ adds to $5$ and gives a **maximum** turning point at $(3, 23)$!',
+      },
+      {
+        heading: 'How Completing the Square Derives the Quadratic Formula & Discriminant $D = b^2 - 4ac$',
+        body: 'Every quadratic formula step comes from completing the square on $ax^2 + bx + c = 0$: divide by $a$ to get $x^2 + \\frac{b}{a}x + \\frac{c}{a} = 0 \\implies \\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2} \\implies x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Always check the **discriminant** $D = b^2 - 4ac$ inside the root: if $D > 0$ there are **two distinct real roots**; if $D = 0$ there is **one repeated real root** (tangent at $x = -\\frac{b}{2a}$); if $D < 0$ there are **no real solutions**.',
       },
     ],
     workedExamples: [
@@ -252,10 +325,23 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '$(1.2, 3.4)$ and $(-2, -3)$',
         markSchemeNotes: 'M1 substitution, M1 $5x^2 + 4x - 12 = 0$, M1 factorising/formula, A1 $x$-values, A1 $y$-values.',
       },
+      {
+        title: 'Completing the square with negative $x^2$ & unit-cost Paper 4 quadratic',
+        question: '(a) Write $18 - 3x - x^2$ in the form $b - (x + a)^2$. (b) A runner runs $12\\text{ km}$ at $x\\text{ km/h}$ and cycles $26\\text{ km}$ at $(x + 10)\\text{ km/h}$. Total time is $2\\text{ hours } 48\\text{ minutes}$. Form and simplify the quadratic equation in $x$.',
+        marks: 7,
+        steps: [
+          '(a) Factor $-1$ from $x$ terms: $18 - (x^2 + 3x) = 18 - \\left[(x + 1.5)^2 - 2.25\\right] = 20.25 - (x + 1.5)^2$.',
+          '(b) Convert mixed time cleanly: $2\\text{ h } 48\\text{ min} = 2 + \\frac{48}{60} = 2.8 = \\frac{14}{5}\\text{ h}$ (NEVER write $2.48$!).',
+          'Time equation: $\\frac{12}{x} + \\frac{26}{x + 10} = \\frac{14}{5}$. Multiply by $5x(x + 10)$: $60(x + 10) + 130x = 14x(x + 10)$.',
+          'Simplify: $190x + 600 = 14x^2 + 140x \\implies 14x^2 - 50x - 600 = 0 \\implies 7x^2 - 25x - 300 = 0$.',
+        ],
+        answer: '(a) $20.25 - (x + 1.5)^2$; (b) $7x^2 - 25x - 300 = 0$',
+        markSchemeNotes: 'M1 factoring $-1$, A1 $20.25 - (x+1.5)^2$; B1 $\\frac{14}{5}\\text{ h}$, M1 clearing denominators, A1 $7x^2 - 25x - 300 = 0$.',
+      },
     ],
     commonMistakes: [
-      'Writing $-b$ wrong when $b$ itself is negative (if $b = -5$, $-b = +5$).',
-      'Forgetting to pair each $x$ solution with its corresponding $y$ value.',
+      'Writing $-b$ wrong when $b$ itself is negative, or converting $2\\text{ h } 48\\text{ min}$ into $2.48\\text{ h}$ instead of $2.8\\text{ h}$.',
+      'Forgetting to pair each $x$ solution with its corresponding $y$ value, or making sign errors when subtracting a square inside $c - (x^2 + bx) = c - [(x+b/2)^2 - (b/2)^2]$.',
     ],
     quickCheck: {
       id: 'qc-2.5',
@@ -274,20 +360,24 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.6',
     title: 'Inequalities',
     tier: 'Core & Extended',
-    summary: 'Solve linear inequalities, illustrate solution sets on number lines, and represent graphical inequality regions (linear programming).',
+    summary: 'Solve linear and fractional inequalities, list positive/all integer sets on number lines, draw and read graphical inequality regions (shading unwanted regions), and apply rectangle symmetry.',
     coreObjectives: [
-      'Solve linear inequalities and represent them on a number line.',
+      'Solve linear inequalities (including fractions like $4 - 3x \\ge \\frac{6 - x}{5}$) and represent them on a number line (open circle `o` for $</>$, filled dot `•` for $\\le/\\ge$).',
     ],
     extendedObjectives: [
-      'Represent and interpret linear inequalities in two variables graphically, including shading unwanted regions and finding integer solutions.',
+      'Represent and interpret linear inequalities in two variables graphically, shade unwanted regions, and write down the three or four inequalities that define a given shaded/unshaded region $R$.',
     ],
     keyFormulas: [
       { label: 'Sign reversal rule', latex: 'ax < b \\ (a < 0) \\implies x > \\frac{b}{a}', note: 'Flip the inequality sign when multiplying or dividing by a negative number.' },
     ],
     studyNotes: [
       {
-        heading: 'Graphical inequalities conventions',
-        body: 'Solid line for $\\le$ or $\\ge$; dashed line for $<$ or $>$. Always read carefully whether Cambridge asks you to shade the WANTED region or leave the required region UNSHADED (most Cambridge questions ask you to shade the UNWANTED regions and label the unshaded region $R$).',
+        heading: 'Graphical inequalities conventions (drawing & reading regions)',
+        body: 'Solid line for $\\le$ or $\\ge$; dashed line for $<$ or $>$. Always read whether Cambridge asks you to label the UNSHADED region $R$ after shading unwanted regions. When given a diagram and asked to WRITE DOWN the inequalities defining region $R$: (1) find the exact equation of every boundary line ($x = a$, $y = b$, $y = mx + c$, or $ax + by = c$), (2) check solid vs dashed to choose $\\le/\\ge$ vs $</>$, and (3) test a clear point INSIDE region $R$ (never on a boundary!) to verify the inequality direction.',
+      },
+      {
+        heading: 'Strict integer filters & line-of-symmetry rectangle regions',
+        body: 'Watch wording in Paper 1/2: "positive integers satisfying $n < 3.5$" excludes $0$ and negatives, leaving ONLY $1, 2, 3$. In graphical rectangle questions with a vertical line of symmetry $x = 2$ and left corner $(-1, 1)$, reflect $-1$ across $x = 2$ ($2 + (2 - (-1)) = 5$) to find the right bound $x \\le 5$!',
       },
     ],
     workedExamples: [
@@ -303,10 +393,21 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '$-1, 0, 1, 2, 3, 4$',
         markSchemeNotes: 'M1 for $-4 < 2n \\le 8$, A1 for $-2 < n \\le 4$, A1 for complete integer list.',
       },
+      {
+        title: 'Fractional linear inequality & reading a graph region',
+        question: '(a) Solve $4 - 3x \\ge \\frac{6 - x}{5}$. (b) Region $R$ is bounded BELOW a dashed line $y = x + 3$, ABOVE or ON the solid line $y = 1$, and LEFT or ON the solid line $x = 2$. Write the three inequalities defining $R$.',
+        marks: 5,
+        steps: [
+          '(a) Multiply by $+5$: $20 - 15x \\ge 6 - x \\implies 14 \\ge 14x \\implies x \\le 1$.',
+          '(b) Below dashed $y = x + 3 \\implies y < x + 3$. Above/on solid $y = 1 \\implies y \\ge 1$. Left/on solid $x = 2 \\implies x \\le 2$.',
+        ],
+        answer: '(a) $x \\le 1$; (b) $y < x + 3$, $y \\ge 1$, $x \\le 2$',
+        markSchemeNotes: 'M1 multiplying by $5$, A1 $x \\le 1$; B1 each inequality with strict/inclusive sign matched.',
+      },
     ],
     commonMistakes: [
-      'Forgetting to flip the inequality sign when dividing by a negative coefficient.',
-      'Including the boundary integer on a strict $<$ or $>$ inequality.',
+      'Forgetting to flip the inequality sign when dividing by a negative coefficient, or putting a filled dot `•` instead of an open circle `o` for $<$ / $>$.',
+      'Including the boundary integer on a strict $<$ or $>$ inequality, or forgetting $0$ is NOT a positive integer.',
     ],
     quickCheck: {
       id: 'qc-2.6',
@@ -372,15 +473,15 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         noteBox: '<u>Alternative safety check</u>: once you get $a = \\frac{D_3}{6}$, you can also subtract $an^3$ from every term ($n^3 = 1, 8, 27, 64, 125$) to reduce the sequence to a simpler quadratic $bn^2 + cn + d$ and confirm $b, c, d$!',
       },
       {
-        title: '3. Geometric, Fraction & Term-Position Equations',
-        finding: 'If consecutive ratios $\\frac{u_2}{u_1} = \\frac{u_3}{u_2} = r$ are constant, use $u_n = u_1 r^{n-1}$ (watch for negative alternating ratios like $r = -2$). For **fraction sequences**, solve the numerator sequence and denominator sequence **independently**. To test if $K$ is in a sequence, solve $u_n = K$: $n$ <u>MUST be a positive integer</u> ($n \\in \\mathbb{Z}^+$).',
-        noteBox: 'Never confuse geometric growth ($r^n$, constant ratio) with polynomial growth ($n^2$ or $n^3$, constant 2nd/3rd difference). If $r$ is a fraction ($0 < r < 1$), terms decay toward $0$.',
+        title: '3. Geometric, Fraction, Symbolic $p/q$, & Sum-to-Term ($S_n$) Sequences',
+        finding: 'If consecutive ratios $\\frac{u_2}{u_1} = \\frac{u_3}{u_2} = r$ are constant, use $u_n = u_1 r^{n-1}$ (watch for negative alternating ratios like $r = -2$). For **fraction sequences**, solve numerator and denominator **independently** (and for symbolic next-term questions like "one term is $\\frac{p}{q}$", apply the term-to-term rule separately to top and bottom, e.g. $\\frac{p+1}{2q}$). If given the sum $S_n$ of the first $n$ terms, remember $u_n = S_n - S_{n-1}$. To test if $K$ is in a sequence, solve $u_n = K$: $n$ <u>MUST be a positive integer</u> ($n \\in \\mathbb{Z}^+$).',
+        noteBox: 'Never confuse geometric growth ($r^n$, constant ratio) with polynomial growth ($n^2$ or $n^3$, constant 2nd/3rd difference). Also watch missing-parameter questions like "the $4$th term of $\\frac{n}{2n + k}$ is $\\frac{12}{25}$, find $k$".',
       },
     ],
     studyNotes: [
       {
         heading: 'Quadratic Sequences: Fast $a+b+c$ Method vs Subtracting $an^2$',
-        body: 'In Paper 2 and Paper 4, the **Fast Leading-Column Method** finds $a, b, c$ in under $30$ seconds without building an extra subtraction table, while subtracting $an^2$ acts as a foolproof backup when coefficients are fractions like $\\frac{1}{2}n^2$.',
+        body: 'In Paper 2 and Paper 4, the **Fast Leading-Column Method** finds $a, b, c$ in under $30$ seconds without building an extra subtraction table, while subtracting $an^2$ acts as a foolproof backup when coefficients are fractions like $\\frac{1}{2}n^2$ or $\\frac{1}{4}n^3 + an^2 + bn$.',
         bullets: [
           'Step 1 (2nd difference): $2a = D_2 \\implies a = \\frac{D_2}{2}$. (Example: $D_2 = 4 \\implies a = 2$.)',
           'Step 2 (First 1st-difference): $3a + b = d_1 = u_2 - u_1 \\implies b = d_1 - 3a$.',
@@ -462,29 +563,34 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     keyFormulas: [
       { label: 'Direct proportion', latex: 'y \\propto x^n \\implies y = k x^n' },
       { label: 'Inverse proportion', latex: 'y \\propto \\frac{1}{x^n} \\implies y = \\frac{k}{x^n}' },
+      { label: 'Shifted binomial variation', latex: 'y \\propto (x + 3)^2 \\implies y = k(x + 3)^2 \\quad \\text{(NEVER replace by } kx^2\\text{)}' },
     ],
     studyNotes: [
       {
-        heading: 'Three-step proportionality method',
-        body: '1. Write the proportional equation with constant $k$ (e.g. $y = \\frac{k}{\\sqrt{x}}$). 2. Substitute the given pair $(x, y)$ to solve for $k$. 3. Write the full formula with your numeric $k$ and evaluate at the new value.',
+        heading: 'Three-step proportionality method & shifted expressions',
+        body: '1. Write the proportional equation with constant $k$ — keeping shifted expressions intact (e.g. $y = k\\sqrt{x - 3}$ or $y = \\frac{k}{(x - 3)^2}$). 2. Substitute the given pair $(x, y)$ to solve for $k$. 3. Write the full formula with your numeric $k$ and evaluate or rearrange for $x$.',
+      },
+      {
+        heading: 'Factor & percentage change effects without solving for $k$',
+        body: 'If $y \\propto \\frac{1}{\\sqrt{x}}$ and $x$ increases by a factor of $4$ ($x \\to 4x$), then $y_{\\text{new}} = \\frac{k}{\\sqrt{4x}} = \\frac{1}{2}y$, so $y$ changes by factor $p = \\frac{1}{2}$. If energy $E \\propto v^2$ and speed $v$ increases by $30\\%$ ($v \\to 1.3v$), then $E_{\\text{new}} = (1.3)^2 E = 1.69E$, which is a $69\\%$ increase!',
       },
     ],
     workedExamples: [
       {
-        title: 'Inverse square proportion (Extended)',
-        question: '$y$ is inversely proportional to the square of $x$. When $x = 3$, $y = 8$. Find $y$ when $x = 6$.',
-        marks: 3,
+        title: 'Shifted inverse-square proportion & factor change (Extended)',
+        question: '(a) $y$ is inversely proportional to $(x + 2)^2$. When $x = 1$, $y = 4$. Find $x$ ($x > 0$) when $y = \\frac{9}{4}$. (b) $F$ is inversely proportional to $d^2$. When $d$ is halved, by what factor does $F$ increase?',
+        marks: 5,
         steps: [
-          'Write $y = \\frac{k}{x^2}$.',
-          'Substitute $x = 3, y = 8$: $8 = \\frac{k}{9} \\implies k = 72$.',
-          'When $x = 6$: $y = \\frac{72}{6^2} = \\frac{72}{36} = 2$.',
+          '(a) Write $y = \\frac{k}{(x + 2)^2}$. Substitute $(1, 4)$: $4 = \\frac{k}{3^2} \\implies k = 36$.',
+          'Set $y = \\frac{9}{4}$: $\\frac{9}{4} = \\frac{36}{(x + 2)^2} \\implies (x + 2)^2 = 16 \\implies x + 2 = 4$ ($x > 0$), so $x = 2$.',
+          '(b) Replace $d$ with $\\frac{d}{2}$: $F_{\\text{new}} = \\frac{k}{(d/2)^2} = \\frac{4k}{d^2} = 4F$, so $F$ increases by a factor of $4$.',
         ],
-        answer: '$y = 2$',
-        markSchemeNotes: 'M1 for $y = \\frac{k}{x^2}$, A1 for $k = 72$, A1 for $y = 2$.',
+        answer: '(a) $x = 2$; (b) factor of $4$',
+        markSchemeNotes: 'M1 for $y = \\frac{k}{(x+2)^2}$, A1 $k=36$, M1A1 $x=2$; B1 factor $4$.',
       },
     ],
     commonMistakes: [
-      'Forgetting to square or take the square root of $x$ when translating wording like "square of $x$" or "square root of $x$".',
+      'Forgetting to square or take the square root of shifted brackets like $(x - 3)^2$ or $\\sqrt{x + 4}$, or answering "$1.69\\%$" instead of "$69\\%$" increase.',
     ],
     quickCheck: {
       id: 'qc-2.8',
@@ -503,40 +609,47 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.9',
     title: 'Graphs in practical situations',
     tier: 'Core & Extended',
-    summary: 'Interpret and draw conversion graphs, distance–time graphs, and speed–time graphs (calculating acceleration and distance travelled).',
+    summary: 'Interpret and draw conversion graphs, distance–time graphs, and speed–time graphs (calculating acceleration, deceleration, distance travelled, unit conversions, and catch-up distances).',
     coreObjectives: [
       'Interpret and use graphs in practical situations including travel graphs and conversion graphs.',
-      'Draw graphs from given data.',
+      'Draw graphs from given data and spot impossible segments (vertical jumps or backwards time).',
     ],
     extendedObjectives: [
-      'Apply the idea of rate of change to easy kinematics involving distance–time and speed–time graphs, acceleration and deceleration.',
-      'Calculate distance travelled as area under a speed–time graph.',
+      'Apply rate of change to kinematics involving distance–time and speed–time graphs, acceleration, deceleration, and unit conversions ($\\text{km/h}^2$ to $\\text{m/s}^2$, $\\text{km}$ to $\\text{m}$).',
+      'Calculate distance travelled as area under a speed–time graph and find unknown speeds/times from difference in distance between two vehicles.',
     ],
     keyFormulas: [
       { label: 'Distance–Time Graph', latex: '\\text{Gradient} = \\text{Speed}' },
       { label: 'Speed–Time Graph', latex: '\\text{Gradient} = \\text{Acceleration}, \\qquad \\text{Area under graph} = \\text{Distance}' },
+      { label: 'Average speed over journey', latex: '\\text{Average speed} = \\frac{\\text{Total distance travelled}}{\\text{Total time taken}}' },
     ],
     studyNotes: [
       {
-        heading: 'Always check which graph is plotted!',
-        body: 'Students frequently confuse Distance–Time and Speed–Time graphs. A horizontal line on a Distance–Time graph means STATIONARY ($v = 0$), whereas a horizontal line on a Speed–Time graph means CONSTANT SPEED (acceleration $= 0$). Break speed–time areas into triangles, rectangles, and trapeziums.',
+        heading: 'Always check which graph is plotted AND match your units!',
+        body: 'Students frequently confuse Distance–Time and Speed–Time graphs. A horizontal line on a Distance–Time graph means STATIONARY ($v = 0$), whereas a horizontal line on a Speed–Time graph means CONSTANT SPEED (acceleration $= 0$). Break speed–time areas into triangles, rectangles, and trapeziums. Watch Paper 4 unit traps: if speed is in $\\text{m/s}$ and total distance is $45\\text{ km}$, convert $45\\text{ km} = 45\\,000\\text{ m}$ and convert any time $T$ in minutes to $60T$ seconds before setting Area $= \\text{Distance}$! Similarly, $1944\\text{ km/h}^2 = \\frac{1944 \\times 1000}{3600^2} = 0.15\\text{ m/s}^2$.',
+      },
+      {
+        heading: 'Impossible travel-graph segments & two-vehicle problems',
+        body: 'On a speed–time or distance–time graph, a vertical line or a segment sloping backwards in time is physically impossible (infinite acceleration or travelling back in time). When comparing a car and a bus on the same speed–time axes ("the car travelled $134\\text{ m}$ more than the bus"), subtract the smaller area from the larger area and set equal to $134$.',
       },
     ],
     workedExamples: [
       {
-        title: 'Area under a speed–time graph (Extended)',
-        question: 'A train accelerates uniformly from rest to $24\\text{ m/s}$ in $12\\text{ s}$, maintains $24\\text{ m/s}$ for $30\\text{ s}$, then decelerates uniformly to rest in $8\\text{ s}$. Calculate the total distance travelled.',
-        marks: 3,
+        title: 'Area under a speed–time graph with unit conversion (Extended)',
+        question: '(a) A train accelerates from rest to $24\\text{ m/s}$ in $12\\text{ s}$, cruises at $24\\text{ m/s}$ for $30\\text{ s}$, then decelerates to rest in $8\\text{ s}$. Calculate the total distance. (b) A car travels at $30\\text{ m/s}$ after accelerating from rest for $15\\text{ s}$. After $T$ minutes total, the distance travelled is $45\\text{ km}$. Find $T$.',
+        marks: 6,
         steps: [
-          'The shape is a trapezium with parallel sides $30\\text{ s}$ and $(12 + 30 + 8) = 50\\text{ s}$, and height $24\\text{ m/s}$.',
-          'Area $= \\frac{1}{2}(30 + 50) \\times 24 = 40 \\times 24 = 960\\text{ m}$.',
+          '(a) Trapezium with parallel sides $30\\text{ s}$ and $(12 + 30 + 8) = 50\\text{ s}$, height $24\\text{ m/s}$: Area $= \\frac{1}{2}(30 + 50) \\times 24 = 960\\text{ m}$.',
+          '(b) Convert $45\\text{ km} = 45\\,000\\text{ m}$ and total time $= 60T\\text{ seconds}$.',
+          'Split area into initial triangle $+$ constant-speed rectangle: $\\frac{1}{2}(15)(30) + 30(60T - 15) = 45\\,000$.',
+          'Simplify and solve: $225 + 1800T - 450 = 45\\,000 \\implies 1800T = 45\\,225 \\implies T = 25.125\\text{ min}$ ($25.1\\text{ min}$ to $3$ s.f.).',
         ],
-        answer: '$960\\text{ m}$',
-        markSchemeNotes: 'M1 for splitting into triangle + rectangle + triangle or trapezium, M1 for correct dimensions, A1 for $960$.',
+        answer: '(a) $960\\text{ m}$; (b) $T = 25.1\\text{ min}$ (exact $25.125$)',
+        markSchemeNotes: 'M1 trapezium area, A1 $960$; B1 $45\\,000\\text{ m}$ and $60T$, M1 triangle $+$ rectangle equation, A1 $T$.',
       },
     ],
     commonMistakes: [
-      'Reading speed off a distance–time graph without computing gradient, or forgetting the $\\frac{1}{2}$ in triangular areas.',
+      'Reading speed off a distance–time graph without computing gradient, forgetting $\\frac{1}{2}$ in triangular areas, or mixing $\\text{km}$ / $\\text{min}$ with $\\text{m/s}$.',
     ],
     quickCheck: {
       id: 'qc-2.9',
@@ -555,40 +668,43 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.10',
     title: 'Graphs of functions',
     tier: 'Core & Extended',
-    summary: 'Construct tables of values, plot linear, quadratic, cubic, reciprocal, and exponential graphs, estimate gradients via tangents, and solve equations graphically.',
+    summary: 'Construct tables of values, plot linear, quadratic, cubic, reciprocal, and exponential graphs, estimate gradients via tangents, count roots for $f(x) = k$, and solve equations graphically.',
     coreObjectives: [
       'Construct tables of values for functions of the form $ax + b$, $\\pm x^2 + ax + b$, $\\frac{a}{x}$ ($x \\neq 0$).',
       'Draw and interpret these graphs and solve linear and quadratic equations approximately by graphical methods.',
     ],
     extendedObjectives: [
-      'Construct and plot cubic and exponential ($a^x$) graphs, draw tangents to estimate gradients, and solve $f(x) = g(x)$ by drawing an appropriate straight line.',
+      'Construct and plot cubic, combined ($\\frac{x^2}{2} + \\frac{1}{x^2} - \\frac{2}{x}$), and exponential ($a^x$, $2 \\times 0.5^x - 1$) graphs, draw tangents (including from an external point) to estimate gradients, find $k$ values for given numbers of solutions, and identify straight lines solving $f(x) = g(x)$.',
     ],
     keyFormulas: [
       { label: 'Graphical solution rearrangement', latex: '\\text{To solve } f(x) = 0 \\text{ using plotted } y = g(x), \\text{ draw } y = g(x) - f(x)' },
     ],
     studyNotes: [
       {
-        heading: 'Solving a different equation using an existing graph',
-        body: 'If you have plotted $y = x^2 - 3x + 1$ and need to solve $x^2 - 5x - 2 = 0$, rearrange the new equation so the left-hand side matches your plotted curve: $x^2 - 3x + 1 = 2x + 3$. Then draw the straight line $y = 2x + 3$ and read the $x$-coordinates of the intersection points!',
+        heading: 'Forward & reverse straight-line graph matching',
+        body: 'If you have plotted $y = x^2 - 3x + 1$ and need to solve $x^2 - 5x - 2 = 0$, rearrange the new equation so the left-hand side matches your plotted curve: $x^2 - 3x + 1 = 2x + 3$, then draw $y = 2x + 3$. Reverse question: if a line drawn on $y = x^2 - 2x + 1$ solves $x^2 - 7x + 5 = 0$, subtract the target from the plotted curve: $y = (x^2 - 2x + 1) - (x^2 - 7x + 5) = 5x - 4$!',
+      },
+      {
+        heading: 'Horizontal line $y = k$: counting $3$, $2$, or $0$ solutions',
+        body: 'Cambridge often plots a cubic or exponential curve and asks for values of $k$ giving $3$, $2$, or $0$ solutions to $f(x) = k$. Think of a horizontal ruler $y = k$: for a cubic with a local maximum $M$ and local minimum $m$, $f(x) = k$ has **$3$ solutions** when $m < k < M$, **$2$ solutions** right ON a turning point ($k = M$ or $k = m$), and **$1$ solution** outside. For exponential $y = 2 \\times 0.5^x - 1$, there are **no solutions** when $k$ lies on or below the horizontal asymptote $y = -1$ (so highest integer $k = -1$)!',
       },
     ],
     workedExamples: [
       {
-        title: 'Matching a plotted curve to a new equation (Extended)',
-        question: 'The graph of $y = x^2 + 2x - 5$ is drawn. State the equation of the straight line you should draw to solve $x^2 - x - 7 = 0$.',
-        marks: 2,
+        title: 'Matching a plotted curve to a new equation & finding $k$ (Extended)',
+        question: '(a) The graph of $y = x^2 + 2x - 5$ is drawn. State the equation of the straight line you should draw to solve $x^2 - x - 7 = 0$. (b) The cubic $y = 2x^3 + 6x^2 - 2.5$ has local maximum $5.5$ and local minimum $-2.5$. State the two values of $k$ for which $2x^3 + 6x^2 - 2.5 = k$ has exactly two solutions.',
+        marks: 4,
         steps: [
-          'Subtract the target equation from $y = x^2 + 2x - 5$, or isolate $x^2 + 2x - 5$:',
-          '$x^2 + 2x - 5 = 3x + 2$.',
-          'So draw $y = 3x + 2$.',
+          '(a) Isolate $x^2 + 2x - 5$ on the left: $x^2 + 2x - 5 = 3x + 2$, so draw $y = 3x + 2$.',
+          '(b) A horizontal line $y = k$ cuts a cubic twice only when it sits tangent to either turning point: $k = 5.5$ or $k = -2.5$.',
         ],
-        answer: '$y = 3x + 2$',
-        markSchemeNotes: 'M1 for $x^2 + 2x - 5 = 3x + 2$, A1 for $y = 3x + 2$.',
+        answer: '(a) $y = 3x + 2$; (b) $k = 5.5$ or $k = -2.5$',
+        markSchemeNotes: 'M1 isolating $x^2+2x-5$, A1 $y = 3x + 2$; B1 each turning-point height.',
       },
     ],
     commonMistakes: [
       'Connecting quadratic or reciprocal points with straight ruler segments instead of a smooth curve.',
-      'Drawing a line across the $x = 0$ asymptote of a reciprocal graph $y = \\frac{a}{x}$.',
+      'Drawing a line across the $x = 0$ asymptote of a reciprocal graph $y = \\frac{a}{x}$, or missing the sign flip when subtracting equations to find $y = mx + c$.',
     ],
     quickCheck: {
       id: 'qc-2.10',
@@ -607,37 +723,44 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.11',
     title: 'Sketching curves',
     tier: 'Core & Extended',
-    summary: 'Recognise and sketch linear, quadratic, cubic, and reciprocal curves with intercepts, turning points, and asymptotes.',
+    summary: 'Recognise and sketch linear, quadratic, cubic (positive, negative, and double-root), reciprocal, and exponential ($a^x$, $2^{-x}$) curves with intercepts, turning points, and asymptotes.',
     coreObjectives: [
-      'Recognise, sketch and interpret graphs of linear and quadratic functions.',
+      'Recognise, sketch and interpret graphs of linear and quadratic functions (finding roots and turning point coordinates).',
     ],
     extendedObjectives: [
-      'Recognise, sketch and interpret cubic ($ax^3 + bx^2 + cx + d$), reciprocal ($\\frac{a}{x}, \\frac{a}{x^2}$), and exponential ($ka^x$) curves and identify asymptotes.',
+      'Recognise, sketch and interpret cubic ($+x^3$ vs $-x^3$ end behaviour and repeated roots like $x(x - 2)^2$), reciprocal ($\\frac{a}{x}, \\frac{a}{x^2}$), and exponential ($ka^x$, $2^{-x}$) curves and identify asymptotes.',
     ],
     keyFormulas: [
-      { label: 'Vertex from completed square', latex: 'y = (x - h)^2 + k \\implies \\text{Minimum at } (h, k)' },
+      { label: 'Three quadratic forms', latex: 'y = ax^2 + bx + c = a(x - h)^2 + k = a(x - x_1)(x - x_2)' },
+      { label: 'Axis of symmetry & vertex', latex: 'x = -\\frac{b}{2a} = h = \\frac{x_1 + x_2}{2},\\qquad \\text{Vertex } (h, k)' },
+      { label: 'Cubic end behaviour', latex: '+ax^3 \\ (a > 0): \\swarrow \\text{ to } \\nearrow \\qquad -ax^3: \\nwarrow \\text{ to } \\searrow' },
     ],
     studyNotes: [
       {
-        heading: 'What Cambridge expects on a sketch',
-        body: 'A sketch does not need plotted grid squares, but MUST show: (1) correct overall shape and end behaviour, (2) all $x$-intercepts (roots) and $y$-intercept labelled clearly, (3) turning point coordinates (for quadratics), and (4) dashed asymptote lines if reciprocal or exponential.',
+        heading: 'The Three Quadratic Function Forms, Concavity & Axis of Symmetry',
+        body: 'Recognise immediately which key features each algebraic form reveals on a parabola $y = ax^2 + bx + c$: (1) **General Form** $ax^2 + bx + c$ gives the $y$-intercept $(0, c)$ directly, opening **upward** ($\\cup$, minimum vertex) when $a > 0$ or **downward** ($\\cap$, maximum vertex) when $a < 0$; its axis of symmetry is $x = -\\frac{b}{2a}$. (2) **Vertex (Completed-Square) Form** $a(x - h)^2 + k$ reveals the turning point $(h, k)$ and axis of symmetry $x = h$ directly. (3) **Factored Form** $a(x - x_1)(x - x_2)$ reveals the $x$-intercepts $(x_1, 0)$ and $(x_2, 0)$ directly, with axis of symmetry halfway between them at $x = \\frac{x_1 + x_2}{2}$.',
+      },
+      {
+        heading: 'What Cambridge expects on a sketch (including double-root & negative cubics)',
+        body: 'A sketch does not need plotted grid squares, but MUST show: (1) correct overall shape and end behaviour ($+x^3$ rises on the right; $-x^3$ falls on the right), (2) all $x$-intercepts and $y$-intercept labelled clearly — watch **repeated factors** like $y = x^3 - 4x^2 + 4x = x(x - 2)^2$, where the curve **touches and bounces** off the $x$-axis at $(2, 0)$ without crossing!, (3) turning point regions matching gradient-sign clues (positive gradient $\\to$ negative gradient $\\implies$ local maximum), and (4) exponential $y = 4^x$ (rising left-to-right through $(0,1)$) vs $y = 2^{-x}$ (decaying rightwards through $(0,1)$ with asymptote $y = 0$).',
       },
     ],
     workedExamples: [
       {
-        title: 'Turning point and intercepts of a quadratic',
-        question: 'State the coordinates of the turning point and $y$-intercept of $y = (x - 3)^2 - 5$.',
-        marks: 2,
+        title: 'Turning point, intercepts & double-root cubic sketch',
+        question: '(a) State the turning point and $y$-intercept of $y = (x - 3)^2 - 5$. (b) Write $y = x^3 - 4x^2 + 4x$ in factored form $x(x - a)^2$ and describe how it meets the $x$-axis.',
+        marks: 4,
         steps: [
-          'Minimum occurs when $(x - 3)^2 = 0$, i.e. $x = 3$, giving $y = -5$. Turning point: $(3, -5)$.',
-          '$y$-intercept when $x = 0$: $y = (-3)^2 - 5 = 4$. Intercept: $(0, 4)$.',
+          '(a) Minimum when $x = 3$, $y = -5$: turning point $(3, -5)$. At $x = 0$, $y = (-3)^2 - 5 = 4$: $(0, 4)$.',
+          '(b) Factor $x$: $y = x(x^2 - 4x + 4) = x(x - 2)^2$, so $a = 2$.',
+          'The curve crosses the $x$-axis at $(0, 0)$ and **touches** the $x$-axis (local minimum) at $(2, 0)$ before rising to $+\\infty$.',
         ],
-        answer: 'Turning point $(3, -5)$, $y$-intercept $(0, 4)$',
-        markSchemeNotes: 'B1 for $(3, -5)$, B1 for $(0, 4)$.',
+        answer: '(a) $(3, -5)$, $(0, 4)$; (b) $y = x(x - 2)^2$, crosses $(0,0)$, touches $(2,0)$',
+        markSchemeNotes: 'B1 $(3,-5)$, B1 $(0,4)$; B1 $x(x-2)^2$, B1 smooth cubic crossing $0$ and turning on $x$-axis at $2$.',
       },
     ],
     commonMistakes: [
-      'Writing the turning point of $(x - 3)^2 - 5$ as $(-3, -5)$ instead of $(+3, -5)$.',
+      'Writing the turning point of $(x - 3)^2 - 5$ as $(-3, -5)$ instead of $(+3, -5)$, or crossing straight through $(2, 0)$ on a repeated factor $(x - 2)^2$.',
     ],
     quickCheck: {
       id: 'qc-2.11',
@@ -656,14 +779,13 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.12',
     title: 'Differentiation',
     tier: 'Extended',
-    summary: 'Differentiate polynomials $ax^n$, find gradients and tangent/normal equations, and classify stationary points.',
+    summary: 'Differentiate polynomials $ax^n$, solve missing-power/coefficient derivatives, find tangent equations (including two parallel tangents), and classify stationary points on quadratics, cubics, and quartics ($x^4$).',
     coreObjectives: [
       'Connect gradient of a curve to rate of change.',
     ],
     extendedObjectives: [
-      'Estimate gradients of curves by drawing tangents.',
-      'Use the derivatives of functions of the form $ax^n$ ($n$ a positive integer or zero), and simple sums of these.',
-      'Apply differentiation to gradients and turning points (stationary points) and discriminate between maxima and minima.',
+      'Differentiate functions of the form $ax^n$ ($n$ a positive integer or zero), including equating derivatives ($2ax^7 + 3x^k \\to 42x^6 + 15x^{k-1}$).',
+      'Find equations of tangents, find and classify stationary points (including quartics like $x^4 - 8x^2 + 5$), and determine $k$ ranges for fewer than $3$ roots of $f(x) = k$.',
     ],
     keyFormulas: [
       { label: 'Power rule', latex: 'y = ax^n \\implies \\frac{\\mathrm{d}y}{\\mathrm{d}x} = anx^{n-1}' },
@@ -672,8 +794,12 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Finding and classifying turning points (Derived function $\\mathrm{f}\'(x)$)',
-        body: 'Both $\\frac{\\mathrm{d}y}{\\mathrm{d}x}$ and derived-function notation $\\mathrm{f}\'(x)$ represent the gradient function. Step 1: Differentiate to find $\\frac{\\mathrm{d}y}{\\mathrm{d}x}$. Step 2: Solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ for stationary $x$-values. Step 3: Substitute back into the ORIGINAL $y$ equation to get the $y$-coordinates. Step 4: Use $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2}$ (or check gradient sign either side) to justify maximum vs minimum.',
+        heading: 'Finding and classifying turning points (cubics & quartics $x^4$)',
+        body: 'Both $\\frac{\\mathrm{d}y}{\\mathrm{d}x}$ and derived-function notation $\\mathrm{f}\'(x)$ represent the gradient function. Step 1: Differentiate to find $\\frac{\\mathrm{d}y}{\\mathrm{d}x}$. Step 2: Solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ — watch quartics like $y = x^4 - 8x^2 + 5$, where $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 4x^3 - 16x = 4x(x - 2)(x + 2) = 0$ gives **THREE** turning points ($x = 0, 2, -2$)! Step 3: Substitute back into the ORIGINAL $y$ equation to get $(x, y)$. Step 4: Use $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2}$ (or gradient sign change) to classify max vs min.',
+      },
+      {
+        heading: 'Reverse derivatives, parallel tangents & root-count $k$ ranges',
+        body: 'On Paper 2, you may be given a derivative like "$\\frac{\\mathrm{d}}{\\mathrm{d}x}(2ax^7 + 3x^k) = 42x^6 + 15x^{k-1}$": match $14a = 42 \\implies a = 3$ and $3k = 15 \\implies k = 5$. When asked for **two tangents with gradient $10$**, solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 10$ to get TWO $x$-values, find each $y$, and write BOTH $y = 10x + c$ lines. And if $(x_0, y_{\\min})$ and $(x_1, y_{\\max})$ are the turning points of a cubic, $f(x) = k$ has **fewer than $3$ solutions** whenever $k \\le y_{\\min}$ or $k \\ge y_{\\max}$ (wait: strictly $< 3$ solutions includes $= 2$ at the turning points and $= 1$ outside, i.e. $k \\le y_{\\min}$ or $k \\ge y_{\\max}$!).',
       },
     ],
     workedExamples: [
@@ -690,10 +816,22 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '$(-1, 9)$ Maximum, $(3, -23)$ Minimum',
         markSchemeNotes: 'M1 $\\frac{\\mathrm{d}y}{\\mathrm{d}x}$, M1 setting $=0$, A1 $(3,-23)$ and $(-1,9)$, M1A1 classifying.',
       },
+      {
+        title: 'Two points with a given tangent gradient (Paper 4)',
+        question: 'A curve has equation $y = 5 + 8x - \\frac{4}{3}x^3$. Find the coordinates of the two points where the tangent has gradient $-28$.',
+        marks: 5,
+        steps: [
+          'Differentiate: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 8 - 4x^2$.',
+          'Set gradient $= -28$: $8 - 4x^2 = -28 \\implies 4x^2 = 36 \\implies x = \\pm 3$.',
+          'At $x = 3$: $y = 5 + 24 - 36 = -7$. At $x = -3$: $y = 5 - 24 + 36 = 17$.',
+        ],
+        answer: '$(3, -7)$ and $(-3, 17)$',
+        markSchemeNotes: 'B1 $8 - 4x^2$, M1 setting $= -28$, A1 $x = \\pm 3$, A1 both $(x, y)$ pairs.',
+      },
     ],
     commonMistakes: [
-      'Forgetting that the derivative of a constant is $0$, or writing $\\frac{\\mathrm{d}}{\\mathrm{d}x}(5x) = 0$ instead of $5$.',
-      'Giving only $x$-values when the question asks for coordinates $(x, y)$.',
+      'Forgetting that the derivative of a constant is $0$, or cancelling $x = 0$ when solving $4x^3 - 16x = 0$ (never divide by $x$!).',
+      'Giving only $x$-values when the question asks for coordinates $(x, y)$, or forgetting BOTH $\\pm$ roots in $x^2 = 9$.',
     ],
     quickCheck: {
       id: 'qc-2.12',
@@ -712,41 +850,44 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     code: '2.13',
     title: 'Functions',
     tier: 'Extended',
-    summary: 'Evaluate function notation $\\mathrm{f}(x)$, form composite functions $\\mathrm{fg}(x)$, and find inverse functions $\\mathrm{f}^{-1}(x)$.',
+    summary: 'Evaluate function notation $\\mathrm{f}(x)$, state discrete ranges from finite domains, solve $\\mathrm{h}^{-1}(x) = k$ via $\\mathrm{h}(k)$, form composite functions $\\mathrm{fg}(x)$, and find inverse functions $\\mathrm{f}^{-1}(x)$.',
     coreObjectives: [
       'Evaluate linear algebraic expressions for given inputs.',
     ],
     extendedObjectives: [
-      'Use function notation, e.g. $\\mathrm{f}(x) = 3x - 5$, $\\mathrm{f}: x \\mapsto 3x - 5$, and identify the domain (allowed inputs) and range (resulting outputs).',
-      'Find inverse functions $\\mathrm{f}^{-1}(x)$ and form composite functions $\\mathrm{gf}(x) = \\mathrm{g}(\\mathrm{f}(x))$.',
+      'Use function notation ($\\mathrm{f}(x) = 3x - 5$, $x^{\\frac{1}{5}}$, $2^x$), identify domain exclusions and finite ranges from discrete domains like $\\{-3, 0, 2\\}$.',
+      'Find inverse functions $\\mathrm{f}^{-1}(x)$ (including rational $\\frac{10}{x-2}$ and cubic $x^3 + 1$), solve $\\mathrm{h}^{-1}(x) = k$, simplify $\\frac{2}{\\mathrm{f}(x)} - \\frac{5}{\\mathrm{g}(x)}$, and solve $\\mathrm{fg}(x) = \\mathrm{gf}(x)$.',
     ],
     keyFormulas: [
       { label: 'Composite function order', latex: '\\mathrm{fg}(x) = \\mathrm{f}(\\mathrm{g}(x)) \\quad \\text{(apply } \\mathrm{g} \\text{ first, then } \\mathrm{f}\\text{)}' },
-      { label: 'Inverse symmetry', latex: '\\mathrm{f}(\\mathrm{f}^{-1}(x)) = x' },
+      { label: 'Inverse shortcut & identity', latex: '\\mathrm{h}^{-1}(x) = k \\iff x = \\mathrm{h}(k), \\qquad \\mathrm{f}\\mathrm{f}^{-1}(x) = x' },
     ],
     studyNotes: [
       {
-        heading: 'Three-step method for $\\mathrm{f}^{-1}(x)$ & excluded domain values',
-        body: '1. Write $y = \\mathrm{f}(x)$. 2. Swap $x$ and $y$ (or rearrange directly for $x$). 3. Solve for $y$ and replace $y$ with $\\mathrm{f}^{-1}(x)$. Watch out for denominators ($\\frac{1}{x - 3} \\implies x \\neq 3$) or square roots ($\\sqrt{x} \\implies x \\ge 0$) when stating domain restrictions.',
+        heading: 'Three-step method for $\\mathrm{f}^{-1}(x)$ & the instant $\\mathrm{h}^{-1}(x) = k$ shortcut',
+        body: '1. Write $y = \\mathrm{f}(x)$. 2. Swap $x$ and $y$. 3. Solve for $y$ and write $\\mathrm{f}^{-1}(x) = \\dots$ (watch root/power inverses: $x^3 + 1 \\leftrightarrow \\sqrt[3]{x - 1}$ and $x^{1/5} \\leftrightarrow x^5$). **Huge exam shortcut**: when asked "Find $x$ when $\\mathrm{h}^{-1}(x) = 5$", do NOT waste time deriving $\\mathrm{h}^{-1}(x)$ — simply compute $x = \\mathrm{h}(5)$! Similarly, $\\mathrm{ff}^{-1}(x - 1) = x - 1$ immediately.',
+      },
+      {
+        heading: 'Discrete ranges, excluded domains & combining functions into fractions',
+        body: 'When given a discrete domain such as $\\{-3, 0, 2\\}$ for $\\mathrm{g}(x) = 5 - 2x$, substitute each input to get the exact range set $\\{11, 5, 1\\}$. For denominators like $\\frac{1}{2x - 5}$, exclude $x = 2.5$. Also practise writing function expressions such as $\\frac{2}{\\mathrm{f}(x)} - \\frac{5}{\\mathrm{g}(x)}$ or $(\\mathrm{f}(x))^2 - \\mathrm{ff}(x)$ as simplified polynomials/single fractions.',
       },
     ],
     workedExamples: [
       {
-        title: 'Composite and inverse functions (Extended)',
-        question: 'Given $\\mathrm{f}(x) = 2x - 3$ and $\\mathrm{g}(x) = x^2 + 1$, find (a) $\\mathrm{gf}(4)$ and (b) $\\mathrm{f}^{-1}(x)$.',
-        marks: 4,
+        title: 'Composite, exponential & inverse shortcut (Extended)',
+        question: 'Given $\\mathrm{f}(x) = 3 - 2x$, $\\mathrm{g}(x) = 2x + 3$, and $\\mathrm{h}(x) = 2^x$: (a) Find $x$ when $\\mathrm{gg}(x) = 7$. (b) Find $x$ when $\\mathrm{h}^{-1}(x) = 5$.',
+        marks: 5,
         steps: [
-          '(a) Compute inner function first: $\\mathrm{f}(4) = 2(4) - 3 = 5$. Then $\\mathrm{g}(5) = 5^2 + 1 = 26$.',
-          '(b) Let $y = 2x - 3$. Swap $x$ and $y$: $x = 2y - 3 \\implies 2y = x + 3 \\implies y = \\frac{x + 3}{2}$.',
-          'Write $\\mathrm{f}^{-1}(x) = \\frac{x + 3}{2}$.',
+          '(a) $\\mathrm{gg}(x) = 2(2x + 3) + 3 = 4x + 9$. Set $4x + 9 = 7 \\implies 4x = -2 \\implies x = -0.5$.',
+          '(b) Use inverse symmetry directly: $\\mathrm{h}^{-1}(x) = 5 \\implies x = \\mathrm{h}(5) = 2^5 = 32$.',
         ],
-        answer: '(a) $26$, (b) $\\mathrm{f}^{-1}(x) = \\frac{x + 3}{2}$',
-        markSchemeNotes: 'B1 for $\\mathrm{f}(4)=5$, A1 for $26$, M1 for rearranging $y=2x-3$, A1 for $\\frac{x+3}{2}$.',
+        answer: '(a) $x = -0.5$; (b) $x = 32$',
+        markSchemeNotes: 'M1 for $2(2x+3)+3$, M1 for $4x+9=7$, A1 $-0.5$; M1 for $\\mathrm{h}(5)$, A1 $32$.',
       },
     ],
     commonMistakes: [
       'Computing $\\mathrm{fg}(x)$ when asked for $\\mathrm{gf}(x)$ — always work from the inside (right) to the outside (left).',
-      'Confusing $\\mathrm{f}^{-1}(x)$ with the reciprocal $\\frac{1}{\\mathrm{f}(x)}$.',
+      'Confusing $\\mathrm{f}^{-1}(x)$ with the reciprocal $\\frac{1}{\\mathrm{f}(x)}$, or trying to take logarithms when $\\mathrm{h}^{-1}(x) = 5$ simply means $\\mathrm{h}(5)$!',
     ],
     quickCheck: {
       id: 'qc-2.13',

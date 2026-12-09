@@ -49,8 +49,12 @@ export const CHAPTER_10_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
+        heading: 'Unit Circle Coordinates, Boundedness & Exponent Notation Trap',
+        body: 'On a circle of radius $r$, $\\sin\\theta = \\frac{y}{r},\\ \\cos\\theta = \\frac{x}{r},\\ \\tan\\theta = \\frac{y}{x}$, so for the unit circle ($r = 1$), $(x, y) = (\\cos\\theta, \\sin\\theta)$ with $-1 \\le \\sin\\theta, \\cos\\theta \\le 1$. Always read exponent notation as $\\sin^n\\theta = (\\sin\\theta)^n \\neq \\sin(\\theta^n)$.',
+      },
+      {
         heading: 'Finding Exact Trig Values Given One Ratio & a Quadrant',
-        body: 'Example: If $\\sin\\theta = -\\frac{5}{13}$ and $\\theta$ lies in Quadrant $3$ ($180^\\circ < \\theta < 270^\\circ$), draw a $5$-$12$-$13$ right triangle for reference angle $\\alpha$. Since $\\theta \\in Q_3$, cosine is negative while tangent is positive: $\\cos\\theta = -\\frac{12}{13}$ and $\\sec\\theta = -\\frac{13}{12}$, while $\\cot\\theta = +\\frac{12}{5}$.',
+        body: 'For Pythagorean triples (e.g. $\\sin\\theta = -\\frac{5}{13}$ in $Q_3$), a $5$-$12$-$13$ triangle gives $\\cos\\theta = -\\frac{12}{13},\\ \\cot\\theta = \\frac{12}{5}$. For non-triples like $\\tan\\varepsilon = \\frac{3}{7}$ in $180^\\circ < \\varepsilon < 270^\\circ$ ($Q_3$), set $x = -7, y = -3$, compute $r = \\sqrt{49 + 9} = \\sqrt{58}$, and read exact surd ratios $\\sin\\varepsilon = -\\frac{3}{\\sqrt{58}}$ and $\\cos\\varepsilon = -\\frac{7}{\\sqrt{58}}$.',
       },
     ],
     workedExamples: [
@@ -123,8 +127,8 @@ export const CHAPTER_10_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Counting Roots Using Intersections on Trig Graphs',
-        body: 'Questions frequently ask: "Sketch $y = 3\\cos(2x) + 1$ for $0 \\le x \\le 2\\pi$, and state the number of solutions to $3\\cos(2x) + 1 = \\frac{x}{\\pi}$." Simply plot the straight line $y = \\frac{x}{\\pi}$ on the same axes (passing through $(0, 0)$, $(\\pi, 1)$, $(2\\pi, 2)$) and count the crossings — notice each $2\\cos$ cycle crosses twice as long as $y$ stays between $-2$ and $4$!',
+        heading: 'Principal Axis (Midline), Wave Symmetry & Counting Roots',
+        body: 'In $y = a\\sin(bx) + c$ or $a\\cos(bx) + c$, $y = c$ is the **principal axis** (halfway between max and min) where the curve intersects twice per full period ($360^\\circ/b$), symmetric across vertical lines through maxima and minima. Questions also ask to count roots of e.g. $3\\cos(2x) + 1 = \\frac{x}{\\pi}$: plot the straight line $y = \\frac{x}{\\pi}$ through $(0, 0), (\\pi, 1), (2\\pi, 2)$ on the same axes and count intersections across each half-wave.',
       },
     ],
     workedExamples: [

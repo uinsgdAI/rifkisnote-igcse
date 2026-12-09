@@ -69,8 +69,8 @@ export const CHAPTER_5_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Perpendicular height vs slant length',
-        body: 'Area ALWAYS uses the PERPENDICULAR height $h$, whereas perimeter adds the outer SLANT lengths. Never multiply base by slant edge for a parallelogram or triangle area!',
+        heading: 'Perpendicular height vs slant length & SAS triangles',
+        body: 'Area ALWAYS uses the PERPENDICULAR height $h$, whereas perimeter adds the outer SLANT lengths. Never multiply base by slant edge for a parallelogram or triangle area! If a non-right triangle gives two sides $a, b$ and the included angle $C$ without a perpendicular height, Extended students can also calculate area via $\\frac{1}{2}ab\\sin C$ (Topic `6.5`).',
       },
     ],
     workedExamples: [

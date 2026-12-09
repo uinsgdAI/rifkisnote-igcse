@@ -1,0 +1,17 @@
+{
+  "name": "Rifki's Notes — IGCSE Mathematics 0580 & 0606",
+  "short_name": "Rifki's Notes",
+  "description": "Master Cambridge IGCSE Maths 0580 & Additional Maths 0606 with syllabus notes, past paper packs, flashcards, and timed practice.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

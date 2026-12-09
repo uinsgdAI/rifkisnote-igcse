@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://igcse.rifkisnote.my.id/sitemap.xml

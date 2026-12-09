@@ -31,11 +31,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         ],
       },
       {
-        heading: 'Finding HCF and LCM via Prime Factorisation',
-        body: 'Break each integer down with a factor tree or repeated prime division, then compare prime factors using index form (or a Venn diagram overlap of prime factors).',
+        heading: 'Finding HCF, LCM & Algebraic / Word-Problem Variants',
+        body: 'Break each integer down with repeated prime division, then compare prime factors using index form (or a prime-factor Venn diagram). Topicals also test three classic variations:',
         bullets: [
-          'HCF (Highest Common Factor): multiply only the prime bases present in ALL numbers using the SMALLEST power of each (the centre overlap of a prime-factor Venn diagram).',
-          'LCM (Lowest Common Multiple): multiply EVERY prime base present in ANY number using the LARGEST power of each (all numbers inside the Venn union).',
+          'HCF (Highest Common Factor): multiply only the prime bases present in ALL numbers using the SMALLEST power of each.',
+          'LCM (Lowest Common Multiple): multiply EVERY prime base present in ANY number using the LARGEST power of each.',
+          'Algebraic terms (e.g. $12x^{12}$ and $16x^{16}$, or $V = a^2 b^4 c^3$ and $W = a^4 b^3 c$): take HCF/LCM of the integer coefficients FIRST, then apply the smallest (HCF) or largest (LCM) exponent to each letter separately.',
+          'Repeating schedules & divisibility clues: timers ringing every $175\\text{ min}$ and $70\\text{ min}$ meet again at $\\text{LCM}(175, 70)$; numbers sharing common factors $2$ and $5$ MUST be multiples of $10$ and end in $0$; to explain why $111$ or $87$ is NOT prime, give a concrete factor pair ($111 = 3 \\times 37$, digit sum divisible by $3$).',
         ],
       },
     ],
@@ -53,9 +55,21 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\text{HCF} = 12,\\ \\text{LCM} = 840$',
         markSchemeNotes: 'B1 for $84 = 2^2 \\times 3 \\times 7$, B1 for $120 = 2^3 \\times 3 \\times 5$, B1 for HCF $12$, B1 for LCM $840$.',
       },
+      {
+        title: 'Algebraic HCF/LCM & repeating timer word problem',
+        question: '(a) Find the HCF of $12a^3b$ and $20a^2b^2$. (b) Two timers ring every $175\\text{ min}$ and $70\\text{ min}$. Both ring together at $09\\,15$. Find the next time they ring together.',
+        marks: 5,
+        steps: [
+          '(a) $\\text{HCF}(12, 20) = 4$. Lowest power of $a$ is $a^2$ and lowest power of $b$ is $b^1$, giving $4a^2b$.',
+          '(b) Factorise: $175 = 5^2 \\times 7$ and $70 = 2 \\times 5 \\times 7$. $\\text{LCM} = 2 \\times 5^2 \\times 7 = 350\\text{ minutes}$.',
+          'Convert $350\\text{ min} = 5\\text{ h } 50\\text{ min}$. Add to $09\\,15 \\implies 15\\,05$.',
+        ],
+        answer: '(a) $4a^2b$; (b) $15\\,05$',
+        markSchemeNotes: 'B2 for $4a^2b$ (B1 if 2 of 3 parts correct); M1 for $\\text{LCM}(175, 70) = 350$, M1 converting to $5\\text{ h }50\\text{ min}$, A1 $15\\,05$.',
+      },
     ],
     commonMistakes: [
-      'Listing $1$ as a prime number — $1$ only has one factor, whereas a prime has exactly two.',
+      'Listing $1$ as a prime number — $1$ only has one factor, whereas a prime has exactly two ($2$ is the only even prime, and beware composite traps like $51 = 3 \\times 17$, $87 = 3 \\times 29$, $91 = 7 \\times 13$, $111 = 3 \\times 37$).',
       'Confusing factors (smaller or equal to the number) with multiples (larger or equal to the number).',
       'Writing prime factors as a sum ($2 + 2 + 3$) instead of a product ($2^2 \\times 3$).',
     ],
@@ -101,8 +115,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         ],
       },
       {
-        heading: 'Filling in Venn diagrams cleanly',
+        heading: 'Filling Venn Diagrams, Shading Rules & Conditional Probability',
         body: 'Always start from the innermost intersection ($A \\cap B$ or $A \\cap B \\cap C$) and work outward, subtracting overlapping counts as you go. Finally check that every region sums to $n(\\mathscr{E})$.',
+        bullets: [
+          'De Morgan shortcuts for shading: $(A \\cup B)\' = A\' \\cap B\'$ (strictly OUTSIDE both circles), whereas $(A \\cap B)\' = A\' \\cup B\'$ (EVERYTHING except the centre lens!).',
+          'Nested & disjoint sets: if $Q \\subset P$, draw circle $Q$ completely inside $P$; if $P \\cap Q = \\emptyset$, draw two separate non-overlapping circles.',
+          'Conditional probability from a Venn diagram: "a student is chosen at random from those studying Geography ($G$)" means the denominator is $n(G)$ — NOT $n(\\mathscr{E})$!',
+        ],
       },
     ],
     workedExamples: [
@@ -118,9 +137,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$8$',
         markSchemeNotes: 'M1 for $30 - 5 = 25$, M1 for $18 + 15 - 25$, A1 for $8$.',
       },
+      {
+        title: 'Algebraic Venn regions & restricted probability',
+        question: 'In a Venn diagram of $52$ elements ($n(\\mathscr{E}) = 52$), the four regions are: $A$ only $= 5x$, $A \\cap B = x + 5$, $B$ only $= 12 - x$, and $(A \\cup B)\' = 15$. (a) Find $n(A \\cap B)$. (b) One element is chosen at random from set $B$. Find the probability it is also in $A$.',
+        marks: 4,
+        steps: [
+          '(a) Sum all four disjoint regions: $5x + (x + 5) + (12 - x) + 15 = 52 \\implies 5x + 32 = 52 \\implies 5x = 20 \\implies x = 4$.',
+          'Substitute $x = 4$: $n(A \\cap B) = 4 + 5 = 9$.',
+          '(b) Total in $B$ is $(x+5) + (12-x) = 9 + 8 = 17$, so probability $= \\frac{9}{17}$.',
+        ],
+        answer: '(a) $9$; (b) $\\frac{9}{17}$',
+        markSchemeNotes: 'M1 summing regions $= 52$, A1 $x = 4$, B1 $n(A \\cap B) = 9$, B1 denominator $17$ giving $\\frac{9}{17}$.',
+      },
     ],
     commonMistakes: [
       'Placing the total $n(F)$ into the "French only" crescent instead of subtracting $n(F \\cap S)$.',
+      'Confusing $(A \\cap B)\'$ (shade everything outside the overlap) with $(A \\cup B)\'$ (shade only outside both circles).',
       'Forgetting the outer box region representing $(A \\cup B)\'$.',
     ],
     quickCheck: {
@@ -155,7 +187,9 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         bullets: [
           'Every positive number has TWO square roots ($\\pm\\sqrt{a}$), though the radical symbol $\\sqrt{a}$ denotes the positive principal root.',
           'Cube roots of negative numbers are negative: $\\sqrt[3]{-27} = -3$ because $(-3)^3 = -27$.',
-          'For decimals, count decimal places: $(0.3)^2 = 0.09$ and $(0.2)^3 = 0.008$.',
+          'Mixed-number roots: convert mixed numbers to improper fractions FIRST (e.g. $\\sqrt{2\\frac{7}{9}} = \\sqrt{\\frac{25}{9}} = \\frac{5}{3}$).',
+          'Dual square & cube numbers: $1$ ($1^2=1^3$), $64$ ($8^2=4^3$), and $729$ ($27^2=9^3$) are BOTH square and cube numbers!',
+          'Bracket-sign powers: $(-3)^2 = +9$, whereas $-3^2 = -9$ (so $3^2 + (-3^2) = 0$!). Also $(\\sqrt{3})^4 = (3^{1/2})^4 = 3^2 = 9$.',
         ],
       },
     ],
@@ -173,10 +207,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$-8$',
         markSchemeNotes: 'B1 for two correct terms, A1 for $-8$.',
       },
+      {
+        title: 'Exact mixed-number root & irrational number in an interval',
+        question: '(a) Find the exact value of $\\sqrt{2\\frac{7}{9}}$. (b) Write down an irrational number between $6$ and $7$.',
+        marks: 3,
+        steps: [
+          '(a) Convert to improper fraction: $2\\frac{7}{9} = \\frac{25}{9}$. Take root top and bottom: $\\sqrt{\\frac{25}{9}} = \\frac{5}{3}$ (or $1\\frac{2}{3}$).',
+          '(b) Square the bounds: $6^2 = 36$ and $7^2 = 49$. Pick ANY non-square integer inside $(36, 49)$, e.g. $\\sqrt{40}$ (or $2\\pi \\approx 6.28$).',
+        ],
+        answer: '(a) $\\frac{5}{3}$; (b) e.g. $\\sqrt{40}$',
+        markSchemeNotes: 'M1 $\\frac{25}{9}$, A1 $\\frac{5}{3}$; B1 any valid irrational in $(6, 7)$ such as $\\sqrt{37}$..$\\sqrt{48}$ or $2\\pi$.',
+      },
     ],
     commonMistakes: [
       'Evaluating $2^4$ as $2 \\times 4 = 8$ instead of $2 \\times 2 \\times 2 \\times 2 = 16$.',
-      'Assuming $\\sqrt{0.09} = 0.03$ instead of $0.3$.',
+      'Writing $\\sqrt{2\\frac{7}{9}}$ as $\\sqrt{2}$ plus $\\frac{\\sqrt{7}}{3}$ instead of converting to $\\frac{25}{9}$ first.',
+      'Assuming $\\sqrt{0.09} = 0.03$ instead of $0.3$, or treating $-3^2$ as $+9$ without brackets.',
     ],
     quickCheck: {
       id: 'qc-1.3',
@@ -216,8 +262,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         ],
       },
       {
-        heading: 'Extended: Converting recurring decimals to fractions',
-        body: 'Let $x$ equal the recurring decimal. Multiply by powers of $10$ so that two equations have the exact same infinite tail after the decimal point, then subtract to eliminate the repeating digits.',
+        heading: 'Extended: Recurring Decimals (3-Digit Cycles & Arithmetic)',
+        body: 'Exam questions state "You must show all your working" — writing the simplified fraction from memory without algebraic subtraction scores `0`. Always line up the repeating block right after the decimal point and subtract:',
+        bullets: [
+          'Pure $3$-digit cycle (e.g. $0.\\dot{3}2\\dot{8}$): multiply by $1000$ so $1000x - x = 328 \\implies x = \\frac{328}{999}$.',
+          'Mixed $1$-non-repeat + $2$-repeat (e.g. $0.6\\dot{2}\\dot{1}$): use $10x = 6.2121\\dots$ and $1000x = 621.2121\\dots$, subtract $990x = 615 \\implies \\frac{41}{66}$.',
+          'Adding/subtracting with a fraction (e.g. $\\frac{5}{9} + 0.2\\dot{8}$): convert $0.2\\dot{8} = \\frac{26}{90} = \\frac{13}{45}$ algebraically first, then combine $\\frac{25}{45} + \\frac{13}{45} = \\frac{38}{45}$.',
+        ],
       },
     ],
     workedExamples: [
@@ -235,10 +286,23 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\frac{27}{110}$',
         markSchemeNotes: 'M1 for $1000x - 10x$, A1 for $\\frac{243}{990}$, A1 for simplified $\\frac{27}{110}$.',
       },
+      {
+        title: 'Fraction plus mixed recurring decimal (Non-Calc)',
+        question: 'Work out $\\frac{5}{9} + 0.2\\dot{8}$, giving your answer as a fraction in its simplest form.',
+        marks: 4,
+        steps: [
+          'Convert $0.2\\dot{8}$ algebraically: let $x = 0.2888\\dots$, so $10x = 2.888\\dots$ and $100x = 28.888\\dots$.',
+          'Subtract: $90x = 26 \\implies x = \\frac{26}{90} = \\frac{13}{45}$.',
+          'Add fractions using LCD $45$: $\\frac{5}{9} + \\frac{13}{45} = \\frac{25}{45} + \\frac{13}{45} = \\frac{38}{45}$.',
+        ],
+        answer: '$\\frac{38}{45}$',
+        markSchemeNotes: 'M1 $100x-10x$ for $0.2\\dot{8}$, A1 $\\frac{26}{90}$, M1 common denominator $45$, A1 $\\frac{38}{45}$.',
+      },
     ],
     commonMistakes: [
       'Doing $100x - x$ on $0.2\\dot{4}\\dot{5}$ without aligning the recurring digits first.',
-      'Forgetting to simplify the final fraction.',
+      'Treating $0.\\dot{3}2\\dot{8}$ as only $3$ and $8$ repeating — the dots mark the START and END of the entire repeating block ($328328\\dots$).',
+      'Forgetting to simplify the final fraction or omitting algebraic working.',
     ],
     quickCheck: {
       id: 'qc-1.4',
@@ -266,8 +330,11 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Comparing mixed formats',
+        heading: 'Comparing mixed formats & finding a fraction between two fractions',
         body: 'Exam questions mix fractions, decimals, percentages, standard form, and negative numbers. Convert every value into a decimal aligned to the same number of decimal places before sorting, then write your final answer using the ORIGINAL forms given in the question.',
+        bullets: [
+          'Between two fractions (e.g. "Write down a fraction between $\\frac{5}{8}$ and $\\frac{3}{4}$"): rewrite with a larger common denominator so a gap opens cleanly: $\\frac{5}{8} = \\frac{10}{16}$ and $\\frac{3}{4} = \\frac{12}{16}$, so $\\frac{11}{16}$ lies directly halfway between them!',
+        ],
       },
     ],
     workedExamples: [
@@ -314,8 +381,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Mixed numbers in non-calculator papers',
-        body: 'Always convert mixed numbers into improper fractions BEFORE multiplying, dividing, adding, or subtracting. Show every intermediate fraction step in Cambridge "show that" questions — skipping straight to the decimal loses method marks.',
+        heading: 'Mixed numbers, directed temperatures & inserting brackets (Paper 1 & 2)',
+        body: 'Always convert mixed numbers into improper fractions BEFORE multiplying, dividing, adding, or subtracting. Show every intermediate fraction step — skipping straight to the decimal loses method marks.',
+        bullets: [
+          'Insert brackets problems: work backwards from the target right-hand side by factoring! For $3 \\times 7 - 3 + 4 \\times 2 = 32$, since $32 = 16 \\times 2$, group $(3 \\times (7 - 3) + 4) \\times 2 = (12 + 4) \\times 2 = 32$.',
+          'Directed gaps vs drops: difference between $4^\\circ\\text{C}$ and $-9^\\circ\\text{C}$ is $4 - (-9) = 13^\\circ\\text{C}$; "$23$ less than $-1.6$" is $-1.6 - 23 = -24.6$.',
+          'Decimal powers & multi-operation fractions: count total decimal places ($0.03^2 = 0.0009$, $0.2^3 = 0.008$), and apply BODMAS inside brackets first for $\\left(2\\frac{1}{3} - \\frac{7}{8}\\right) \\times \\frac{6}{25}$.',
+        ],
       },
     ],
     workedExamples: [
@@ -331,10 +403,23 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$1\\frac{1}{2}$',
         markSchemeNotes: 'M1 for $\\frac{9}{4}$ and $\\frac{3}{2}$, M1 for $\\frac{9}{4} \\times \\frac{2}{3}$, A1 for $1\\frac{1}{2}$.',
       },
+      {
+        title: 'Multi-step BODMAS with mixed fractions & bracket insertion',
+        question: '(a) Without a calculator, work out $\\left(2\\frac{1}{3} - \\frac{7}{8}\\right) \\times \\frac{6}{25}$. (b) Insert one pair of brackets to make $3 \\times 7 + 2 + 9 = 36$ true.',
+        marks: 5,
+        steps: [
+          '(a) Bracket first: $2\\frac{1}{3} - \\frac{7}{8} = \\frac{7}{3} - \\frac{7}{8} = \\frac{56}{24} - \\frac{21}{24} = \\frac{35}{24}$.',
+          'Multiply and cross-cancel: $\\frac{35}{24} \\times \\frac{6}{25} = \\frac{7}{4} \\times \\frac{1}{5} = \\frac{7}{20}$.',
+          '(b) Notice $3 \\times 12 = 36$, wait: $7 + 2 = 9 \\implies 3 \\times (7 + 2) + 9 = 27 + 9 = 36$!',
+        ],
+        answer: '(a) $\\frac{7}{20}$; (b) $3 \\times (7 + 2) + 9 = 36$',
+        markSchemeNotes: 'M1 $\\frac{7}{3}$ & common denominator $24$, A1 $\\frac{35}{24}$, M1 $\\times \\frac{6}{25}$, A1 $\\frac{7}{20}$; B1 valid bracket pair.',
+      },
     ],
     commonMistakes: [
       'Dividing numerators and denominators directly or flipping the first fraction instead of the second.',
       'Adding before multiplying in expressions like $3 + 4 \\times 2$.',
+      'Counting total decimal places wrongly in $(0.04)^2$ ($2 + 2 = 4$ d.p. $\\implies 0.0016$, not $0.00016$ or $0.016$).',
     ],
     quickCheck: {
       id: 'qc-1.6',
@@ -367,8 +452,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Tackling negative fractional indices',
+        heading: 'Tackling negative fractional indices, radical roots & exponential equations',
         body: 'Break $a^{-m/n}$ into three clean steps: (1) negative means reciprocal, (2) denominator $n$ means $n$th root, (3) numerator $m$ means raise to power $m$. Taking the root BEFORE raising to the power keeps numbers small on non-calculator papers!',
+        bullets: [
+          'Radicals to fractional indices: $\\sqrt[n]{a^m} = a^{m/n}$, so $\\sqrt[5]{7} = 7^{1/5}$ and $\\sqrt{\\frac{10^{400}}{10^{220} \\times 10^{60}}} = (10^{120})^{1/2} = 10^{60}$.',
+          'Reciprocal bases in exponential equations: rewrite $\\frac{1}{2} = 2^{-1}$, $\\frac{1}{9} = 3^{-2}$, $\\frac{1}{64} = 4^{-3}$ so all sides share one prime base.',
+          'Repeated addition of identical powers: $5^n + 5^n + 5^n + 5^n + 5^n = 5 \\times 5^n = 5^{n+1}$ (factor out $5^n$, NEVER add exponents!).',
+        ],
       },
     ],
     workedExamples: [
@@ -384,9 +474,21 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\frac{1}{9}$',
         markSchemeNotes: 'M1 for $\\sqrt[3]{27} = 3$ or $27^{2/3} = 9$, A1 for $\\frac{1}{9}$.',
       },
+      {
+        title: 'Solving reciprocal-base & repeated-sum index equations',
+        question: '(a) Solve $3^{3x} \\times \\left(\\frac{1}{9}\\right)^{4 - 3x} = 3$. (b) Find an expression for $m$ in terms of $n$ when $5^n + 5^n + 5^n + 5^n + 5^n = 5^m$.',
+        marks: 5,
+        steps: [
+          '(a) Express $\\frac{1}{9}$ as $3^{-2}$: $3^{3x} \\times (3^{-2})^{4 - 3x} = 3^1 \\implies 3^{3x} \\times 3^{-8 + 6x} = 3^1$.',
+          'Combine exponents and equate: $3^{9x - 8} = 3^1 \\implies 9x - 8 = 1 \\implies x = 1$.',
+          '(b) Collect $5$ identical terms: $5^n + 5^n + 5^n + 5^n + 5^n = 5^1 \\times 5^n = 5^{n+1}$, so $m = n + 1$.',
+        ],
+        answer: '(a) $x = 1$; (b) $m = n + 1$',
+        markSchemeNotes: 'M1 $3^{-2(4-3x)}$, M1 $9x - 8 = 1$, A1 $x = 1$; M1 $5 \\times 5^n$, A1 $m = n + 1$.',
+      },
     ],
     commonMistakes: [
-      'Writing $5^0 = 0$ instead of $1$.',
+      'Writing $5^0 = 0$ instead of $1$, or $5^n + 5^n + 5^n = 5^{3n}$ instead of $3 \\times 5^n$.',
       'Thinking a negative index makes the value negative ($2^{-3} = -8$ is WRONG; it is $\\frac{1}{8}$).',
     ],
     quickCheck: {
@@ -416,8 +518,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Adjusting when $A$ falls outside $[1, 10)$',
+        heading: 'Adjusting $A$ into $[1, 10)$, Parameter Standard Form & Large Powers',
         body: 'After multiplying or dividing coefficients, if $A \\ge 10$ (e.g. $24 \\times 10^5$), divide $A$ by $10$ and ADD $1$ to the exponent ($2.4 \\times 10^6$). If $A < 1$ (e.g. $0.45 \\times 10^{-3}$), multiply $A$ by $10$ and SUBTRACT $1$ from the exponent ($4.5 \\times 10^{-4}$).',
+        bullets: [
+          'Parameter questions: if $10 < ab < 100$, then $(a \\times 10^p)(b \\times 10^q) = ab \\times 10^{p+q} = \\frac{ab}{10} \\times 10^{p+q+1}$ since dividing $ab$ by $10$ places it inside $[1, 10)$.',
+          'Trailing zeros count: when $1.467 \\times 10^{102}$ is written as an ordinary number, the $3$ digits `.467` absorb $3$ powers of $10$, leaving $102 - 3 = 99$ zeros after the digit $7$.',
+          'Huge exponent sums/differences (Non-Calc): NEVER write out $100$ zeros — match to the larger power ($2 \\times 10^{100} - 2 \\times 10^{98} = (2 - 0.02) \\times 10^{100} = 1.98 \\times 10^{100}$).',
+        ],
       },
     ],
     workedExamples: [
@@ -432,10 +539,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$4.95 \\times 10^5$',
         markSchemeNotes: 'M1 for $495\\,000$ or $42 \\times 10^4 + 7.5 \\times 10^4$, A1 for $4.95 \\times 10^5$.',
       },
+      {
+        title: 'Parameter division & huge-exponent subtraction (Non-Calc)',
+        question: '(a) $(2 \\times 10^a) \\div (8 \\times 10^b) = k \\times 10^n$ where $1 \\le k < 10$. Find $k$ and an expression for $n$. (b) Work out $2 \\times 10^{100} - 2 \\times 10^{98}$ in standard form.',
+        marks: 4,
+        steps: [
+          '(a) Divide coefficients and subtract exponents: $\\frac{2}{8} \\times 10^{a-b} = 0.25 \\times 10^{a-b}$.',
+          'Shift $0.25 \\to 2.5$ ($\\times 10$) and decrease exponent by $1$: $2.5 \\times 10^{a - b - 1}$, so $k = 2.5$ and $n = a - b - 1$.',
+          '(b) Rewrite $2 \\times 10^{98} = 0.02 \\times 10^{100}$. Subtract: $(2 - 0.02) \\times 10^{100} = 1.98 \\times 10^{100}$.',
+        ],
+        answer: '(a) $k = 2.5,\\ n = a - b - 1$; (b) $1.98 \\times 10^{100}$',
+        markSchemeNotes: 'B1 $k = 2.5$, B1 $n = a - b - 1$; M1 matching power $10^{100}$ (or $10^{98}$), A1 $1.98 \\times 10^{100}$.',
+      },
     ],
     commonMistakes: [
       'Leaving $A = 12.4 \\times 10^3$ or $0.5 \\times 10^4$ — $A$ MUST satisfy $1 \\le A < 10$.',
-      'Adding exponents directly when adding/subtracting standard form numbers (powers must match first).',
+      'Adding/subtracting $1$ in the wrong direction when normalising negative exponents (e.g. $0.25 \\times 10^{-3} = 2.5 \\times 10^{-4}$, NOT $10^{-2}$).',
     ],
     quickCheck: {
       id: 'qc-1.8',
@@ -466,7 +585,7 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     studyNotes: [
       {
         heading: 'Decimal places, significant figures & 1 s.f. estimation (Coursebook 1.7 & 5.6)',
-        body: 'When rounding numbers (Ch. 1.7), look at the digit to the right of your target place: round up if it is $5$ or greater, and leave unchanged if it is less than $5$. For significant figures, start counting from the FIRST non-zero digit reading left to right (every zero after that first non-zero digit counts; trailing zeros keep place value when rounding whole numbers). When estimating (Ch. 5.6), round every number to $1$ significant figure FIRST before computing—never round an exact answer at the end.',
+        body: 'When rounding numbers (Ch. 1.7), look at the digit to the right of your target place: round up if it is $5$ or greater, and leave unchanged if it is less than $5$. Keep required trailing zeros after a decimal point! For example, $57.3997$ rounded to $4$ significant figures is $57.40$ (writing $57.4$ drops the $4$th s.f. and loses the accuracy mark). When estimating (Ch. 5.6), round every number to $1$ significant figure FIRST before computing — including inside roots and powers such as $D = \\sqrt{\\frac{1.95 \\times 9.92^2}{8.07}} \\approx \\sqrt{\\frac{2 \\times 10^2}{8}} = \\sqrt{25} = 5$.',
       },
     ],
     workedExamples: [
@@ -481,9 +600,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$1600$',
         markSchemeNotes: 'M1 for $40, 20, 0.5$ seen, A1 for $1600$.',
       },
+      {
+        title: '1 s.f. estimate inside a square root & trailing-zero rounding',
+        question: '(a) Write $57.3997$ correct to $4$ significant figures. (b) By writing each number correct to $1$ significant figure, estimate $D = \\sqrt{\\frac{1.95 \\times 9.92^2}{8.07}}$.',
+        marks: 4,
+        steps: [
+          '(a) First $4$ significant digits are $5, 7, 3, 9$; next digit is $9 \\ge 5$, so $57.39$ rounds up to $57.40$ (keep the trailing $0$!).',
+          '(b) Round every value to $1$ s.f. first: $1.95 \\to 2$, $9.92 \\to 10$, $8.07 \\to 8$.',
+          'Evaluate: $D \\approx \\sqrt{\\frac{2 \\times 10^2}{8}} = \\sqrt{\\frac{200}{8}} = \\sqrt{25} = 5$.',
+        ],
+        answer: '(a) $57.40$; (b) $5$',
+        markSchemeNotes: 'B1 $57.40$ (must include trailing $0$); B1 $2, 10, 8$ seen, M1 $\\sqrt{25}$, A1 $5$.',
+      },
     ],
     commonMistakes: [
       'Counting leading zeros after a decimal point as significant (in $0.00407$, the first s.f. is $4$).',
+      'Omitting a required trailing zero when rounding up a `.9` digit (e.g. writing $57.4$ instead of $57.40$).',
       'Forgetting that dividing by $0.5$ doubles the numerator.',
     ],
     quickCheck: {
@@ -516,8 +648,25 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Choosing the right bound for division and subtraction',
+        heading: '1. Choosing the right bound for division and subtraction',
         body: 'To maximise $A - B$ or $\\frac{A}{B}$, make the numerator/first term as LARGE as possible ($A_{\\text{UB}}$) and the subtracted/denominator term as SMALL as possible ($B_{\\text{LB}}$). Do NOT write $4.4999\\dots$ for an upper bound — always write the exact midpoint $4.5$.',
+      },
+      {
+        heading: '2. Discrete integer count bounds (Floor vs Ceiling!)',
+        body: 'When a bound division asks for a **whole number of items** (pieces cut, boxes filled, strides needed), check the context rather than blindly rounding to the nearest integer:',
+        bullets: [
+          '**Maximum number of pieces cut from a roll**: compute $\\text{Total length}_{\\text{UB}} \\div \\text{Piece length}_{\\text{LB}}$, then ALWAYS round **DOWN** (floor), because a partial piece is not a full piece (e.g. $69.13\\dots \\implies 69$ pieces).',
+          '**Minimum number of strides / trips / tins needed to cover a distance**: compute $\\text{Distance}_{\\text{LB}} \\div \\text{Stride}_{\\text{UB}}$ if asked for minimum possible whole strides, or check whether you must round **UP** (ceiling) to reach/exceed the target (e.g. $15\\,379.3\\dots \\implies 15\\,380$ strides).',
+        ],
+      },
+      {
+        heading: '3. Backwards area-to-side, perimeter & cuboid volume bounds',
+        body: 'Exam questions regularly give rounded dimensions of polygons or known area bounds:',
+        bullets: [
+          '**Backwards rectangle width**: given area $A$ (e.g. $55.2\\text{ cm}^2$ to $1$ d.p.) and length $L$ ($9\\text{ cm}$ to nearest cm), $W_{\\text{UB}} = \\frac{A_{\\text{UB}}}{L_{\\text{LB}}} = \\frac{55.25}{8.5}$.',
+          '**Isosceles & regular perimeters**: an isosceles triangle with sides $8.2\\text{ cm}$ and $9.4\\text{ cm}$ has its largest perimeter when the $9.4\\text{ cm}$ side appears TWICE ($9.45 + 9.45 + 8.25$), and smallest when $8.2\\text{ cm}$ appears TWICE.',
+          '**Cuboid volume inequality**: compute $V_{\\text{LB}} = L_{\\text{LB}}W_{\\text{LB}}H_{\\text{LB}}$ and $V_{\\text{UB}} = L_{\\text{UB}}W_{\\text{UB}}H_{\\text{UB}}$ and write $V_{\\text{LB}} \\le V < V_{\\text{UB}}$ cleanly.',
+        ],
       },
     ],
     workedExamples: [
@@ -533,10 +682,24 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$77.8\\text{ km/h}$',
         markSchemeNotes: 'B1 for $245$ and $3.15$, M1 for $\\frac{245}{3.15}$, A1 for $77.8$.',
       },
+      {
+        title: 'Discrete integer count bounds: maximum pieces vs minimum strides',
+        question: '(a) A $200\\text{ m}$ coil of wire (nearest metre) is cut into $3\\text{ m}$ lengths (nearest $20\\text{ cm}$). Calculate the maximum possible number of $3\\text{ m}$ pieces. (b) A runner covers $11.2\\text{ km}$ (nearest $0.1\\text{ km}$) with a stride of $70\\text{ cm}$ (nearest $5\\text{ cm}$). Find the least possible whole number of strides needed.',
+        marks: 6,
+        steps: [
+          '(a) $L_{\\text{UB}} = 200 + 0.5 = 200.5\\text{ m}$. Piece unit $= 20\\text{ cm} = 0.2\\text{ m}$, so half-unit $= 0.1\\text{ m} \\implies p_{\\text{LB}} = 3 - 0.1 = 2.9\\text{ m}$.',
+          'Divide: $200.5 \\div 2.9 = 69.137\\dots$ You cannot count a partial piece, so round DOWN to $69$.',
+          '(b) $D_{\\text{LB}} = 11\\,200 - 50 = 11\\,150\\text{ m}$ and stride $s_{\\text{UB}} = 0.70 + 0.025 = 0.725\\text{ m}$.',
+          'Divide: $11\\,150 \\div 0.725 = 15\\,379.31\\dots$ Since $15\\,379$ strides fall short of $11\\,150\\text{ m}$, round UP to $15\\,380$ strides.',
+        ],
+        answer: '(a) $69$ pieces; (b) $15\\,380$ strides',
+        markSchemeNotes: 'B1 bounds ($200.5, 2.9$), M1 division, A1 integer $69$; B1 bounds ($11\\,150, 0.725$), M1 division, A1 $15\\,380$ (must round up).',
+      },
     ],
     commonMistakes: [
       'Dividing $\\text{UB}$ by $\\text{UB}$ instead of $\\text{UB}$ by $\\text{LB}$.',
-      'Using $\\pm 0.5$ when the rounding unit is $10$ (should be $\\pm 5$) or $0.1$ (should be $\\pm 0.05$).',
+      'Using $\\pm 0.5$ when the rounding unit is $10$ (should be $\\pm 5$), $20\\text{ cm}$ (should be $\\pm 10\\text{ cm}$), or $0.1$ (should be $\\pm 0.05$).',
+      'Leaving discrete count answers as decimals like $69.1$ or rounding a minimum-strides ceiling down to $15\\,379$.',
     ],
     quickCheck: {
       id: 'qc-1.10',
@@ -564,12 +727,21 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Three classic ratio question types',
+        heading: '1. Three classic ratio question types',
         body: 'Identify which part of the ratio the given number represents before dividing:',
         bullets: [
           'Total given: divide total by the sum of ratio parts.',
-          'One person\'s share given: divide that share by their ratio part to find 1 part.',
-          'Difference given ("Ali gets $40 more than Ben"): divide the difference by the difference in ratio parts.',
+          'One person\'s share given: divide that share by their ratio part to find $1$ part.',
+          'Difference given ("Ali gets $\\$40$ more than Ben"): divide the difference by the difference in ratio parts.',
+        ],
+      },
+      {
+        heading: '2. Invariant-quantity dual ratio change & % from a ratio',
+        body: 'Topical papers often change one person\'s amount between two years while keeping the other person\'s amount fixed:',
+        bullets: [
+          '**Scale the unchanged person to their LCM**: if $\\text{Arjun}:\\text{Gretal} = 5:7$ in 2018 and $9:13$ in 2019, and Arjun paid the SAME amount both years, scale both ratios so Arjun is $\\text{LCM}(5,9) = 45$ ($45:63$ vs $45:65$). Now both ratios share the SAME $1$-part unit, so the $2$-part jump for Gretal matches her dollar increase.',
+          '**Expressing one ratio member as a percentage of another**: given $\\text{Bob}:\\text{Chao}:\\text{Mei} = 4:5:7$, Chao as a percentage of Mei is simply $\\frac{5}{7} \\times 100\\% = 71.4\\%$ (only use the two parts being compared).',
+          '**Geometric aspect-ratio equation**: if a rectangle of sides $a > b$ is cut in half along $a$ and the new half-rectangle ($b$ by $\\frac{a}{2}$) keeps the same longer:shorter ratio, equate $\\frac{a}{b} = \\frac{b}{a/2} \\implies a^2 = 2b^2 \\implies a = b\\sqrt{2}$.',
         ],
       },
     ],
@@ -586,10 +758,24 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\$88$',
         markSchemeNotes: 'M1 for $24 \\div (7 - 4)$, M1 for $\\times (7 + 4)$, A1 for $88$.',
       },
+      {
+        title: 'Invariant-quantity dual ratio change (Paper 2/4)',
+        question: 'In 2018, the ratio $\\text{Arjun\'s rent} : \\text{Gretal\'s rent} = 5 : 7$. In 2019, the ratio became $9 : 13$. Arjun paid the same rent in both years, while Gretal paid $\\$290$ more in 2019. Calculate how much rent Arjun paid.',
+        marks: 3,
+        steps: [
+          'Arjun\'s amount did not change, so match Arjun\'s parts using $\\text{LCM}(5, 9) = 45$.',
+          '2018 ratio ($\\times 9$): $45 : 63$. 2019 ratio ($\\times 5$): $45 : 65$.',
+          'Gretal\'s increase $= 65 - 63 = 2$ parts $= \\$290 \\implies 1$ part $= \\$145$.',
+          'Arjun\'s rent $= 45 \\times 145 = \\$6525$.',
+        ],
+        answer: '$\\$6525$',
+        markSchemeNotes: 'M1 scaling both ratios to $45:63$ and $45:65$, M1 $290 \\div (65 - 63) \\times 45$, A1 $6525$.',
+      },
     ],
     commonMistakes: [
       'Dividing $\\$24$ by $7 + 4 = 11$ when the $\\$24$ is a difference rather than the total.',
       'Forgetting to square the scale factor when converting map lengths to real areas.',
+      'Subtracting unscaled ratio parts directly ($13 - 7 = 6$) across two different years instead of aligning the unchanged quantity first.',
     ],
     quickCheck: {
       id: 'qc-1.11',
@@ -619,8 +805,17 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Average speed over multi-stage journeys',
-        body: 'NEVER take the arithmetic mean of two speeds! Calculate total distance and total time separately (converting minutes to hours by dividing by $60$), then divide $\\frac{\\text{Total Distance}}{\\text{Total Time}}$.',
+        heading: '1. Average speed over multi-stage & equal-distance journeys',
+        body: 'NEVER take the arithmetic mean of two speeds! Calculate total distance and total time separately (converting minutes to hours by dividing by $60$), then divide $\\frac{\\text{Total Distance}}{\\text{Total Time}}$. Even on an equal-distance round trip ($60\\text{ km}$ out at $30\\text{ km/h} = 2\\text{ h}$, then $60\\text{ km}$ back at $20\\text{ km/h} = 3\\text{ h}$), the average speed is $\\frac{120}{5} = 24\\text{ km/h}$ — NEVER $\\frac{30+20}{2} = 25\\text{ km/h}$!',
+      },
+      {
+        heading: '2. Train passing a bridge/station & compound unit conversions',
+        body: 'Three high-frequency Cambridge rate patterns:',
+        bullets: [
+          '**Train passing a platform, bridge, or gate**: from the instant the FRONT of the train enters to the instant the REAR leaves, the train must travel $\\mathbf{L_{\\text{train}} + L_{\\text{platform}}}$!',
+          '**Algebraic total-time expressions**: travelling $a\\text{ km}$ at $50\\text{ km/h}$ and $b\\text{ km}$ at $60\\text{ km/h}$ gives total time $T = \\frac{a}{50} + \\frac{b}{60}$ hours (multiply by $60$ if asked in minutes: $\\frac{6a}{5} + b$).',
+          '**Density mass unit conversions**: when volume is in $\\text{cm}^3$ and density is in $\\text{g/cm}^3$, $\\text{Mass} = \\rho V$ gives **grams** — always divide by $1000$ if the question asks for $\\text{kg}$!',
+        ],
       },
     ],
     workedExamples: [
@@ -636,10 +831,23 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$30\\text{ km/h}$',
         markSchemeNotes: 'M1 for total distance $30$, M1 for converting $60\\text{ min}$ to $1\\text{ h}$, A1 for $30$.',
       },
+      {
+        title: 'Train passing completely across a bridge',
+        question: 'A train of length $180\\text{ m}$ travels at a constant speed of $72\\text{ km/h}$. How many seconds does it take for the train to pass completely through a $320\\text{ m}$ tunnel?',
+        marks: 3,
+        steps: [
+          'Convert speed to $\\text{m/s}$: $72 \\div 3.6 = 20\\text{ m/s}$.',
+          'Total distance from front entering to rear clearing $= 180 + 320 = 500\\text{ m}$.',
+          'Time $= 500 \\div 20 = 25\\text{ seconds}$.',
+        ],
+        answer: '$25\\text{ s}$',
+        markSchemeNotes: 'B1 for $20\\text{ m/s}$, M1 for $(180 + 320) \\div 20$, A1 for $25$.',
+      },
     ],
     commonMistakes: [
       'Writing $1\\text{ hour } 45\\text{ minutes}$ as $1.45\\text{ hours}$ instead of $1.75\\text{ hours}$.',
-      'Averaging two speeds directly instead of dividing total distance by total time.',
+      'Averaging two speeds directly (e.g. giving $25\\text{ km/h}$ instead of $24\\text{ km/h}$) on a round trip.',
+      'Using only the bridge length ($320\\text{ m}$) instead of $L_{\\text{train}} + L_{\\text{bridge}}$ when a train passes completely.',
     ],
     quickCheck: {
       id: 'qc-1.12',
@@ -673,8 +881,19 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Multiplier method & Reverse percentages',
+        heading: '1. Multiplier method & Reverse percentages',
         body: 'For a $15\\%$ increase, the multiplier is $1.15$. For a $15\\%$ decrease, the multiplier is $0.85$. If you are given the price AFTER a $15\\%$ sale discount ($\\$68$), divide by $0.85$ to find the original price ($68 \\div 0.85 = \\$80$) — never add $15\\%$ of $\\$68$!',
+      },
+      {
+        heading: '2. Wording traps in 0580 topical papers',
+        body: 'Read every percentage phrase word-by-word before writing the multiplier:',
+        bullets: [
+          '**Increase BY $300\\%$ vs $300\\%$ OF**: "$300\\%$ of $40$" is $3 \\times 40 = 120$, whereas **increasing $40$ by $300\\%$** gives $40 \\times (1 + 3) = 160$.',
+          '**Percentage OF THE REMAINING**: if $60\\%$ is in Brazil, $10\\%$ in Colombia, and $43\\frac{1}{3}\\%$ of the *remaining* $30\\%$ is in Peru, Peru is $0.4333\\dots \\times 30\\% = 13\\%$, giving $83\\%$ total.',
+          '**"$60\\%$ less than Mei"**: $\\text{Chao} = 0.40 \\times \\text{Mei}$, so to recover Mei from Chao divide by $0.40$ — NEVER multiply Chao by $1.60$!',
+          '**Same-base opposite change**: if Adil and Brian start with equal pay, Adil drops $7\\%$ to $\\$427.80$ ($427.80 \\div 0.93 = \\$460$), then Brian $+7\\%$ earns $460 \\times 1.07 = \\$492.20$.',
+          '**Compound variable scaling**: if $F = ma$, $m$ increases by $40\\%$ and $a$ decreases by $15\\%$, multiply multipliers: $1.40 \\times 0.85 = 1.19 \\implies 19\\%$ overall increase in $F$.',
+        ],
       },
     ],
     workedExamples: [
@@ -689,10 +908,24 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\$2249.73$',
         markSchemeNotes: 'M1 for $2000 \\times 1.04^3$, A1 for $2249.73$ (accept $2250$ to 3 s.f. unless money rule specifies 2 d.p.).',
       },
+      {
+        title: 'Reverse comparison phrasing & compound formula scaling',
+        question: '(a) Chao collects $72$ stamps, which is $60\\%$ less than Mei collects. How many stamps does Mei collect? (b) In $F = m \\times a$, $m$ increases by $40\\%$ and $a$ decreases by $15\\%$. Find the percentage change in $F$.',
+        marks: 4,
+        steps: [
+          '(a) "$60\\%$ less than Mei" means Chao $= (1 - 0.60) \\times \\text{Mei} = 0.40 \\times \\text{Mei}$.',
+          'Divide backwards: $\\text{Mei} = 72 \\div 0.40 = 180$ stamps.',
+          '(b) New $F = (1.40m)(0.85a) = (1.40 \\times 0.85)ma = 1.19ma$.',
+          'Multiplier $1.19 = 1 + 0.19$, so $F$ increases by $19\\%$.',
+        ],
+        answer: '(a) $180$; (b) $19\\%$ increase',
+        markSchemeNotes: 'M1 $72 \\div 0.40$, A1 $180$; M1 $1.40 \\times 0.85$, A1 $19\\%$ increase.',
+      },
     ],
     commonMistakes: [
       'Adding $15\\%$ back onto a discounted price instead of dividing by $0.85$.',
       'Using simple interest formula $P \\times r \\times n$ when the question asks for compound interest.',
+      'Confusing "increase by $300\\%$" ($\\times 4$) with "$300\\%$ of" ($\\times 3$), or adding $60\\%$ onto Chao instead of dividing by $0.40$.',
     ],
     quickCheck: {
       id: 'qc-1.13',
@@ -721,8 +954,18 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: '2025–2027 Syllabus Exam Rule',
+        heading: '1. 2025–2027 Syllabus Exam Rule',
         body: 'In the updated 2025–2027 0580 structure, Papers 1 (Core) and 2 (Extended) are NON-CALCULATOR, while Papers 3 (Core) and 4 (Extended) allow a scientific calculator. Always verify your calculator is set to DEGREE mode (`D`) before trigonometry questions!',
+      },
+      {
+        heading: '2. Topical paper calculator pitfalls',
+        body: 'Check these four recurring Calculator-Use questions from topical papers:',
+        bullets: [
+          '**Nested negative denominators**: expressions like $\\frac{4.87 - 2.7}{-0.2 + \\sqrt[3]{0.729}}$ MUST have brackets around the whole denominator when typed with $\\div$. Note $\\sqrt[3]{0.729} = 0.9$, giving $\\frac{2.17}{0.7} = 3.1$.',
+          '**Decimal & fractional power keys**: use the $x^\\square$ key for powers like $3^{0.4}$ or $(192 + 4 \\times 16)^{1.25}$.',
+          '**Order-of-magnitude list sorting**: convert mixed numbers (`2.1e-1`, `22%`, `√0.2`, `24/1000`) to $4$-decimal decimals side-by-side (`0.2100`, `0.2200`, `0.4472`, `0.0240`) before ordering.',
+          '**First-hour + additional-hour tariffs**: if a repair/parking charge is $\\$45$ for the **first hour** plus $\\$28$ for each additional hour, a $\\$157$ bill gives $\\frac{157 - 45}{28} = 4$ additional hours, so total time is $4 + \\mathbf{1} = 5$ hours!',
+        ],
       },
     ],
     workedExamples: [
@@ -738,10 +981,23 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$3.57$',
         markSchemeNotes: 'B1 for $3.5737\\dots$, B1 for $3.57$.',
       },
+      {
+        title: 'Negative denominator, fractional power & ordering mixed values',
+        question: '(a) Calculate $\\frac{4.87 - 2.7}{-0.2 + \\sqrt[3]{0.729}}$. (b) Evaluate $(192 + 4 \\times 16)^{1.25}$. (c) Write $2.1 \\times 10^{-1},\\ 22\\%,\\ \\sqrt{0.2},\\ \\frac{24}{1000}$ in order from smallest to largest.',
+        marks: 5,
+        steps: [
+          '(a) Bracket numerator & denominator: $(4.87 - 2.7) \\div (-0.2 + 0.9) = 2.17 \\div 0.7 = 3.1$.',
+          '(b) Inside bracket $= 256$; using power key $256^{1.25} = 1024$.',
+          '(c) Decimal equivalents: $2.1\\times 10^{-1} = 0.21$, $22\\% = 0.22$, $\\sqrt{0.2} \\approx 0.4472$, $\\frac{24}{1000} = 0.024$.',
+        ],
+        answer: '(a) $3.1$; (b) $1024$; (c) $\\frac{24}{1000} < 2.1 \\times 10^{-1} < 22\\% < \\sqrt{0.2}$',
+        markSchemeNotes: 'B1 $3.1$, B1 $1024$, M1 decimal conversions, A1 correct order (original forms!).',
+      },
     ],
     commonMistakes: [
       'Leaving the calculator in Radian (`R`) or Gradian (`G`) mode during trigonometry.',
       'Forgetting brackets around a multi-term denominator when using the $\\div$ key.',
+      'Forgetting to add $+1$ for the first hour after dividing the remaining tariff in utility/invoice problems.',
     ],
     quickCheck: {
       id: 'qc-1.14',
@@ -771,26 +1027,48 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Bridging to the next hour',
+        heading: '1. Bridging to the next hour',
         body: 'To find the duration between $09:42$ and $13:15$, bridge through whole hours rather than subtracting vertically in base-10: $09:42 \\to 10:00$ is $18\\text{ min}$, $10:00 \\to 13:00$ is $3\\text{ h}$, $13:00 \\to 13:15$ is $15\\text{ min}$. Total $= 3\\text{ h } 33\\text{ min}$.',
+      },
+      {
+        heading: '2. Timetable walking-time traps, backwards midnight & date rollover',
+        body: 'Three high-frequency time traps appear across Paper 1/2 topical questions:',
+        bullets: [
+          '**Working backwards across midnight**: if a film finishes at $23:05$ and lasts $2\\text{ h } 50\\text{ min}$ (or finishes at $01:15$ next day), subtract hours first ($23:05 - 2\\text{ h} = 21:05$), then bridge backwards $50\\text{ min}$ ($21:05 - 5\\text{ min} = 21:00$, minus $45\\text{ min} = 20:15$).',
+          '**Bus timetable + walking time**: NEVER pick the next bus straight from home departure time! Add walking time FIRST ($08:27 + 25\\text{ min} = 08:52$ at the bus stop $\\implies$ misses the $08:47$ bus and waits until the $09:42$ bus!).',
+          '**International time zones with day & date rollover**: every time $24:00$ is crossed, advance BOTH the weekday and calendar date cleanly.',
+        ],
       },
     ],
     workedExamples: [
       {
-        title: 'Time zones and flight duration',
-        question: 'A flight departs London at $21:35$ local time and arrives in Singapore $13\\text{ hours } 20\\text{ minutes}$ later. Singapore is $7\\text{ hours}$ ahead of London. What is the local arrival time in Singapore?',
+        title: 'Time zones, flight duration & day/date rollover',
+        question: 'A flight departs on Friday $22$ July at $21:40$ local time and lasts $13\\text{ hours } 35\\text{ minutes}$. The destination is $15\\text{ hours}$ ahead. State the day, date, and local time of arrival.',
+        marks: 4,
+        steps: [
+          'Add flight duration in departure time: Friday $22$ July $21:40 + 13\\text{ h } 35\\text{ min} = $ Saturday $23$ July $11:15$.',
+          'Add $+15\\text{ h}$ time-zone shift: $11:15 + 15\\text{ h} = 26:15$, crossing midnight once more to $02:15$ on **Sunday $24$ July**.',
+        ],
+        answer: 'Sunday $24$ July at $02:15$',
+        markSchemeNotes: 'M1 adding $13\\text{ h }35\\text{ m}$, M1 adding $+15\\text{ h}$, A1 time $02:15$, B1 Sunday $24$ July.',
+      },
+      {
+        title: 'Timetable with walking time to bus stop',
+        question: 'Sam leaves home at $08:27$ and walks $25\\text{ minutes}$ to the bus stop. Buses depart at $08:47,\\ 09:42,\\ 10:15$ and take $48\\text{ minutes}$ to reach town. How many minutes elapse from leaving home until arriving in town?',
         marks: 3,
         steps: [
-          'London arrival time: $21:35 + 13\\text{ h } 20\\text{ min} = 10:55$ the next day.',
-          'Add $7\\text{ hours}$ for Singapore time zone: $10:55 + 7\\text{ h} = 17:55$ the next day.',
+          'Arrival at bus stop $= 08:27 + 25\\text{ min} = 08:52$, which misses the $08:47$ bus.',
+          'Catch next bus at $09:42$; arrival in town $= 09:42 + 48\\text{ min} = 10:30$.',
+          'Total elapsed time from $08:27$ to $10:30$: $33\\text{ min}$ (to $09:00$) $+ 60 + 30 = 123\\text{ minutes}$.',
         ],
-        answer: '$17:55$ (next day)',
-        markSchemeNotes: 'M1 for adding flight duration, M1 for $+7\\text{ h}$, A1 for $17:55$.',
+        answer: '$123\\text{ minutes}$',
+        markSchemeNotes: 'B1 $08:52$ so catches $09:42$ bus, M1 arrival $10:30$, A1 $123$.',
       },
     ],
     commonMistakes: [
       'Writing $2.30\\text{ hours}$ to mean $2\\text{ hours } 30\\text{ minutes}$ (it is $2.5\\text{ hours}$).',
       'Using base-100 borrowing when subtracting times.',
+      'Checking the timetable using the time you leave home instead of the time you reach the bus stop.',
     ],
     quickCheck: {
       id: 'qc-1.15',
@@ -837,8 +1115,13 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         ],
       },
       {
-        heading: '3. Comparing Value & Household Bills',
-        body: 'For "which is better value?" questions, convert both packs to the SAME quantity (cost per $100\\text{ g}$, cost per litre, or grams per dollar) and explicitly state which option is cheaper in your conclusion sentence to earn the final communication mark (`A1`).',
+        heading: '3. Comparing Value, Tables per $\\$100$, & Cross-Unit Rates',
+        body: 'For "which is better value?" questions, convert both packs to the SAME currency AND SAME physical unit before stating your conclusion sentence (`A1`):',
+        bullets: [
+          '**Exchange rates quoted per $100$**: if a bank table states $\\$100 = 7437.05\\text{ rupees}$, divide by $100$ first to get the unit rate ($\\$1 = 74.3705\\text{ rupees}$) before converting.',
+          '**Implied exchange rate**: if $\\$300$ exchanges for $3891$ Namibian dollars, find the unit rate by dividing: $\\$1 = 3891 \\div 300 = 12.97\\text{ NAD}$.',
+          '**Cross-currency & cross-unit comparison**: when comparing fuel priced at $\\$4.83$ per US gallon vs $£1.62$ per litre, convert BOTH quantities to the same currency and same volume unit (e.g. both to USD per litre or GBP per litre).',
+        ],
       },
     ],
     workedExamples: [
@@ -866,9 +1149,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$£111.30$',
         markSchemeNotes: 'M1 for $400 \\times 1.12$, M1 for $448 - 320$, M1 for $\\div 1.15$, A1 for $£111.30$.',
       },
+      {
+        title: 'Cross-currency & cross-unit fuel comparison',
+        question: 'Fuel costs $\\$4.83$ per gallon in the USA and $£1.62$ per litre in the UK. Using $£1 = \\$1.215$ and $1\\text{ gallon} = 3.785\\text{ litres}$, show in which country fuel is cheaper per litre.',
+        marks: 4,
+        steps: [
+          'Convert USA price into dollars per litre: $4.83 \\div 3.785 = \\$1.27609\\dots/\\text{L}$.',
+          'Convert UK price into dollars per litre: $1.62 \\times 1.215 = \\$1.9683/\\text{L}$.',
+          'Compare: $\\$1.28/\\text{L} < \\$1.97/\\text{L}$, so fuel is cheaper in the USA.',
+        ],
+        answer: 'USA ($\\$1.28/\\text{L}$ vs $\\$1.97/\\text{L}$)',
+        markSchemeNotes: 'M1 for $4.83 \\div 3.785$, M1 for $1.62 \\times 1.215$, A1 comparable prices, A1 conclusion USA.',
+      },
     ],
     commonMistakes: [
       'Multiplying instead of dividing when converting back to the base "$1$" currency.',
+      'Forgetting to divide by $100$ when an exchange table quotes rates per $\\$100$ instead of $\\$1$.',
       'Rounding intermediate currency values too early (keep full calculator precision until the very last step).',
       'Leaving a final money answer as $111.3$ instead of $111.30$ (always write 2 decimal places for dollars/pounds/euros).',
     ],
@@ -902,8 +1198,19 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Finding the number of years $n$',
+        heading: '1. Finding the number of years $n$',
         body: 'In IGCSE 0580 (where logarithms are not required), when asked "after how many complete years does the car drop below $\\$8000$?", test integer values of $n$ systematically and show BOTH the value just above and the value just below the target threshold to earn full method marks.',
+      },
+      {
+        heading: '2. Solving for $r\\%$, working backwards & net % change',
+        body: 'Topical Paper 4 questions test five deeper variations beyond standard forward substitution:',
+        bullets: [
+          '**Finding an unknown rate $r\\%$**: substitute $V = V_0 b^n \\implies b = \\sqrt[n]{\\frac{V}{V_0}}$ (e.g. $\\$6130 \\to \\$6669$ over $5$ years gives $b = \\sqrt[5]{6669/6130} \\approx 1.01700 \\implies r = 1.7\\%$). Watch for **daily rates**: $0.0035\\%$ per day has multiplier $1 + \\frac{0.0035}{100} = 1.000035$ over $365$ days!',
+          '**Working backwards $n$ years ago**: divide by $b^n$ instead of multiplying ($V_0 = V_n \\div b^n$).',
+          '**Rolling ratio jump without solving $r$**: if a quantity grows exponentially and you know Year $17$ ($V_{17}$) and Year $18$ ($V_{18}$), the $1$-year multiplier is simply $b = \\frac{V_{18}}{V_{17}}$, so Year $20$ is $V_{18} \\times b^2$!',
+          '**Overall net percentage change after $k$ periods**: compute $b^k$ and subtract $1$ (e.g. $3\\%$ decay over $10$ years: $0.97^{10} = 0.7374$, a $26.3\\%$ overall decrease).',
+          '**Sequential percentage spending equation**: if spending increases by $10\\%$ each year over $3$ years, $x + 1.1x + 1.21x = \\text{Total}$, so $3.31x = \\text{Total}$.',
+        ],
       },
     ],
     workedExamples: [
@@ -920,9 +1227,23 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$5\\text{ years}$',
         markSchemeNotes: 'M1 for $25000 \\times 0.88^n$, M1 for evaluating both $n=4$ and $n=5$, A1 for $5$.',
       },
+      {
+        title: 'Solving for unknown rate $r\\%$ & sequential percentage spending',
+        question: '(a) An investment of $\\$6130$ grows to $\\$6669$ in $5$ years at $r\\%$ compound interest per year. Find $r$ correct to $1$ decimal place. (b) Maya spends $\\$x$ in Year 1, then increases her annual spending by $10\\%$ each year. Over $3$ years she spends $\\$4965$ in total. Find $x$.',
+        marks: 6,
+        steps: [
+          '(a) $6130 \\times b^5 = 6669 \\implies b^5 = \\frac{6669}{6130} = 1.087928\\dots$',
+          'Take $5$th root: $b = \\sqrt[5]{1.087928\\dots} = 1.01700\\dots \\implies r = 1.7\\%$.',
+          '(b) Three years of spending: $x + 1.1x + 1.1^2 x = x(1 + 1.1 + 1.21) = 3.31x$.',
+          '$3.31x = 4965 \\implies x = 4965 \\div 3.31 = 1500$.',
+        ],
+        answer: '(a) $r = 1.7$; (b) $x = 1500$',
+        markSchemeNotes: 'M1 $6130b^5=6669$, M1 $5$th root, A1 $1.7$; M1 $x + 1.1x + 1.21x = 4965$, M1 $3.31x=4965$, A1 $1500$.',
+      },
     ],
     commonMistakes: [
       'Subtracting $12\\%$ of the original value linearly each year instead of multiplying by $0.88^n$.',
+      'Dividing $\\frac{6669 - 6130}{6130}$ by $5$ (simple-interest average) instead of taking the $5$th root $\\sqrt[5]{6669/6130}$.',
     ],
     quickCheck: {
       id: 'qc-1.17',
@@ -956,8 +1277,18 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Using the conjugate to clear surds from the denominator',
+        heading: '1. Using the conjugate to clear surds from the denominator',
         body: 'Because $(p + q\\sqrt{r})(p - q\\sqrt{r}) = p^2 - q^2 r$, multiplying numerator and denominator by the conjugate (flip the sign between the two terms) always produces a rational integer denominator!',
+      },
+      {
+        heading: '2. Topical non-calculator Paper 2 surd patterns',
+        body: 'Master these four exact Paper 2 question structures:',
+        bullets: [
+          '**Quotient surd cancellation**: $\\frac{40\\sqrt{8}}{5\\sqrt{2}} = \\frac{40}{5} \\times \\sqrt{\\frac{8}{2}} = 8 \\times \\sqrt{4} = 16$ — simplify $\\frac{\\sqrt{a}}{\\sqrt{b}} = \\sqrt{\\frac{a}{b}}$ immediately!',
+          '**Pythagoras with binomial surds**: expand $(5 + \\sqrt{3})^2 = 25 + 10\\sqrt{3} + 3 = 28 + 10\\sqrt{3}$ carefully (remember the middle $2ab$ term!) before subtracting $(2\\sqrt{3})^2 = 12$.',
+          '**Decimal surd deduction**: given $\\sqrt{7} \\approx 2.65$ and $\\sqrt{70} \\approx 8.37$, factor out powers of $100$ or squares: $\\sqrt{700} = \\sqrt{100 \\times 7} = 10\\sqrt{7} \\approx 26.5$, and $\\sqrt{280} = \\sqrt{4 \\times 70} = 2\\sqrt{70} \\approx 16.74$.',
+          '**Telescoping conjugate series**: rationalise $\\frac{1}{\\sqrt{n+1} + \\sqrt{n}} = \\sqrt{n+1} - \\sqrt{n}$ so intermediate terms cancel cleanly in pairs!',
+        ],
       },
     ],
     workedExamples: [
@@ -973,9 +1304,22 @@ export const CHAPTER_1_NOTES: SubtopicNote[] = [
         answer: '$\\frac{15}{2} + \\frac{5}{2}\\sqrt{5}$',
         markSchemeNotes: 'M1 for multiplying by $\\frac{3 + \\sqrt{5}}{3 + \\sqrt{5}}$, M1 for denominator $4$, A1 for simplified form.',
       },
+      {
+        title: 'Pythagoras with binomial surds & telescoping conjugate sum',
+        question: '(a) A right-angled triangle has hypotenuse $5 + \\sqrt{3}$ and one leg $2\\sqrt{3}$. Find the square of the remaining leg $x^2$ in the form $a + b\\sqrt{3}$. (b) Without a calculator, evaluate $\\frac{1}{\\sqrt{9}+\\sqrt{8}} + \\frac{1}{\\sqrt{8}+\\sqrt{7}} + \\frac{1}{\\sqrt{7}+\\sqrt{6}} + \\frac{1}{\\sqrt{6}+\\sqrt{5}} + \\frac{1}{\\sqrt{5}+\\sqrt{4}}$.',
+        marks: 5,
+        steps: [
+          '(a) $x^2 = (5 + \\sqrt{3})^2 - (2\\sqrt{3})^2 = (25 + 10\\sqrt{3} + 3) - 12 = 16 + 10\\sqrt{3}$.',
+          '(b) Each term $\\frac{1}{\\sqrt{n+1}+\\sqrt{n}} \\times \\frac{\\sqrt{n+1}-\\sqrt{n}}{\\sqrt{n+1}-\\sqrt{n}} = \\frac{\\sqrt{n+1}-\\sqrt{n}}{(n+1)-n} = \\sqrt{n+1}-\\sqrt{n}$.',
+          'Sum $= (\\sqrt{9}-\\sqrt{8}) + (\\sqrt{8}-\\sqrt{7}) + (\\sqrt{7}-\\sqrt{6}) + (\\sqrt{6}-\\sqrt{5}) + (\\sqrt{5}-\\sqrt{4}) = \\sqrt{9} - \\sqrt{4} = 3 - 2 = 1$.',
+        ],
+        answer: '(a) $16 + 10\\sqrt{3}$; (b) $1$',
+        markSchemeNotes: 'M1 $(5+\\sqrt{3})^2 - (2\\sqrt{3})^2$, A1 $16 + 10\\sqrt{3}$; M1 rationalising conjugate pattern, M1 cancellation, A1 $1$.',
+      },
     ],
     commonMistakes: [
       'Thinking $\\sqrt{12} + \\sqrt{3} = \\sqrt{15}$ — only LIKE surds ($2\\sqrt{3} + \\sqrt{3} = 3\\sqrt{3}$) can be added.',
+      'Expanding $(5 + \\sqrt{3})^2$ as $25 + 3 = 28$ and forgetting the middle cross-term $+10\\sqrt{3}$.',
       'Forgetting to multiply the numerator by the conjugate as well as the denominator.',
     ],
     quickCheck: {

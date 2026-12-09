@@ -146,13 +146,14 @@ export const CHAPTER_7_NOTES: SubtopicNote[] = [
       'Understand position vectors $\\vec{OA} = \\mathbf{a}$ and displacement vectors $\\vec{AB} = \\mathbf{b} - \\mathbf{a}$.',
     ],
     keyFormulas: [
+      { label: 'Column & $\\mathbf{i}, \\mathbf{j}$ notation', latex: '\\begin{pmatrix} x \\\\ y \\end{pmatrix} = x\\mathbf{i} + y\\mathbf{j},\\qquad \\mathbf{i} = \\begin{pmatrix} 1 \\\\ 0 \\end{pmatrix},\\ \\mathbf{j} = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}' },
       { label: 'Column vector arithmetic', latex: '\\begin{pmatrix} x_1 \\\\ y_1 \\end{pmatrix} + \\begin{pmatrix} x_2 \\\\ y_2 \\end{pmatrix} = \\begin{pmatrix} x_1 + x_2 \\\\ y_1 + y_2 \\end{pmatrix}' },
-      { label: 'Displacement vector', latex: '\\vec{AB} = \\vec{OB} - \\vec{OA} = \\mathbf{b} - \\mathbf{a}' },
+      { label: 'Displacement vector', latex: '\\vec{AB} = \\vec{OB} - \\vec{OA} = \\mathbf{b} - \\mathbf{a},\\qquad \\vec{BA} = -\\vec{AB}' },
     ],
     studyNotes: [
       {
-        heading: 'Column vectors are NOT fractions!',
-        body: 'Never draw a horizontal fraction line inside $\\begin{pmatrix} 3 \\\\ -5 \\end{pmatrix}$. Remember the top number is horizontal ($x$: right $+$ / left $-$) and the bottom number is vertical ($y$: up $+$ / down $-$).',
+        heading: 'Line vs Line Segment vs Ray, and $\\mathbf{i}, \\mathbf{j}$ Basis Form',
+        body: 'Distinguish geometry terms cleanly: a **line** extends infinitely in both directions; a **ray** starts at one fixed endpoint and extends infinitely in one direction; a **line segment** has two fixed endpoints. A geometric vector $\\vec{AB}$ is a **directed line segment** carrying BOTH magnitude and direction (reversing arrows negates it: $\\vec{AO} = -\\vec{OA} = -\\mathbf{a}$). Column vectors $\\begin{pmatrix} x \\\\ y \\end{pmatrix}$ and unit-vector notation $x\\mathbf{i} + y\\mathbf{j}$ represent the exact same vector, and Column vectors NEVER have a horizontal fraction line!',
       },
     ],
     workedExamples: [
@@ -237,24 +238,115 @@ export const CHAPTER_7_NOTES: SubtopicNote[] = [
     code: '7.4',
     title: 'Vector geometry',
     tier: 'Extended',
-    summary: 'Express geometric paths in terms of given base vectors $\\mathbf{a}$ and $\\mathbf{b}$, split segments in ratios, and prove parallelism and collinearity.',
+    summary: 'Express geometric paths in terms of base vectors $\\mathbf{a}$ and $\\mathbf{b}$, extract edge ratios, prove parallelism vs collinearity, prove trapeziums/parallelograms, and solve extended-line intersections.',
+    aims: [
+      'Route any vector $\\vec{AB}$ through known edges and fractional ratios cleanly without sign errors',
+      'Distinguish **parallel** vectors from **collinear** points and prove shapes (**trapezium**, **parallelogram**, **rhombus**) or **intersection ratios** on Paper 2 and Paper 4',
+    ],
     coreObjectives: [
       'Follow directed line segments along polygon edges.',
     ],
     extendedObjectives: [
-      'Represent vectors by directed line segments and use the sum and difference of two vectors to express given vectors in terms of two coplanar vectors.',
-      'Use vector properties to show that two vectors are parallel or three points are collinear.',
+      'Represent vectors by directed line segments and use sums and differences to express paths in terms of two non-parallel base vectors.',
+      'Use scalar multiples to distinguish parallel segments from collinear points, prove quadrilaterals (trapezium, parallelogram, rhombus), and solve intersecting line ratios.',
     ],
     keyFormulas: [
-      { label: 'Parallel & Collinear criterion', latex: '\\vec{PQ} = k\\vec{PR} \\implies PQ \\parallel PR \\text{ (and } P, Q, R \\text{ collinear)}' },
+      {
+        label: 'Ratio splitting along segment',
+        latex: 'AP : PB = m : n \\implies \\vec{AP} = \\frac{m}{m + n}\\vec{AB},\\quad \\vec{OP} = \\frac{n\\mathbf{a} + m\\mathbf{b}}{m + n}',
+        note: 'Add the ratio parts $m + n$ first; notice the weight swap on $\\mathbf{a}$ and $\\mathbf{b}$!',
+      },
+      {
+        label: 'Parallel vs Collinear',
+        latex: '\\vec{PQ} = k\\,\\vec{RS} \\implies PQ \\parallel RS \\text{ and } |PQ| = |k||RS|',
+        note: 'Collinear ONLY if they ALSO share a common point (e.g. $\\vec{PQ} = k\\,\\vec{PR}$ or $\\vec{QR}$).',
+      },
+      {
+        label: 'Trapezium vs Parallelogram',
+        latex: '\\text{Trapezium: } \\vec{AB} = k\\,\\vec{DC}\\ (k \\neq 1),\\ \\vec{AD} \\not\\parallel \\vec{BC} \\qquad \\text{Parallelogram: } \\vec{AB} = \\vec{DC}\\ (k = 1)',
+      },
+    ],
+    keyFindings: [
+      {
+        title: '1. Parallel vs Collinear — Exact Exam Distinction',
+        finding: 'If $\\vec{AB} = k\\,\\vec{CD}$ ($k \\neq 0$), both vectors share the same direction bracket and are <u>parallel</u> with $|AB| = |k||CD|$. If they share **NO common point** (e.g. $\\vec{GH}$ and $\\vec{JK}$), state: (1) they are <u>parallel</u> (same direction if $k > 0$, opposite if $k < 0$), and (2) state the length ratio $|GH| = |k||JK|$. ONLY when they **share a common point** (e.g. $\\vec{XY} = 3\\mathbf{a}+2\\mathbf{b}$ and $\\vec{ZY} = 6\\mathbf{a}+4\\mathbf{b} = 2\\vec{XY}$ sharing $Y$) are the points <u>collinear</u> (lie on a straight line)!',
+        noteBox: 'Check arrow order before writing position facts! Because $\\vec{ZY} = 2\\vec{XY}$, travelling $Z \\to Y$ covers twice $X \\to Y$ ending at $Y$, meaning $X$ is the **midpoint of $ZY$** (sketch $Z \\to X \\to Y$ every time!). Likewise, $\\vec{OM} = \\frac{4}{3}\\vec{OP}$ ($k > 1$, shared $O$) proves $M$ lies on $OP$ **extended past $P$**.',
+      },
+      {
+        title: '2. Proving Geometric Shapes (Trapezium, Parallelogram, Rhombus)',
+        finding: 'Write the vertices in **cyclic perimeter order** (e.g. $O \\to A \\to D \\to C$) and compute vectors along BOTH pairs of opposite sides. A <u>trapezium</u> requires **one pair of opposite sides parallel and of unequal length**: show $\\vec{CD} = k\\,\\vec{OA}$ with $k > 0,\\ k \\neq 1$ (e.g. $\\vec{CD} = 5\\vec{OA}$), and confirm the other pair ($\\vec{OC}$ and $\\vec{AD}$) are NOT scalar multiples. A <u>parallelogram</u> requires one pair of opposite sides **parallel AND equal**: $\\vec{AB} = \\vec{DC}$ ($k = 1$). A <u>rhombus</u> is a parallelogram with equal adjacent lengths ($|\\vec{AB}| = |\\vec{AD}|$).',
+        noteBox: 'Wait for hidden geometry clues! In a rhombus or parallelogram whose diagonals intersect at $P$, the diagonals bisect each other: $\\vec{AP} = \\vec{PC}$ and $\\vec{OP} = \\vec{PB}$ — use this immediately to jump from midpoint $P$ to opposite vertices!',
+      },
+      {
+        title: '3. Extracting Ratios Backwards from a Position Vector',
+        finding: 'If given $\\vec{OA} = \\mathbf{x}$, $\\vec{OB} = \\mathbf{y}$, and $\\vec{OD} = \\frac{3}{7}\\mathbf{x} + \\frac{4}{7}\\mathbf{y}$, find $AD : DB$ by computing $\\vec{AD} = \\vec{OD} - \\vec{OA} = -\\frac{4}{7}\\mathbf{x} + \\frac{4}{7}\\mathbf{y} = \\frac{4}{7}(\\mathbf{y} - \\mathbf{x}) = \\frac{4}{7}\\vec{AB}$. Since $AD$ is $\\frac{4}{7}$ of $AB$, $DB$ is $\\frac{3}{7}$, giving $AD : DB = 4 : 3$. For diagonal intersections like $OT : TP$, compute $\\vec{OT}$ and $\\vec{TP}$ separately in terms of $\\mathbf{a}$ and $\\mathbf{b}$ and compare their factored scalar multipliers.',
+        noteBox: 'Shortcut check: whenever $\\vec{OD} = (1 - \\lambda)\\mathbf{x} + \\lambda\\mathbf{y}$, $D$ ALWAYS lies on $AB$ and splits $AD : DB = \\lambda : (1 - \\lambda)$ — notice $\\frac{4}{7}$ sits on $\\mathbf{y}$ ($B$), NOT on $\\mathbf{x}$ ($A$)!',
+      },
+      {
+        title: '4. Intersecting Extended Lines via Two Scalar Parameters',
+        finding: 'When two lines extend to meet at a point $W$ (e.g. trapezium legs $PQ$ and $OR$ extended to $W$, or $ON$ and $CB$ extended to $D$), express $\\vec{OW}$ along **two independent routes** using **two DIFFERENT scalar letters** ($k$ and $m$): Route 1 along the extended base ($\\vec{OW} = k\\,\\vec{OR}$), Route 2 along the other side ($\\vec{OW} = \\vec{OP} + m\\,\\vec{PQ}$). Expand both into $\\alpha\\mathbf{a} + \\beta\\mathbf{b}$ and equate the coefficients of $\\mathbf{a}$ and $\\mathbf{b}$ simultaneously.',
+        noteBox: 'NEVER reuse the letter $k$ for both routes — that falsely forces both extensions to have equal scaling factors! Always use $k$ and $m$ (or $\\lambda$ and $\\mu$).',
+      },
     ],
     studyNotes: [
       {
-        heading: 'Proving collinearity in 2 sentences',
-        body: 'To show points $A, B, C$ lie on a straight line (are collinear): (1) Find simplified expressions for $\\vec{AB}$ and $\\vec{BC}$ (or $\\vec{AC}$). (2) Show $\\vec{AC} = k\\vec{AB}$ (stating they are scalar multiples / parallel) AND explicitly state that they share a common point ($A$ or $B$). Without mentioning the common point, you lose the final explanation mark!',
+        heading: '1. Parallel vs Collinear: The Two-Checklist Rule',
+        body: 'Past-paper mark schemes test the difference between two disjoint parallel segments and three collinear points strictly:',
+        bullets: [
+          'Two Facts (No shared point): When asked to "write down two facts about vectors $\\vec{GH} = \\frac{5}{6}(2\\mathbf{p}+\\mathbf{q})$ and $\\vec{JK} = \\frac{5}{18}(2\\mathbf{p}+\\mathbf{q})$", extract the multiplier $\\vec{GH} = 3\\vec{JK}$. Your two facts are: (1) $\\vec{GH}$ and $\\vec{JK}$ are **parallel** (same direction since $3 > 0$), and (2) $|\\vec{GH}| = 3|\\vec{JK}|$ (length of $GH$ is $3$ times $JK$). Never call them collinear!',
+          'Two Statements About Points (Shared point): Given $\\vec{XY} = 3\\mathbf{a} + 2\\mathbf{b}$ and $\\vec{ZY} = 6\\mathbf{a} + 4\\mathbf{b}$, we have $\\vec{ZY} = 2\\vec{XY}$ AND they share point $Y$. Statement 1: $X, Y, Z$ are **collinear** (lie on the same straight line). Statement 2: $X$ is the **midpoint of $ZY$** (or $ZY = 2XY$).',
+          'Checking Direction for Midpoint vs Extension & Hexagon Proofs: Sketch arrows on paper! For $\\vec{ZY} = 2\\vec{XY}$, arrow $Z \\to Y$ has the same direction as $X \\to Y$ with double length, placing $X$ halfway between $Z$ and $Y$. In a regular hexagon $OABCDE$ with centre $M$ ($\\vec{OA} = \\mathbf{a}, \\vec{OB}$ via $\\vec{AB} = \\mathbf{b}$, opposite edges equal & parallel), if $\\vec{AG} = \\frac{3}{2}\\vec{AE}$ then $\\vec{AG}$ and $\\vec{AE}$ are parallel ($k = 1.5 > 0$, same direction) and share $A$, proving $A, E, G$ are collinear with $E$ lying between $A$ and $G$!',
+        ],
+        noteBox: 'If $\\vec{PQ} = -\\frac{1}{2}\\vec{RS}$ (negative $k$), they are STILL parallel, but point in **opposite directions** with $|RS| = 2|PQ|$.',
+      },
+      {
+        heading: '2. Proving Quadrilaterals: Trapezium vs Parallelogram vs Rhombus',
+        body: 'In vector geometry, you prove the identity of a quadrilateral $ABCD$ strictly from the vectors of its four edges $\\vec{AB}, \\vec{BC}, \\vec{CD}, \\vec{DA}$ (paying attention to vertex order around the perimeter):',
+        bullets: [
+          'Trapezium proof: Find both candidate opposite pairs! Even if one pair looks obviously parallel in a `NOT TO SCALE` sketch, test both: show one opposite pair satisfies $\\vec{CD} = k\\,\\vec{OA}$ with $k \\neq 1$ (parallel, unequal lengths), while the non-parallel legs (e.g. $\\vec{OC} = 2\\mathbf{m}+\\mathbf{n}$ and $\\vec{AD} = 10\\mathbf{m}-3\\mathbf{n}$) are NOT scalar multiples (since $\\frac{10}{2} = 5 \\neq \\frac{-3}{1}$). State explicitly: **"$CD$ is parallel to $OA$ ($\\vec{CD} = 5\\vec{OA}$) with $AD$ not parallel to $OC$, so $OADC$ is a trapezium."**',
+          'Parallelogram proof: Show $\\vec{AB} = \\vec{DC}$ (exact equality: $k = 1$, same direction AND equal magnitude). Note: Showing $\\vec{AB} = -\\vec{CD}$ is the same fact since reversing $C \\to D$ gives $D \\to C$.',
+          'Rhombus proof: First prove it is a parallelogram ($\\vec{AB} = \\vec{DC}$), then prove adjacent edges have equal magnitude ($|\\vec{AB}| = |\\vec{AD}|$) or diagonals bisect at $90^\\circ$.',
+        ],
+        noteBox: 'Beware of the `bow-tie` (crossed quadrilateral) trap! In $OADC$, $OA$ and $CD$ are parallel in the SAME sense ($\\vec{CD} = +5\\vec{OA}$ implies $\\vec{OA}$ and $\\vec{CD}$ point opposite ways around the cyclic boundary $O \\to A \\to D \\to C$, just like a real non-crossed trapezium!).',
+      },
+      {
+        heading: '3. Extracting Ratios & Solving Extended Intersections',
+        body: 'Topical Paper 2 and Paper 4 questions combine ratio extraction with solving simultaneous scalar equations:',
+        bullets: [
+          'Finding $AD : DB$ from $\\vec{OD} = p\\mathbf{x} + q\\mathbf{y}$: Compute $\\vec{AD} = \\vec{OD} - \\vec{OA} = (p - 1)\\mathbf{x} + q\\mathbf{y}$ and compare with $\\vec{AB} = -\\mathbf{x} + \\mathbf{y}$. When $p + q = 1$, $\\vec{AD} = q(\\mathbf{y} - \\mathbf{x}) = q\\,\\vec{AB}$, so $AD : DB = q : p$.',
+          'Using Similar Triangles as a Fast Check for Intersections: When trapezium $OPQR$ has parallel top & bottom bases with $|\\vec{RQ}| = \\frac{3}{5}|\\vec{OP}|$ and slanted sides $PQ, OR$ extended to meet at $W$, triangles $\\triangle WRQ$ and $\\triangle WOP$ are mathematically similar (AA) with length ratio $3 : 5$. Therefore $WR : WO = 3 : 5 \\implies RO : WO = 2 : 5 \\implies \\vec{OW} = \\frac{5}{2}\\vec{OR}$ — confirming the exact scalar-equating algebra!',
+        ],
       },
     ],
     workedExamples: [
+      {
+        title: 'Proving a quadrilateral is a trapezium (rhombus diagonals)',
+        question: '$OABC$ is a rhombus whose diagonals $OB$ and $AC$ intersect at $P$. Given $\\vec{OP} = 2\\mathbf{m}$ and $\\vec{AP} = \\mathbf{n}$, find (a) $\\vec{OA}$ and $\\vec{OC}$ in terms of $\\mathbf{m}$ and $\\mathbf{n}$, and (b) given point $D$ such that $\\vec{AD} = 10\\mathbf{m} - 3\\mathbf{n}$, **show that $OADC$ is a trapezium**.',
+        marks: 5,
+        steps: [
+          '(a) Diagonals of a rhombus bisect each other at $P$, so $\\vec{PC} = \\vec{AP} = \\mathbf{n}$ and $\\vec{PA} = -\\mathbf{n}$.',
+          'Thus $\\vec{OA} = \\vec{OP} + \\vec{PA} = 2\\mathbf{m} - \\mathbf{n}$ and $\\vec{OC} = \\vec{OP} + \\vec{PC} = 2\\mathbf{m} + \\mathbf{n}$.',
+          '(b) Find the opposite side $\\vec{CD}$ around $O-A-D-C$: $\\vec{CD} = \\vec{CO} + \\vec{OA} + \\vec{AD} = -(2\\mathbf{m} + \\mathbf{n}) + (2\\mathbf{m} - \\mathbf{n}) + (10\\mathbf{m} - 3\\mathbf{n}) = 10\\mathbf{m} - 5\\mathbf{n}$.',
+          'Factor out $5$: $\\vec{CD} = 5(2\\mathbf{m} - \\mathbf{n}) = 5\\vec{OA}$.',
+          'Check non-parallel pair: $\\vec{OC} = 2\\mathbf{m} + \\mathbf{n}$ and $\\vec{AD} = 10\\mathbf{m} - 3\\mathbf{n}$ are NOT scalar multiples ($\\frac{10}{2} \\neq \\frac{-3}{1}$).',
+          'Conclusion: One pair of opposite sides is parallel ($CD \\parallel OA$ with $CD = 5\\,OA \\neq OA$) and the other pair is not parallel, so $OADC$ is a trapezium.',
+        ],
+        answer: '(a) $\\vec{OA} = 2\\mathbf{m} - \\mathbf{n}$, $\\vec{OC} = 2\\mathbf{m} + \\mathbf{n}$; (b) $\\vec{CD} = 5\\vec{OA}$, shown',
+        markSchemeNotes: 'B1 $\\vec{OA}$, B1 $\\vec{OC}$, M1 route $\\vec{CD} = \\vec{CO} + \\vec{OA} + \\vec{AD}$, A1 $\\vec{CD} = 10\\mathbf{m} - 5\\mathbf{n}$, A1 explicit parallel conclusion $\\vec{CD} = 5\\vec{OA}$ (one pair parallel, unequal lengths).',
+      },
+      {
+        title: 'Extracting ratio $AD : DB$ from a position vector & parallel vs collinear points',
+        question: '(a) $\\vec{OA} = \\mathbf{x}$, $\\vec{OB} = \\mathbf{y}$, and $\\vec{OD} = \\frac{3}{7}\\mathbf{x} + \\frac{4}{7}\\mathbf{y}$. Calculate the ratio $AD : DB$. (b) Given $\\vec{XY} = 3\\mathbf{a} + 2\\mathbf{b}$ and $\\vec{ZY} = 6\\mathbf{a} + 4\\mathbf{b}$, write down **two** statements about the relationship between the points $X, Y$ and $Z$.',
+        marks: 4,
+        steps: [
+          '(a) Find $\\vec{AB} = \\mathbf{y} - \\mathbf{x}$ and $\\vec{AD} = \\vec{OD} - \\vec{OA} = \\left(\\frac{3}{7}\\mathbf{x} + \\frac{4}{7}\\mathbf{y}\\right) - \\mathbf{x} = -\\frac{4}{7}\\mathbf{x} + \\frac{4}{7}\\mathbf{y} = \\frac{4}{7}(\\mathbf{y} - \\mathbf{x}) = \\frac{4}{7}\\vec{AB}$.',
+          'Hence $AD$ is $4$ parts out of $7$ along $AB$, so $DB$ is $7 - 4 = 3$ parts: $AD : DB = 4 : 3$.',
+          '(b) Factor: $\\vec{ZY} = 2(3\\mathbf{a} + 2\\mathbf{b}) = 2\\vec{XY}$, and both vectors contain point $Y$.',
+          'Statement 1: Points $X, Y$ and $Z$ lie on the same straight line (are **collinear**). Statement 2: $X$ is the **midpoint of $ZY$** (since $Z \\to Y = 2 \\times (X \\to Y)$).',
+        ],
+        answer: '(a) $4 : 3$; (b) Collinear, and $X$ is the midpoint of $ZY$',
+        markSchemeNotes: 'M1 $\\vec{AD} = \\frac{4}{7}(\\mathbf{y}-\\mathbf{x})$ or $\\vec{OD} = \\mathbf{x} + k(\\mathbf{y}-\\mathbf{x})$, A1 $4:3$; B1 collinear / straight line, B1 $X$ midpoint of $ZY$ (or $ZY = 2XY$).',
+      },
       {
         title: 'Vector path with ratio point (Extended)',
         question: 'In $\\triangle OAB$, $\\vec{OA} = \\mathbf{a}$ and $\\vec{OB} = \\mathbf{b}$. $M$ lies on $AB$ such that $AM : MB = 1 : 2$. Find $\\vec{OM}$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$.',
@@ -270,7 +362,10 @@ export const CHAPTER_7_NOTES: SubtopicNote[] = [
     ],
     commonMistakes: [
       'Using $\\frac{1}{2}$ instead of $\\frac{1}{3}$ when given ratio $1 : 2$ (total parts $= 1 + 2 = 3$).',
-      'Proving two vectors are parallel without noting the shared point for collinearity.',
+      'Saying two vectors with NO shared point (e.g. $\\vec{GH}$ and $\\vec{JK}$) are collinear — they are only **parallel** unless a common point exists!',
+      'Writing "they are collinear" without explicitly naming the shared common point AND showing the scalar multiple.',
+      'In a trapezium proof, computing $\\vec{CD}$ with vertices in the wrong cyclic order or failing to confirm the other pair of sides is NOT parallel.',
+      'Reusing the same scalar letter $k$ on both routes of an extended-line intersection proof.',
     ],
     quickCheck: {
       id: 'qc-7.4',

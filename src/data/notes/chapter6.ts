@@ -62,12 +62,17 @@ export const CHAPTER_6_NOTES: SubtopicNote[] = [
       'Solve problems using angles of elevation and depression.',
     ],
     keyFormulas: [
-      { label: 'SOH CAH TOA', latex: '\\sin\\theta = \\frac{\\text{O}}{\\text{H}},\\qquad \\cos\\theta = \\frac{\\text{A}}{\\text{H}},\\qquad \\tan\\theta = \\frac{\\text{O}}{\\text{A}}' },
+      { label: 'SOH CAH TOA & Coordinates', latex: '\\sin\\theta = \\frac{\\text{O}}{\\text{H}} = \\frac{y}{r},\\quad \\cos\\theta = \\frac{\\text{A}}{\\text{H}} = \\frac{x}{r},\\quad \\tan\\theta = \\frac{\\text{O}}{\\text{A}} = \\frac{y}{x} = \\frac{\\sin\\theta}{\\cos\\theta}' },
+      { label: 'Pythagorean Identity & Bounds', latex: '\\sin^2\\theta + \\cos^2\\theta = 1,\\qquad -1 \\le \\sin\\theta,\\cos\\theta \\le 1' },
     ],
     studyNotes: [
       {
         heading: 'Angles of elevation and depression',
         body: 'Both are ALWAYS measured from the HORIZONTAL line (never from the vertical!). By alternate angles between parallel horizontal lines, the angle of depression from $A$ down to $B$ equals the angle of elevation from $B$ up to $A$.',
+      },
+      {
+        heading: 'Trig exponent notation & bounded range',
+        body: 'Exponent notation $\\sin^n\\theta$ ALWAYS means $(\\sin\\theta)^n$, NEVER $\\sin(\\theta^n)$ — for instance, $\\sin^2\\theta + \\cos^2\\theta = (\\sin\\theta)^2 + (\\cos\\theta)^2 = \\frac{y^2 + x^2}{r^2} = \\frac{r^2}{r^2} = 1$. Since $|x| \\le r$ and $|y| \\le r$, both $\\sin\\theta$ and $\\cos\\theta$ always stay bounded in $[-1, 1]$, whereas $\\tan\\theta$ can take any real value.',
       },
     ],
     workedExamples: [
@@ -119,8 +124,8 @@ export const CHAPTER_6_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Derive them in 10 seconds with two triangles!',
-        body: 'Draw an equilateral triangle of side $2$ cut in half (gives $30^\\circ, 60^\\circ$ with sides $1, \\sqrt{3}, 2$) and an isosceles right triangle with legs $1, 1$ and hypotenuse $\\sqrt{2}$ (gives $45^\\circ$). You will never forget an exact value on Paper 2!',
+        heading: 'Two ways to recall special angles without memorising',
+        body: 'Method 1 (**Two Reference Triangles**): cut an equilateral triangle of side $2$ in half to get legs $1, \\sqrt{3}$ and hypotenuse $2$ ($30^\\circ, 60^\\circ$), and draw a right-isosceles triangle with legs $1, 1$ and hypotenuse $\\sqrt{2}$ ($45^\\circ$, where $\\frac{1}{\\sqrt{2}} = \\frac{\\sqrt{2}}{2}$). Method 2 (**Square-Root Ladder**): across $0^\\circ, 30^\\circ, 45^\\circ, 60^\\circ, 90^\\circ$, sine runs cleanly through $\\frac{\\sqrt{0}}{2}, \\frac{\\sqrt{1}}{2}, \\frac{\\sqrt{2}}{2}, \\frac{\\sqrt{3}}{2}, \\frac{\\sqrt{4}}{2}$, cosine reverses it, and $\\tan\\theta = \\frac{\\sin\\theta}{\\cos\\theta}$ (with $\\tan 90^\\circ$ undefined because $\\cos 90^\\circ = 0$).',
       },
     ],
     workedExamples: [
@@ -164,14 +169,18 @@ export const CHAPTER_6_NOTES: SubtopicNote[] = [
       'Solve simple trigonometric equations for values between $0^\\circ$ and $360^\\circ$.',
     ],
     keyFormulas: [
-      { label: 'Sine symmetry', latex: '\\sin(180^\\circ - \\theta) = \\sin\\theta' },
-      { label: 'Cosine symmetry', latex: '\\cos(360^\\circ - \\theta) = \\cos\\theta' },
-      { label: 'Tangent periodicity', latex: '\\tan(\\theta + 180^\\circ) = \\tan\\theta' },
+      { label: 'Unit circle ($r = 1$) & CAST', latex: '(x, y) = (\\cos\\theta,\\ \\sin\\theta),\\qquad \\text{Q1 (All } +),\\ \\text{Q2 (Sin } +),\\ \\text{Q3 (Tan } +),\\ \\text{Q4 (Cos } +)' },
+      { label: 'Amplitude & Principal Axis', latex: 'A = \\frac{y_{\\max} - y_{\\min}}{2},\\qquad c = \\frac{y_{\\max} + y_{\\min}}{2}\\quad (y = A\\sin bx + c)' },
+      { label: 'Quadrant symmetries', latex: '\\sin(180^\\circ - \\theta) = \\sin\\theta,\\qquad \\cos(360^\\circ - \\theta) = \\cos\\theta,\\qquad \\tan(\\theta + 180^\\circ) = \\tan\\theta' },
     ],
     studyNotes: [
       {
-        heading: 'Finding ALL solutions in $0^\\circ \\le x \\le 360^\\circ$',
-        body: 'Your calculator only returns ONE principal angle. Use CAST or the wave symmetry to find the second angle! For $\\sin x = k$: second angle is $180^\\circ - x_1$. For $\\cos x = k$: second angle is $360^\\circ - x_1$. For $\\tan x = k$: add $180^\\circ$.',
+        heading: 'Unit Circle, ASTC (CAST) & Graph Anatomy (Amplitude, Midline, Period)',
+        body: 'On a unit circle ($r = 1$), each point at angle $\\theta$ anticlockwise from $+x$ has coordinates $(\\cos\\theta, \\sin\\theta)$, giving **ASTC**: Quadrant $1$ ($0^\\circ$–$90^\\circ$, **All** $+$), Quadrant $2$ ($90^\\circ$–$180^\\circ$, **Sine** $+$, ref $180^\\circ - \\theta$), Quadrant $3$ ($180^\\circ$–$270^\\circ$, **Tan** $+$, ref $180^\\circ + \\theta$), Quadrant $4$ ($270^\\circ$–$360^\\circ$, **Cos** $+$, ref $360^\\circ - \\theta$). On trig graphs: **Principal Axis** (midline) is $c = \\frac{y_{\\max} + y_{\\min}}{2}$; **Amplitude** is $A = \\frac{y_{\\max} - y_{\\min}}{2}$ for $\\sin/\\cos$ ($\\tan$ has no amplitude); and **Period** is $360^\\circ$ for $\\sin x, \\cos x$ vs $180^\\circ$ for $\\tan x$.',
+      },
+      {
+        heading: 'Finding ALL solutions in $0^\\circ \\le x \\le 360^\\circ$ & Quadrant Triangle Method',
+        body: 'To solve $2\\sin x - 1 = 0$: isolate $\\sin x = \\frac{1}{2}$, find acute reference $x_1 = 30^\\circ$, and use positive Sine quadrants (Q1 & Q2) to get $30^\\circ$ and $180^\\circ - 30^\\circ = 150^\\circ$. Conversely, if given one trig ratio plus a quadrant interval (e.g. $\\cos\\alpha = \\frac{8}{17}$ for $270^\\circ \\le \\alpha \\le 360^\\circ$), sketch a signed right triangle in that quadrant ($x = +8, r = 17 \\implies y = -15$) to read exact $\\sin\\alpha = -\\frac{15}{17}$ and $\\tan\\alpha = -\\frac{15}{8}$!',
       },
     ],
     workedExamples: [
@@ -186,9 +195,21 @@ export const CHAPTER_6_NOTES: SubtopicNote[] = [
         answer: '$120^\\circ,\\ 240^\\circ$',
         markSchemeNotes: 'B1 for $120^\\circ$, B1 for $240^\\circ$ (and B1 if no extra invalid values).',
       },
+      {
+        title: 'Exact ratios from one trig ratio and a quadrant interval',
+        question: 'Given $\\tan\\varepsilon = \\frac{3}{7}$ and $180^\\circ \\le \\varepsilon \\le 270^\\circ$, find the exact values of $\\sin\\varepsilon$ and $\\cos\\varepsilon$.',
+        marks: 3,
+        steps: [
+          'Angle $\\varepsilon$ lies in Quadrant $3$ ($180^\\circ$–$270^\\circ$), where both $x < 0$ and $y < 0$: set $x = -7$ and $y = -3$.',
+          'Compute hypotenuse $r = \\sqrt{(-7)^2 + (-3)^2} = \\sqrt{49 + 9} = \\sqrt{58}$.',
+          'Read exact ratios: $\\sin\\varepsilon = \\frac{y}{r} = -\\frac{3}{\\sqrt{58}} = -\\frac{3\\sqrt{58}}{58}$ and $\\cos\\varepsilon = \\frac{x}{r} = -\\frac{7}{\\sqrt{58}} = -\\frac{7\\sqrt{58}}{58}$.',
+        ],
+        answer: '$\\sin\\varepsilon = -\\frac{3\\sqrt{58}}{58},\\quad \\cos\\varepsilon = -\\frac{7\\sqrt{58}}{58}$',
+        markSchemeNotes: 'B1 Quadrant 3 negative signs, B1 $r = \\sqrt{58}$, A1 both exact ratios.',
+      },
     ],
     commonMistakes: [
-      'Giving only one solution when the domain is $0^\\circ \\le x \\le 360^\\circ$.',
+      'Giving only one solution when the domain is $0^\\circ \\le x \\le 360^\\circ$, or ignoring quadrant signs when computing $\\sin\\theta$ / $\\cos\\theta$ from a given ratio.',
     ],
     quickCheck: {
       id: 'qc-6.4',
@@ -223,8 +244,8 @@ export const CHAPTER_6_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Sine Rule vs Cosine Rule decision tree',
-        body: 'Do you have a matched opposite pair (an angle AND the side opposite it)? YES $\\to$ use Sine Rule. NO (either SAS — two sides and included angle — or SSS — all three sides) $\\to$ use Cosine Rule.',
+        heading: 'Pair vs No-Pair rule for non-right triangles & choosing the Area formula',
+        body: 'Look for an **angle and its opposite side pair** first: if you HAVE a complete pair (or can find the third angle via $180^\\circ$ sum), use the **Sine Rule**; if you have NO opposite angle–side pair (**SAS** or **SSS**), use the **Cosine Rule**. For triangle area, use $\\frac{1}{2}bh$ whenever a perpendicular height is known (or easy in a right triangle) and $\\frac{1}{2}ab\\sin C$ whenever you have two sides and the included angle.',
       },
     ],
     workedExamples: [
