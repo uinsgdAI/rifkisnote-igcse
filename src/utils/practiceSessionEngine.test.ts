@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { SYLLABUS_0580 } from '../data/syllabus0580';
 import { SYLLABUS_0606 } from '../data/syllabus0606';
 import { buildAppRoutePath, parseAppRoute } from './examLogic';
+import katex from 'katex';
 import {
   advanceSimulatedClockHours,
   applyPyramidTierResult,
   buildBlankSolveProblem,
   buildChapterPyramidSet,
+  buildNoteDerivedQuestions,
   buildRetrievalSummaryCounts,
   classifyRetrievalItem,
   complete48hRetrievalAttempt,
@@ -15,11 +17,13 @@ import {
   FORTY_EIGHT_HOURS_MS,
   getEffectiveNowMs,
   getPyramidChapterKey,
+  getSubtopicForQuestion,
   resetSimulatedClock,
   scheduleTopicFor48hRetrieval,
   togglePyramidFreeAscent,
   type PyramidProgressMap,
 } from './practiceSessionEngine';
+import { tokenizeMathText } from './mathTextParser';
 
 test('Blank Solve generates problems for both 0580 and 0606 and masks MCQ options for open reasoning', () => {
   const p0580 = buildBlankSolveProblem({
@@ -220,4 +224,116 @@ test('parseAppRoute and buildAppRoutePath support standalone Practice Session ro
     buildAppRoutePath({ view: 'practice-session', subject: '0606', method: 'pyramid-build' }),
     '/0606/practice-session/pyramid-build'
   );
+});
+
+test('Study Notes workedExamples & quickChecks automatically sync into Practice Session for 0580 and 0606', () => {
+  const derived0580 = buildNoteDerivedQuestions('0580', 3, '3.7');
+  assert.ok(
+    derived0580.length >= 2,
+    'Expected 0580 Topic 3.7 (Perpendicular Lines & Bisectors) to emit multiple Study Note problems'
+  );
+  assert.ok(
+    derived0580.some((entry) =>
+      /perpendicular|bisector|74|midpoint/i.test(
+        `${entry.question.question} ${entry.question.fullSolution}`
+      )
+    ),
+    'Expected freshly updated 0580 3.7 Study Note worked example / quickCheck content in derived questions'
+  );
+
+  // Check Chapter coverage across all 0580 and 0606 chapters
+  for (const ch of SYLLABUS_0580) {
+    const chNotes = buildNoteDerivedQuestions('0580', ch.id);
+    assert.ok(chNotes.length >= ch.subtopics.length, `0580 Ch ${ch.id} should yield note-derived items`);
+  }
+  for (const ch of SYLLABUS_0606) {
+    const chNotes = buildNoteDerivedQuestions('0606', ch.id);
+    assert.ok(chNotes.length >= ch.subtopics.length, `0606 Ch ${ch.id} should yield note-derived items`);
+  }
+
+  // Updated PDF note topics such as 0580 6.4, 9.7 and 0606 10.1 / 13.2 are directly playable
+  const pTrig = buildBlankSolveProblem({
+    subject: '0580',
+    chapterId: 6,
+    topicId: '6.4',
+    sourceFilter: 'notes',
+    attemptNumber: 1,
+  });
+  assert.equal(pTrig.question.topicId, '6.4');
+  assert.ok(pTrig.question.sourceRef.includes('Study Notes'));
+
+  const pGeom = buildBlankSolveProblem({
+    subject: '0580',
+    chapterId: 3,
+    topicId: '3.7',
+    sourceFilter: 'notes',
+    attemptNumber: 1,
+  });
+  assert.equal(pGeom.question.topicId, '3.7');
+  assert.ok(
+    pGeom.prompts.strategyTags.some((t) => /m1 × m2|Midpoint/i.test(t)),
+    'Expected Coordinate Geometry strategy tags for 3.7'
+  );
+
+  const p0606 = buildBlankSolveProblem({
+    subject: '0606',
+    chapterId: 10,
+    topicId: '10.1',
+    sourceFilter: 'notes',
+    attemptNumber: 1,
+  });
+  assert.equal(p0606.question.topicId, '10.1');
+  assert.ok(getSubtopicForQuestion('0606', '10.1')?.keyFormulas.length);
+  assert.ok(getSubtopicForQuestion('0580', '9.7')?.bigIdea);
+});
+
+test('Pyramid Build Shuffle Tier Problems rotates items across attemptNumber and Study Note problems parse cleanly with KaTeX', () => {
+  const firstRun = buildChapterPyramidSet({
+    subject: '0580',
+    syllabus: SYLLABUS_0580,
+    chapterId: 3,
+    attemptNumber: 1,
+  });
+  const secondRun = buildChapterPyramidSet({
+    subject: '0580',
+    syllabus: SYLLABUS_0580,
+    chapterId: 3,
+    attemptNumber: 2,
+  });
+  assert.equal(firstRun.length, 3);
+  assert.equal(secondRun.length, 3);
+  const changed = [0, 1, 2].some(
+    (idx) => firstRun[idx].question.id !== secondRun[idx].question.id
+  );
+  assert.ok(changed, 'Incrementing attemptNumber should cycle at least one Pyramid tier item');
+
+  const sampleDerived = [
+    ...buildNoteDerivedQuestions('0580', 3),
+    ...buildNoteDerivedQuestions('0580', 6),
+    ...buildNoteDerivedQuestions('0580', 9),
+    ...buildNoteDerivedQuestions('0606', 10),
+    ...buildNoteDerivedQuestions('0606', 13),
+  ];
+  for (const entry of sampleDerived) {
+    const q = entry.question;
+    const texts = [
+      q.question,
+      q.correctAnswer,
+      q.fullSolution,
+      ...q.markScheme.map((s) => s.detail),
+    ];
+    for (const raw of texts) {
+      for (const seg of tokenizeMathText(raw)) {
+        if (seg.type === 'inline' || seg.type === 'display') {
+          assert.doesNotThrow(() =>
+            katex.renderToString(seg.content, {
+              displayMode: seg.type === 'display',
+              throwOnError: true,
+              strict: false,
+            })
+          );
+        }
+      }
+    }
+  }
 });

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock,
   Eye,
@@ -10,6 +11,7 @@ import {
   FileSpreadsheet,
   HelpCircle,
   Layers,
+  Lightbulb,
   LineChart,
   Lock,
   PenTool,
@@ -37,6 +39,7 @@ import {
   complete48hRetrievalAttempt,
   getEffectiveNowMs,
   getPyramidChapterKey,
+  getSubtopicForQuestion,
   loadPracticeWorkspacePrefs,
   loadPyramidProgress,
   loadRetrievalStore,
@@ -50,6 +53,7 @@ import {
   togglePyramidFreeAscent,
   writePracticeTutorialSeen,
   type PracticeMethodId,
+  type PracticeSourceFilter,
   type PracticeWorkspacePrefs,
   type PyramidProgressMap,
   type PyramidTierNumber,
@@ -58,7 +62,7 @@ import {
   type ScratchpadPaperPattern,
   type SelfAuditOutcome,
 } from '../utils/practiceSessionEngine';
-import { MathText } from './MathText';
+import { KaTeXFormula, MathText } from './MathText';
 import { MathScratchpadCanvas } from './MathScratchpadCanvas';
 import { PracticeMethodTutorialModal } from './PracticeMethodTutorialModal';
 import { getActiveSubjectVfxVariant, triggerSakugaBurst } from '../utils/sakugaVfx';
@@ -180,6 +184,7 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   }, []);
 
   const activeMethod = prefs.method;
+  const activeSourceFilter: PracticeSourceFilter = prefs.sourceFilter ?? 'all';
   const activeChapterId = prefs.chapterBySubject[subject] ?? syllabus[0]?.id ?? 1;
   const activeTopicId = prefs.topicBySubject[subject] ?? 'all';
   const activeChapter = useMemo(
@@ -189,7 +194,22 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
 
   // Blank Solve state
   const [blankAttempt, setBlankAttempt] = useState(1);
-  const [blankFilterChapter, setBlankFilterChapter] = useState<number | 'all'>('all');
+  const [blankFilterChapter, setBlankFilterChapter] = useState<number | 'all'>(() =>
+    activeTopicId !== 'all' ? (Number(activeTopicId.split('.')[0]) || activeChapterId) : 'all'
+  );
+
+  useEffect(() => {
+    if (activeTopicId !== 'all') {
+      const chNum = Number(activeTopicId.split('.')[0]);
+      if (chNum && syllabus.some((c) => c.id === chNum)) {
+        setBlankFilterChapter(chNum);
+        return;
+      }
+    }
+    if (blankFilterChapter !== 'all' && !syllabus.some((c) => c.id === blankFilterChapter)) {
+      setBlankFilterChapter('all');
+    }
+  }, [subject, activeTopicId, syllabus, blankFilterChapter]);
 
   // Pyramid state
   const [pyramidTier, setPyramidTier] = useState<PyramidTierNumber>(1);
@@ -244,15 +264,19 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   }, [subject, activeChapter?.id]);
 
   // Build active Blank Solve problem
+  const effectiveBlankChapterId: number | 'all' =
+    activeTopicId !== 'all' ? activeChapterId : blankFilterChapter;
+
   const blankProblem = useMemo(
     () =>
       buildBlankSolveProblem({
         subject,
-        chapterId: activeTopicId !== 'all' ? activeChapterId : blankFilterChapter,
+        chapterId: effectiveBlankChapterId,
         topicId: activeTopicId,
         attemptNumber: blankAttempt,
+        sourceFilter: activeSourceFilter,
       }),
-    [subject, activeTopicId, activeChapterId, blankFilterChapter, blankAttempt]
+    [subject, activeTopicId, effectiveBlankChapterId, blankAttempt, activeSourceFilter]
   );
 
   // Build active 48h Retrieval variant problem (when an item is launched)
@@ -369,6 +393,14 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         return a.item.dueAtMs - b.item.dueAtMs;
       });
   }, [retrievalStore.items, subject, effectiveNowMs]);
+
+  const activeSubtopic = useMemo(
+    () =>
+      activeProblemView
+        ? getSubtopicForQuestion(subject, activeProblemView.question.topicId)
+        : undefined,
+    [activeProblemView, subject]
+  );
 
   const answerEval = useMemo(() => {
     if (!revealed || !activeProblemView || !answerInput.trim()) return null;
@@ -592,7 +624,7 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                   <span>Chapter</span>
                   <select
                     aria-label="Filter chapter for Blank Solve"
-                    value={activeTopicId !== 'all' ? String(activeChapterId) : String(blankFilterChapter)}
+                    value={String(effectiveBlankChapterId)}
                     onChange={(e) => {
                       const val = e.target.value;
                       if (val === 'all') {
@@ -610,8 +642,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                           topicBySubject: { ...prev.topicBySubject, [subject]: 'all' },
                         }));
                       }
+                      setBlankAttempt(1);
                     }}
-                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[230px]"
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[205px]"
                   >
                     <option value="all">All {subject} Chapters</option>
                     {syllabus.map((ch) => (
@@ -619,6 +652,79 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                         Ch {ch.id}: {ch.title}
                       </option>
                     ))}
+                  </select>
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sk-dim)]">
+                  <span>Topic</span>
+                  <select
+                    aria-label="Filter subtopic for Blank Solve"
+                    data-testid="blank-topic-filter"
+                    value={activeTopicId}
+                    onChange={(e) => {
+                      const nextTopic = e.target.value;
+                      if (nextTopic === 'all') {
+                        setPrefs((prev) => ({
+                          ...prev,
+                          topicBySubject: { ...prev.topicBySubject, [subject]: 'all' },
+                        }));
+                      } else {
+                        const chNum = Number(nextTopic.split('.')[0]) || activeChapterId;
+                        setBlankFilterChapter(chNum);
+                        setPrefs((prev) => ({
+                          ...prev,
+                          chapterBySubject: { ...prev.chapterBySubject, [subject]: chNum },
+                          topicBySubject: { ...prev.topicBySubject, [subject]: nextTopic },
+                        }));
+                      }
+                      setBlankAttempt(1);
+                    }}
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[225px]"
+                  >
+                    {effectiveBlankChapterId === 'all' ? (
+                      <>
+                        <option value="all">All Subtopics</option>
+                        {syllabus.map((ch) => (
+                          <optgroup key={ch.id} label={`Ch ${ch.id}: ${ch.title}`}>
+                            {ch.subtopics.map((sub) => (
+                              <option key={sub.id} value={sub.id}>
+                                {sub.code} {sub.title}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        <option value="all">All Ch {effectiveBlankChapterId} Topics</option>
+                        {(syllabus.find((ch) => ch.id === effectiveBlankChapterId)?.subtopics ?? []).map(
+                          (sub) => (
+                            <option key={sub.id} value={sub.id}>
+                              {sub.code} {sub.title}
+                            </option>
+                          )
+                        )}
+                      </>
+                    )}
+                  </select>
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sk-dim)]">
+                  <span>Source</span>
+                  <select
+                    aria-label="Filter question source"
+                    data-testid="blank-source-filter"
+                    value={activeSourceFilter}
+                    onChange={(e) => {
+                      const nextSource = e.target.value as PracticeSourceFilter;
+                      setPrefs((prev) => ({ ...prev, sourceFilter: nextSource }));
+                      setBlankAttempt(1);
+                    }}
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[185px]"
+                  >
+                    <option value="all">All Sources (Mixed)</option>
+                    <option value="notes">Study Notes &amp; Guides</option>
+                    <option value="bank-and-drill">Exam Bank &amp; Drills</option>
                   </select>
                 </label>
 
@@ -1031,7 +1137,8 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
               </div>
 
               <div className="text-xs font-semibold text-[var(--sk-dim)]">
-                {activeProblemView.question.topicTitle} · {activeProblemView.question.sourceRef}
+                <MathText text={activeProblemView.question.topicTitle} /> ·{' '}
+                <MathText text={activeProblemView.question.sourceRef} />
               </div>
 
               <div className="pt-0.5 text-sm sm:text-base font-medium text-[var(--sk-ink)] leading-relaxed">
@@ -1218,6 +1325,72 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                       </div>
                       <MathText text={activeProblemView.question.fullSolution} />
                     </div>
+
+                    {/* Synced Study Notes Takeaways (revealed strictly post-attempt) */}
+                    {activeSubtopic && (
+                      <div
+                        data-testid="study-notes-sync-panel"
+                        className="rounded-xl border border-[var(--sk-line)] bg-[var(--sk-chip)]/60 p-3 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sk-ink)]">
+                            <BookOpen className="w-3.5 h-3.5 text-[var(--sk-pri)] shrink-0" />
+                            <span>Topic {activeSubtopic.code} Study Notes Sync</span>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="review-topic-notes-btn"
+                            onClick={() =>
+                              onNavigate({
+                                view: 'notes',
+                                subject,
+                                chapterId: activeProblemView.question.chapterId,
+                                topicId: activeSubtopic.id,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold sk-btn-subtle cursor-pointer whitespace-nowrap"
+                          >
+                            <span>Review Full Notes</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                        </div>
+
+                        {activeSubtopic.bigIdea && (
+                          <div className="text-xs text-[var(--sk-body)] leading-relaxed flex items-start gap-1.5">
+                            <Lightbulb className="w-3.5 h-3.5 text-[var(--sk-acc-ink)] shrink-0 mt-0.5" />
+                            <span>
+                              <strong className="text-[var(--sk-ink)]">Core Idea: </strong>
+                              <MathText text={activeSubtopic.bigIdea} />
+                            </span>
+                          </div>
+                        )}
+
+                        {activeSubtopic.keyFormulas.length > 0 && (
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {activeSubtopic.keyFormulas.slice(0, 2).map((formula, fi) => (
+                              <div
+                                key={`${formula.label}-${fi}`}
+                                className="px-2.5 py-1.5 rounded-lg bg-white border border-[var(--sk-line)] text-xs flex flex-col gap-0.5 overflow-x-auto"
+                              >
+                                <span className="text-[11px] font-bold text-[var(--sk-dim)]">
+                                  {formula.label}
+                                </span>
+                                <span className="text-[var(--sk-ink)]">
+                                  <KaTeXFormula latex={formula.latex} displayMode={false} />
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {activeSubtopic.commonMistakes.length > 0 && (
+                          <div className="text-[11px] text-amber-950 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                            <strong className="font-bold">Watch Out: </strong>
+                            <MathText text={activeSubtopic.commonMistakes[0]} />
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Method Self-Audit */}

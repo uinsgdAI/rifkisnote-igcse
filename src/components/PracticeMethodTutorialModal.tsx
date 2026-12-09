@@ -47,8 +47,8 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       },
       {
         num: '04.',
-        heading: 'Reveal Mark Scheme & Self-Audit',
-        detail: 'Click Check & Reveal Method, compare with M1/A1/B1 marks, and your topic automatically enters the 48-hour queue.',
+        heading: 'Reveal Mark Scheme & Synced Notes',
+        detail: 'Click Check & Reveal Method to unlock the M1/A1 mark scheme, key formulas from the topic notes, and auto-queue into the 48-hour rule. Every updated Study Note & worked example feeds automatically into Blank Solve.',
       },
     ],
   },
@@ -67,7 +67,7 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       {
         num: '02.',
         heading: 'Clear Tier 1 · Base Concept',
-        detail: 'Complete foundational definitions and setup problems first to unlock Tier 2 · Connected Method.',
+        detail: 'Complete foundational definitions, Study Note quick checks, and setup problems first to unlock Tier 2 · Connected Method.',
       },
       {
         num: '03.',

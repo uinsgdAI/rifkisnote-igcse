@@ -1,14 +1,18 @@
 import type {
   PracticeQuestion,
   SubjectCode,
+  SubtopicNote,
   SyllabusChapter,
 } from '../types/syllabus';
 import { PRACTICE_QUESTION_BANK } from '../data/practiceBank';
 import { PRACTICE_QUESTION_BANK_0606 } from '../data/practiceBank0606';
+import { ALL_SUBTOPICS_0580 } from '../data/syllabus0580';
+import { ALL_SUBTOPICS_0606 } from '../data/syllabus0606';
 import { generateMockExamQuestions } from './questionGenerator';
 import { generate0606MockQuestions } from './questionGenerator0606';
 
 export type PracticeMethodId = 'blank-solve' | 'pyramid-build' | 'retrieval-48h';
+export type PracticeSourceFilter = 'all' | 'notes' | 'bank-and-drill';
 export type ScratchpadPaperPattern = 'grid' | 'dots' | 'blank';
 export type SelfAuditOutcome = 'mastered' | 'slip' | 'gap';
 export type PyramidTierNumber = 1 | 2 | 3;
@@ -91,6 +95,7 @@ export interface RetrievalClassification {
 export interface PracticeWorkspacePrefs {
   method: PracticeMethodId;
   paperPattern: ScratchpadPaperPattern;
+  sourceFilter?: PracticeSourceFilter;
   chapterBySubject: Record<SubjectCode, number>;
   topicBySubject: Record<SubjectCode, string | 'all'>;
 }
@@ -103,34 +108,121 @@ export function getRetrievalItemId(subject: SubjectCode, topicId: string): strin
   return `${subject}:${topicId}`;
 }
 
+export function getSubtopicForQuestion(
+  subject: SubjectCode,
+  topicId: string
+): SubtopicNote | undefined {
+  const list = subject === '0606' ? ALL_SUBTOPICS_0606 : ALL_SUBTOPICS_0580;
+  return list.find((item) => item.id === topicId);
+}
+
 export function buildDoingMathPrompts(
   question: Pick<PracticeQuestion, 'chapterId' | 'topicId' | 'topicTitle' | 'paperType'>,
-  subject: SubjectCode
+  subject: SubjectCode,
+  subtopicOverride?: SubtopicNote
 ): DoingMathPrompts {
-  const titleLower = `${question.topicTitle}`.toLowerCase();
+  const subtopic = subtopicOverride ?? getSubtopicForQuestion(subject, question.topicId);
+  const titleLower = `${question.topicTitle} ${subtopic?.title ?? ''} ${subtopic?.summary ?? ''}`.toLowerCase();
 
   if (
-    titleLower.includes('trig') ||
-    titleLower.includes('circle') ||
-    titleLower.includes('geometry') ||
-    titleLower.includes('mensuration') ||
-    titleLower.includes('vector') ||
-    titleLower.includes('radian') ||
-    titleLower.includes('bearing')
+    titleLower.includes('coordinate') ||
+    titleLower.includes('gradient') ||
+    titleLower.includes('midpoint') ||
+    titleLower.includes('perpendicular') ||
+    titleLower.includes('parallel line') ||
+    titleLower.includes('linear graph') ||
+    titleLower.includes('straight-line') ||
+    titleLower.includes('circle') && (titleLower.includes('tangent') || titleLower.includes('equation'))
   ) {
     return {
       knownsPlaceholder:
-        'List given lengths, angles, units, domain constraints, and what quantity you need to find...',
+        'Write down given points (x, y), line equations, whether perpendicular/bisector passes through midpoint M or named point P, and target form (y=mx+c or px+qy=r)...',
       strategyPrompt:
-        'Which sketch or geometric theorem bridges the given data to the target?',
+        'How will you relate gradients, midpoints, or simultaneous intersections before substituting?',
+      strategyTags: [
+        'Isolate y to Read m',
+        'Check m1 × m2 = -1 vs Equal m',
+        'Midpoint M vs Point P',
+        'Convert to px + qy = r / Surd',
+      ],
+      reflectionPrompt:
+        'Check negative reciprocals, equation rearrangements, and whether both answers (±√) apply.',
+    };
+  }
+
+  if (
+    titleLower.includes('vector') ||
+    titleLower.includes('trapezium') ||
+    titleLower.includes('collinear')
+  ) {
+    return {
+      knownsPlaceholder:
+        'Sketch a quick path diagram, label known vectors a, b (or i, j), ratios (e.g. AN:NB), and target path...',
+      strategyPrompt:
+        'Which tip-to-tail path expresses the unknown vector in terms of base vectors?',
+      strategyTags: [
+        'Trace Arrow Path',
+        'Check Parallel Scalar k',
+        'Shared Point -> Collinear',
+        'Equate i / j or Base Coeffs',
+      ],
+      reflectionPrompt:
+        'Did you check the sign/direction of reversed vectors and state a shared point for collinearity?',
+    };
+  }
+
+  if (
+    titleLower.includes('trig') ||
+    titleLower.includes('geometry') ||
+    titleLower.includes('mensuration') ||
+    titleLower.includes('radian') ||
+    titleLower.includes('bearing') ||
+    titleLower.includes('angle') ||
+    titleLower.includes('polygon') ||
+    titleLower.includes('sector')
+  ) {
+    return {
+      knownsPlaceholder:
+        'List given lengths, angles, units, quadrant/domain bounds, and what quantity you need to find...',
+      strategyPrompt:
+        'Which sketch, unit circle symmetry, or geometric rule bridges the given data to the target?',
       strategyTags: [
         'Sketch Labelled Diagram',
-        'Angle / Theorem Link',
-        'Select Exact Formula',
+        titleLower.includes('cosine') || titleLower.includes('sine')
+          ? 'Pair (Sine) vs No-Pair (Cosine)'
+          : 'Angle / Theorem Link',
+        'Check ASTC Quadrant / Sign',
         'Check Units & Deg/Rad',
       ],
       reflectionPrompt:
-        'Were your initial sketch and theorem choice sound without guessing values?',
+        'Were your sketch, ASTC sign, and degree/radian mode verified without guessing values?',
+    };
+  }
+
+  if (
+    titleLower.includes('probab') ||
+    titleLower.includes('stat') ||
+    titleLower.includes('permutation') ||
+    titleLower.includes('combination') ||
+    titleLower.includes('histogram') ||
+    titleLower.includes('cumulative') ||
+    titleLower.includes('stem') ||
+    titleLower.includes('median') ||
+    titleLower.includes('data')
+  ) {
+    return {
+      knownsPlaceholder:
+        'Identify sample space, continuous 0.5 boundary gaps, class widths/frequencies, or replacement conditions...',
+      strategyPrompt:
+        'Which visual or formula avoids boundary, double-counting, or frequency-density slips?',
+      strategyTags: [
+        'Draw Tree / Two-Way Grid',
+        'With vs Without Replacement',
+        'Addition Law / Complement',
+        'Check Continuous Class Widths',
+      ],
+      reflectionPrompt:
+        'Did you check continuous boundary gaps (±0.5), frequency density, or whether items were replaced?',
     };
   }
 
@@ -142,45 +234,23 @@ export function buildDoingMathPrompts(
     titleLower.includes('function') ||
     titleLower.includes('quadratic') ||
     titleLower.includes('logarithm') ||
-    titleLower.includes('polynomial')
+    titleLower.includes('polynomial') ||
+    titleLower.includes('equation') ||
+    titleLower.includes('surd')
   ) {
     return {
       knownsPlaceholder:
-        'Write down the initial function/expression, domain, boundary conditions, and goal...',
+        'Write down the equation/function, domain bounds, discriminant condition, or target algebraic form...',
       strategyPrompt:
-        'Which algebraic rewrite or calculus rule comes first, and why?',
+        'Which algebraic rewrite (quadratic form, completing the square, discriminant, or rule) comes first?',
       strategyTags: [
         'Check Domain & Bounds',
-        'Rewrite Algebraic Form',
-        subject === '0606' ? 'Chain / Product Rule' : 'Factorise / Complete Square',
+        'Pick Quadratic / Surd Form',
+        subject === '0606' ? 'Discriminant / Chain Rule' : 'Complete Square / Factorise',
         'Back-Substitute & Verify',
       ],
       reflectionPrompt:
-        'Where did the algebraic form change? Verify every equivalence step is valid.',
-    };
-  }
-
-  if (
-    titleLower.includes('probab') ||
-    titleLower.includes('stat') ||
-    titleLower.includes('permutation') ||
-    titleLower.includes('combination') ||
-    titleLower.includes('histogram') ||
-    titleLower.includes('cumulative')
-  ) {
-    return {
-      knownsPlaceholder:
-        'Identify the sample space, class widths/frequencies, or replacement/independence conditions...',
-      strategyPrompt:
-        'Which visual representation prevents counting slips (tree, Venn, table, or cases)?',
-      strategyTags: [
-        'Draw Tree / Case Table',
-        'Check With / Without Replacement',
-        'Complement (1 - P)',
-        'Check Total Probability = 1',
-      ],
-      reflectionPrompt:
-        'Are all cases mutually exclusive with zero double-counting?',
+        'Verify every sign change, rejected negative/extraneous root, and exact simplified form.',
     };
   }
 
@@ -202,61 +272,230 @@ export function buildDoingMathPrompts(
   };
 }
 
+function buildPlainAcceptedAnswers(latexAnswer: string): string[] {
+  const candidates = new Set<string>();
+  const stripped = latexAnswer
+    .replace(/\$/g, '')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/\\overrightarrow\{([^}]*)\}/g, '$1')
+    .replace(/\\mathbf\{([^}]*)\}/g, '$1')
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\dfrac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\tfrac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\sqrt\{([^{}]+)\}/g, 'sqrt($1)')
+    .replace(/\\le/g, '<=')
+    .replace(/\\ge/g, '>=')
+    .replace(/\\times/g, '*')
+    .replace(/\\cdot/g, '*')
+    .replace(/\\approx/g, '=')
+    .replace(/\\pm/g, '±')
+    .replace(/\\circ/g, '')
+    .replace(/\\,/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (stripped) {
+    candidates.add(stripped);
+    const eqVal = stripped.match(/^[a-z]\s*=\s*([-+]?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)$/i);
+    if (eqVal) {
+      candidates.add(eqVal[1]);
+    }
+  }
+  return Array.from(candidates);
+}
+
+export function buildNoteDerivedQuestions(
+  subject: SubjectCode,
+  chapterId?: number | 'all',
+  topicId?: string
+): Array<{ question: PracticeQuestion; signature: string }> {
+  const subtopics = subject === '0606' ? ALL_SUBTOPICS_0606 : ALL_SUBTOPICS_0580;
+  const filtered = subtopics.filter((st) => {
+    if (topicId && topicId !== 'all') return st.id === topicId;
+    if (typeof chapterId === 'number') return st.chapterId === chapterId;
+    return true;
+  });
+
+  const derived: Array<{ question: PracticeQuestion; signature: string }> = [];
+
+  for (const st of filtered) {
+    const defaultTier: 'Core' | 'Extended' =
+      st.tier === 'Core & Extended' ? 'Core' : 'Extended';
+
+    st.workedExamples.forEach((ex, idx) => {
+      const id = `note-${subject}-${st.id}-ex-${idx}`;
+      const markScheme = ex.steps.map((step, stepIdx) => ({
+        code: `S${stepIdx + 1}`,
+        detail: step,
+      }));
+      if (ex.markSchemeNotes) {
+        markScheme.push({ code: 'MS', detail: ex.markSchemeNotes });
+      }
+      const inferredMarks =
+        typeof ex.marks === 'number' && ex.marks > 0
+          ? ex.marks
+          : ex.steps.length >= 4
+            ? 4
+            : Math.max(2, ex.steps.length);
+      const paperType: 'Calculator' | 'Non-Calculator' =
+        st.quickCheck.paperType ??
+        (defaultTier === 'Core' ? 'Non-Calculator' : 'Calculator');
+
+      derived.push({
+        signature: `note:${subject}:${st.id}:ex:${idx}`,
+        question: {
+          id,
+          chapterId: st.chapterId,
+          topicId: st.id,
+          topicTitle: st.title,
+          tier: defaultTier,
+          paperType,
+          marks: inferredMarks,
+          sourceRef: `Study Notes · ${st.code} ${ex.title}`,
+          question: ex.question,
+          questionType: 'text',
+          correctAnswer: ex.answer,
+          acceptedAnswers: buildPlainAcceptedAnswers(ex.answer),
+          markScheme,
+          fullSolution: `${ex.steps.join(' ')}${ex.markSchemeNotes ? ` (Mark Scheme: ${ex.markSchemeNotes})` : ''}`,
+        },
+      });
+    });
+
+    const qc = st.quickCheck;
+    const qcMarks =
+      typeof qc.marks === 'number' && qc.marks > 0 ? qc.marks : 2;
+    const qcPaperType: 'Calculator' | 'Non-Calculator' =
+      qc.paperType ?? (defaultTier === 'Core' ? 'Non-Calculator' : 'Calculator');
+
+    derived.push({
+      signature: `note:${subject}:${st.id}:qc`,
+      question: {
+        id: `note-${subject}-${st.id}-qc`,
+        chapterId: st.chapterId,
+        topicId: st.id,
+        topicTitle: st.title,
+        tier: defaultTier,
+        paperType: qcPaperType,
+        marks: qcMarks,
+        sourceRef: `Quick Check · ${st.code} ${st.title}`,
+        question: qc.prompt,
+        questionType: typeof qc.numericAnswer === 'number' ? 'numeric' : 'text',
+        correctAnswer: qc.answer,
+        acceptedAnswers: qc.acceptedAnswers ?? buildPlainAcceptedAnswers(qc.answer),
+        numericAnswer: qc.numericAnswer,
+        tolerance: qc.tolerance,
+        unit: qc.unit,
+        markScheme: [
+          { code: 'Hint', detail: qc.hint },
+          { code: 'A1', detail: qc.solution },
+        ],
+        fullSolution: qc.solution,
+      },
+    });
+  }
+
+  return derived;
+}
+
 function getPoolForSubject(
   subject: SubjectCode,
   chapterId?: number | 'all',
   topicId?: string,
   attemptNumber = 1,
-  avoidSignatures?: Set<string>
+  avoidSignatures?: Set<string>,
+  sourceFilter: PracticeSourceFilter = 'all'
 ): { questions: PracticeQuestion[]; signatures: string[] } {
-  if (subject === '0606') {
-    const generated = generate0606MockQuestions({
-      mode: 'topical',
-      attemptNumber,
-      chapterId: chapterId ?? 'all',
-      topicId: topicId && topicId !== 'all' ? topicId : undefined,
-      avoidSignatures,
-    });
-    const bankFiltered = PRACTICE_QUESTION_BANK_0606.filter((q) => {
-      if (topicId && topicId !== 'all') return q.topicId === topicId;
-      if (typeof chapterId === 'number') return q.chapterId === chapterId;
-      return true;
-    });
-    const mergedQuestions = [...generated.questions];
-    const mergedSignatures = [...generated.signatures];
-    for (const q of bankFiltered) {
-      const sig = `bank:${q.id}`;
-      if (!mergedQuestions.some((existing) => existing.id.startsWith(q.id))) {
-        mergedQuestions.push({ ...q, id: `${q.id}-v${attemptNumber}` });
-        mergedSignatures.push(sig);
-      }
-    }
-    return { questions: mergedQuestions, signatures: mergedSignatures };
+  const noteItems = buildNoteDerivedQuestions(subject, chapterId, topicId);
+
+  if (sourceFilter === 'notes') {
+    const filteredNotes = avoidSignatures
+      ? noteItems.filter((item) => !avoidSignatures.has(item.signature))
+      : noteItems;
+    const pool = filteredNotes.length > 0 ? filteredNotes : noteItems;
+    return {
+      questions: pool.map((p) => p.question),
+      signatures: pool.map((p) => p.signature),
+    };
   }
 
-  const generated = generateMockExamQuestions({
-    mode: 'topical',
-    attemptNumber,
-    chapterId: chapterId ?? 'all',
-    topicId: topicId && topicId !== 'all' ? topicId : undefined,
-    avoidSignatures,
-  });
+  const generated =
+    subject === '0606'
+      ? generate0606MockQuestions({
+          mode: 'topical',
+          attemptNumber,
+          chapterId: chapterId ?? 'all',
+          topicId: topicId && topicId !== 'all' ? topicId : undefined,
+          avoidSignatures,
+        })
+      : generateMockExamQuestions({
+          mode: 'topical',
+          attemptNumber,
+          chapterId: chapterId ?? 'all',
+          topicId: topicId && topicId !== 'all' ? topicId : undefined,
+          avoidSignatures,
+        });
 
-  const bankFiltered = PRACTICE_QUESTION_BANK.filter((q) => {
+  const bankSource =
+    subject === '0606' ? PRACTICE_QUESTION_BANK_0606 : PRACTICE_QUESTION_BANK;
+  const bankFiltered = bankSource.filter((q) => {
     if (topicId && topicId !== 'all') return q.topicId === topicId;
     if (typeof chapterId === 'number') return q.chapterId === chapterId;
     return true;
   });
 
-  const mergedQuestions = [...generated.questions];
-  const mergedSignatures = [...generated.signatures];
-  for (const q of bankFiltered) {
-    const sig = `bank:${q.id}`;
-    if (!mergedQuestions.some((existing) => existing.id.startsWith(q.id))) {
-      mergedQuestions.push({ ...q, id: `${q.id}-v${attemptNumber}` });
-      mergedSignatures.push(sig);
+  const genEntries = generated.questions.map((q, idx) => ({
+    q,
+    sig: generated.signatures[idx] ?? `gen:${q.id}`,
+  }));
+  const bankEntries = bankFiltered.map((q) => ({
+    q: { ...q, id: `${q.id}-v${attemptNumber}` },
+    sig: `bank:${q.id}`,
+  }));
+  const noteEntries = noteItems.map((item) => ({
+    q: item.question,
+    sig: item.signature,
+  }));
+
+  // Interleave procedural drills, Study Notes worked examples, and curated bank questions
+  // so every Practice Session cycles seamlessly through updated chapters AND procedural variations.
+  const mergedQuestions: PracticeQuestion[] = [];
+  const mergedSignatures: string[] = [];
+  const seenPromptHeads = new Set<string>();
+
+  const pushUnique = (entry: { q: PracticeQuestion; sig: string }) => {
+    if (avoidSignatures?.has(entry.sig)) return;
+    const normHead = entry.q.question.slice(0, 90).replace(/\s+/g, ' ').trim().toLowerCase();
+    if (seenPromptHeads.has(normHead)) return;
+    seenPromptHeads.add(normHead);
+    mergedQuestions.push(entry.q);
+    mergedSignatures.push(entry.sig);
+  };
+
+  if (sourceFilter === 'bank-and-drill') {
+    const maxLen = Math.max(genEntries.length, bankEntries.length);
+    for (let i = 0; i < maxLen; i += 1) {
+      if (i < genEntries.length) pushUnique(genEntries[i]);
+      if (i < bankEntries.length) pushUnique(bankEntries[i]);
+    }
+  } else {
+    const maxLen = Math.max(genEntries.length, noteEntries.length, bankEntries.length);
+    for (let i = 0; i < maxLen; i += 1) {
+      if (i < genEntries.length) pushUnique(genEntries[i]);
+      if (i < noteEntries.length) pushUnique(noteEntries[i]);
+      if (i < bankEntries.length) pushUnique(bankEntries[i]);
     }
   }
+
+  // Fallback if avoidSignatures filtered everything
+  if (mergedQuestions.length === 0) {
+    for (const e of [...genEntries, ...noteEntries, ...bankEntries]) {
+      mergedQuestions.push(e.q);
+      mergedSignatures.push(e.sig);
+    }
+  }
+
   return { questions: mergedQuestions, signatures: mergedSignatures };
 }
 
@@ -266,6 +505,7 @@ export function buildBlankSolveProblem(params: {
   topicId?: string;
   attemptNumber?: number;
   avoidSignatures?: Set<string>;
+  sourceFilter?: PracticeSourceFilter;
 }): BlankSolveProblem {
   const {
     subject,
@@ -273,6 +513,7 @@ export function buildBlankSolveProblem(params: {
     topicId,
     attemptNumber = 1,
     avoidSignatures,
+    sourceFilter = 'all',
   } = params;
 
   const { questions, signatures } = getPoolForSubject(
@@ -280,7 +521,8 @@ export function buildBlankSolveProblem(params: {
     chapterId,
     topicId,
     attemptNumber,
-    avoidSignatures
+    avoidSignatures,
+    sourceFilter
   );
 
   // Prefer open derivation / multi-mark questions over short MCQs when available
@@ -424,31 +666,38 @@ export function buildChapterPyramidSet(params: {
   });
 
   const usedIds = new Set<string>();
+  const offset = Math.max(0, attemptNumber - 1);
+  const pickRotated = (
+    list: typeof sorted
+  ): { q: PracticeQuestion; sig: string } | null => {
+    if (list.length === 0) return null;
+    const item = list[offset % list.length];
+    usedIds.add(item.q.id);
+    return { q: item.q, sig: item.sig };
+  };
+
   const pickForTier = (targetTier: PyramidTierNumber): { q: PracticeQuestion; sig: string } => {
-    const exactOpen = sorted.find(
+    const exactOpen = sorted.filter(
       (item) =>
         item.naturalTier === targetTier &&
         item.q.questionType !== 'mcq' &&
         !usedIds.has(item.q.id)
     );
-    if (exactOpen) {
-      usedIds.add(exactOpen.q.id);
-      return { q: exactOpen.q, sig: exactOpen.sig };
-    }
-    const exactMatch = sorted.find(
+    const chosenOpen = pickRotated(exactOpen);
+    if (chosenOpen) return chosenOpen;
+
+    const exactMatch = sorted.filter(
       (item) => item.naturalTier === targetTier && !usedIds.has(item.q.id)
     );
-    if (exactMatch) {
-      usedIds.add(exactMatch.q.id);
-      return { q: exactMatch.q, sig: exactMatch.sig };
-    }
+    const chosenExact = pickRotated(exactMatch);
+    if (chosenExact) return chosenExact;
+
     const orderedSearch =
       targetTier === 3 ? [...sorted].reverse() : sorted;
-    const unusedFallback = orderedSearch.find((item) => !usedIds.has(item.q.id));
-    if (unusedFallback) {
-      usedIds.add(unusedFallback.q.id);
-      return { q: unusedFallback.q, sig: unusedFallback.sig };
-    }
+    const unusedFallbacks = orderedSearch.filter((item) => !usedIds.has(item.q.id));
+    const chosenFallback = pickRotated(unusedFallbacks);
+    if (chosenFallback) return chosenFallback;
+
     const backup = sorted[Math.min(targetTier - 1, sorted.length - 1)] ?? sorted[0];
     return { q: backup.q, sig: backup.sig };
   };
@@ -895,6 +1144,7 @@ export function createDefaultWorkspacePrefs(): PracticeWorkspacePrefs {
   return {
     method: 'blank-solve',
     paperPattern: 'dots',
+    sourceFilter: 'all',
     chapterBySubject: { '0580': 1, '0606': 1 },
     topicBySubject: { '0580': 'all', '0606': 'all' },
   };
@@ -919,9 +1169,16 @@ export function loadPracticeWorkspacePrefs(): PracticeWorkspacePrefs {
       parsed.paperPattern === 'blank'
         ? parsed.paperPattern
         : 'dots';
+    const sourceFilter: PracticeSourceFilter =
+      parsed.sourceFilter === 'notes' ||
+      parsed.sourceFilter === 'bank-and-drill' ||
+      parsed.sourceFilter === 'all'
+        ? parsed.sourceFilter
+        : 'all';
     return {
       method,
       paperPattern,
+      sourceFilter,
       chapterBySubject: {
         '0580':
           typeof parsed.chapterBySubject?.['0580'] === 'number'

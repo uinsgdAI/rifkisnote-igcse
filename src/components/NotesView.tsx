@@ -13,6 +13,7 @@ import {
   HelpCircle,
   Lightbulb,
   ListChecks,
+  PenTool,
   Play,
   Table2,
   Zap,
@@ -212,6 +213,22 @@ export const NotesView: React.FC<NotesViewProps> = ({
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {isStudied ? 'Studied' : 'Mark as Studied'}
+              </button>
+              <button
+                type="button"
+                data-testid="notes-doing-math-lab-btn"
+                onClick={() =>
+                  onNavigate({
+                    view: 'practice-session',
+                    subject,
+                    method: 'blank-solve',
+                    topicId: note.id,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold sk-btn-secondary cursor-pointer whitespace-nowrap"
+              >
+                <PenTool className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                Doing Math Lab
               </button>
               <button
                 type="button"
