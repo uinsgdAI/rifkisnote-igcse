@@ -9,6 +9,7 @@ import {
   Eye,
   FastForward,
   FileSpreadsheet,
+  FileText,
   HelpCircle,
   Layers,
   Lightbulb,
@@ -26,6 +27,7 @@ import type {
   PracticeQuestion,
   SubjectCode,
   SyllabusChapter,
+  TopicalPaperPack,
 } from '../types/syllabus';
 import { gradeStudentAnswer } from '../utils/examLogic';
 import {
@@ -40,6 +42,7 @@ import {
   getEffectiveNowMs,
   getPyramidChapterKey,
   getSubtopicForQuestion,
+  getTargetDifficultyForRetrieval,
   loadPracticeWorkspacePrefs,
   loadPyramidProgress,
   loadRetrievalStore,
@@ -52,11 +55,14 @@ import {
   scheduleTopicFor48hRetrieval,
   togglePyramidFreeAscent,
   writePracticeTutorialSeen,
+  type BlankDifficultyFilter,
+  type DifficultyLevel,
   type PracticeMethodId,
   type PracticeSourceFilter,
   type PracticeWorkspacePrefs,
   type PyramidProgressMap,
   type PyramidTierNumber,
+  type QuestionOrigin,
   type RetrievalItemRecord,
   type RetrievalStoreState,
   type ScratchpadPaperPattern,
@@ -115,6 +121,46 @@ const AUDIT_OPTIONS: Array<{
       'border-rose-700 bg-rose-50 text-rose-950 hover:bg-rose-100',
   },
 ];
+
+const ORIGIN_META: Record<
+  QuestionOrigin,
+  { label: string; badgeClass: string }
+> = {
+  'topical-paper': {
+    label: 'Topical Paper',
+    badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-900',
+  },
+  'past-paper': {
+    label: 'Past Paper',
+    badgeClass: 'border-sky-200 bg-sky-50 text-sky-900',
+  },
+  generated: {
+    label: 'Generated Variant',
+    badgeClass: 'border-teal-200 bg-teal-50 text-teal-900',
+  },
+  'study-notes': {
+    label: 'Study Notes',
+    badgeClass: 'border-[var(--sk-line)] bg-[var(--sk-chip)] text-[var(--sk-ink)]',
+  },
+};
+
+const DIFFICULTY_META: Record<
+  DifficultyLevel,
+  { label: string; badgeClass: string }
+> = {
+  easy: {
+    label: 'Easy Level',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  },
+  medium: {
+    label: 'Medium Level',
+    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+  },
+  challenging: {
+    label: 'Challenging Level',
+    badgeClass: 'border-rose-200 bg-rose-50 text-rose-900',
+  },
+};
 
 export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   subject,
@@ -184,7 +230,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   }, []);
 
   const activeMethod = prefs.method;
-  const activeSourceFilter: PracticeSourceFilter = prefs.sourceFilter ?? 'all';
+  const activeSourceFilter: PracticeSourceFilter =
+    prefs.sourceFilter === 'bank-and-drill' ? 'all' : (prefs.sourceFilter ?? 'all');
+  const activeDifficultyFilter: BlankDifficultyFilter = prefs.difficultyFilter ?? 'auto';
   const activeChapterId = prefs.chapterBySubject[subject] ?? syllabus[0]?.id ?? 1;
   const activeTopicId = prefs.topicBySubject[subject] ?? 'all';
   const activeChapter = useMemo(
@@ -275,20 +323,37 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         topicId: activeTopicId,
         attemptNumber: blankAttempt,
         sourceFilter: activeSourceFilter,
+        difficulty: activeDifficultyFilter,
       }),
-    [subject, activeTopicId, effectiveBlankChapterId, blankAttempt, activeSourceFilter]
+    [
+      subject,
+      activeTopicId,
+      effectiveBlankChapterId,
+      blankAttempt,
+      activeSourceFilter,
+      activeDifficultyFilter,
+    ]
   );
 
-  // Build active 48h Retrieval variant problem (when an item is launched)
+  // Build active 48h Retrieval variant problem (adapted by cycle/outcome level)
+  const retrievalDiffInfo = useMemo(
+    () =>
+      activeRetrievalItem
+        ? getTargetDifficultyForRetrieval(activeRetrievalItem)
+        : null,
+    [activeRetrievalItem]
+  );
+
   const retrievalChallengeProblem = useMemo(() => {
-    if (!activeRetrievalItem) return null;
+    if (!activeRetrievalItem || !retrievalDiffInfo) return null;
     return buildBlankSolveProblem({
       subject: activeRetrievalItem.subject,
       chapterId: activeRetrievalItem.chapterId,
       topicId: activeRetrievalItem.topicId,
       attemptNumber: activeRetrievalItem.attemptCount + retrievalAttempt + 2,
+      difficulty: retrievalDiffInfo.difficulty,
     });
-  }, [activeRetrievalItem, retrievalAttempt]);
+  }, [activeRetrievalItem, retrievalAttempt, retrievalDiffInfo]);
 
   const activeTierCard =
     pyramidCards.find((c) => c.tier === pyramidTier) ?? pyramidCards[0];
@@ -297,6 +362,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
     question: PracticeQuestion;
     signature: string;
     wasMcqMasked: boolean;
+    origin: QuestionOrigin;
+    difficulty: DifficultyLevel;
+    matchingPack?: TopicalPaperPack;
     prompts: ReturnType<typeof buildDoingMathPrompts>;
     workspaceKey: string;
     titleLabel: string;
@@ -306,6 +374,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         question: blankProblem.question,
         signature: blankProblem.signature,
         wasMcqMasked: blankProblem.wasMcqMasked,
+        origin: blankProblem.origin,
+        difficulty: blankProblem.difficulty,
+        matchingPack: blankProblem.matchingPack,
         prompts: blankProblem.prompts,
         workspaceKey: `ps-blank:${subject}:${blankProblem.signature}:${blankAttempt}`,
         titleLabel: `Blank Solve · ${subject} Topic ${blankProblem.question.topicId}`,
@@ -317,6 +388,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         question: q,
         signature: activeTierCard.signature,
         wasMcqMasked: q.questionType === 'text' && !q.options,
+        origin: activeTierCard.origin,
+        difficulty: activeTierCard.difficulty,
+        matchingPack: activeTierCard.matchingPack,
         prompts: buildDoingMathPrompts(q, subject),
         workspaceKey: `ps-pyramid:${subject}:ch${activeChapter?.id ?? 1}:t${activeTierCard.tier}:${pyramidAttempt}`,
         titleLabel: `${activeTierCard.label} · ${activeChapter?.title ?? ''}`,
@@ -327,6 +401,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
         question: retrievalChallengeProblem.question,
         signature: retrievalChallengeProblem.signature,
         wasMcqMasked: retrievalChallengeProblem.wasMcqMasked,
+        origin: retrievalChallengeProblem.origin,
+        difficulty: retrievalChallengeProblem.difficulty,
+        matchingPack: retrievalChallengeProblem.matchingPack,
         prompts: retrievalChallengeProblem.prompts,
         workspaceKey: `ps-48h:${activeRetrievalItem.id}:att${activeRetrievalItem.attemptCount}:${retrievalAttempt}`,
         titleLabel: `48h Retrieval · Topic ${activeRetrievalItem.topicId}`,
@@ -720,11 +797,32 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                       setPrefs((prev) => ({ ...prev, sourceFilter: nextSource }));
                       setBlankAttempt(1);
                     }}
-                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[185px]"
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[225px]"
                   >
-                    <option value="all">All Sources (Mixed)</option>
+                    <option value="all">Mixed (Papers + Generated + Notes)</option>
+                    <option value="topical-past-paper">Topical &amp; Past Papers</option>
+                    <option value="generated">Generated Variants</option>
                     <option value="notes">Study Notes &amp; Guides</option>
-                    <option value="bank-and-drill">Exam Bank &amp; Drills</option>
+                  </select>
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sk-dim)]">
+                  <span>Level</span>
+                  <select
+                    aria-label="Filter difficulty level"
+                    data-testid="blank-difficulty-filter"
+                    value={activeDifficultyFilter}
+                    onChange={(e) => {
+                      const nextDiff = e.target.value as BlankDifficultyFilter;
+                      setPrefs((prev) => ({ ...prev, difficultyFilter: nextDiff }));
+                      setBlankAttempt(1);
+                    }}
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[180px]"
+                  >
+                    <option value="auto">Auto Level (Mixed)</option>
+                    <option value="easy">Easy · Foundation</option>
+                    <option value="medium">Medium · Exam Standard</option>
+                    <option value="challenging">Challenging · Stretch</option>
                   </select>
                 </label>
 
@@ -1093,6 +1191,10 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                             <span className="font-mono font-semibold text-[var(--sk-dim)] tabular-nums">
                               {card.question.marks}m
                             </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[11px] font-semibold text-[var(--sk-dim)]">
+                              {ORIGIN_META[card.origin].label}
+                            </span>
                           </div>
                           <div className="text-[11px] text-[var(--sk-dim)] truncate">
                             {card.subtitle}
@@ -1136,6 +1238,25 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                 </span>
               </div>
 
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  data-testid="problem-origin-badge"
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                    ORIGIN_META[activeProblemView.origin].badgeClass
+                  }`}
+                >
+                  {ORIGIN_META[activeProblemView.origin].label}
+                </span>
+                <span
+                  data-testid="problem-difficulty-badge"
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                    DIFFICULTY_META[activeProblemView.difficulty].badgeClass
+                  }`}
+                >
+                  {DIFFICULTY_META[activeProblemView.difficulty].label}
+                </span>
+              </div>
+
               <div className="text-xs font-semibold text-[var(--sk-dim)]">
                 <MathText text={activeProblemView.question.topicTitle} /> ·{' '}
                 <MathText text={activeProblemView.question.sourceRef} />
@@ -1153,7 +1274,9 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
 
               {activeMethod === 'pyramid-build' && (
                 <p className="text-xs text-[var(--sk-body)] pt-1.5 border-t border-[var(--sk-line)]">
-                  <span className="font-bold text-[var(--sk-ink)]">Tier {pyramidTier} Focus: </span>
+                  <span className="font-bold text-[var(--sk-ink)]">
+                    Tier {pyramidTier} ({DIFFICULTY_META[activeTierCard.difficulty].label}):{' '}
+                  </span>
                   {activeTierCard.reasoningFocus}
                 </p>
               )}
@@ -1161,7 +1284,10 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
               {activeMethod === 'retrieval-48h' && activeRetrievalItem && (
                 <div className="pt-1.5 border-t border-[var(--sk-line)] text-xs text-[var(--sk-dim)] space-y-1">
                   <div>
-                    Fresh variant generated to test concept recall after{' '}
+                    <span className="font-bold text-[var(--sk-ink)]">
+                      {retrievalDiffInfo?.rationale ?? 'Active Retrieval Variant'}:{' '}
+                    </span>
+                    Fresh {ORIGIN_META[activeProblemView.origin].label.toLowerCase()} check after{' '}
                     <span className="font-mono font-semibold text-[var(--sk-ink)]">
                       Cycle {activeRetrievalItem.cycle}
                     </span>
@@ -1337,22 +1463,43 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                             <BookOpen className="w-3.5 h-3.5 text-[var(--sk-pri)] shrink-0" />
                             <span>Topic {activeSubtopic.code} Study Notes Sync</span>
                           </div>
-                          <button
-                            type="button"
-                            data-testid="review-topic-notes-btn"
-                            onClick={() =>
-                              onNavigate({
-                                view: 'notes',
-                                subject,
-                                chapterId: activeProblemView.question.chapterId,
-                                topicId: activeSubtopic.id,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold sk-btn-subtle cursor-pointer whitespace-nowrap"
-                          >
-                            <span>Review Full Notes</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {activeProblemView.matchingPack && (
+                              <button
+                                type="button"
+                                data-testid="open-topical-paper-btn"
+                                onClick={() =>
+                                  onNavigate({
+                                    view: 'practice',
+                                    subject,
+                                    mode: 'topical',
+                                    topicId: activeProblemView.question.topicId,
+                                    topicalPackId: activeProblemView.matchingPack!.id,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold sk-btn-subtle cursor-pointer whitespace-nowrap"
+                              >
+                                <FileText className="w-3 h-3 text-[var(--sk-acc-ink)]" />
+                                <span>Topical Paper PDF</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              data-testid="review-topic-notes-btn"
+                              onClick={() =>
+                                onNavigate({
+                                  view: 'notes',
+                                  subject,
+                                  chapterId: activeProblemView.question.chapterId,
+                                  topicId: activeSubtopic.id,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold sk-btn-subtle cursor-pointer whitespace-nowrap"
+                            >
+                              <span>Review Full Notes</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
 
                         {activeSubtopic.bigIdea && (

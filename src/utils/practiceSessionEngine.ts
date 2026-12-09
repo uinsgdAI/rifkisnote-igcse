@@ -3,16 +3,32 @@ import type {
   SubjectCode,
   SubtopicNote,
   SyllabusChapter,
+  TopicalPaperPack,
 } from '../types/syllabus';
 import { PRACTICE_QUESTION_BANK } from '../data/practiceBank';
 import { PRACTICE_QUESTION_BANK_0606 } from '../data/practiceBank0606';
+import {
+  TOPICAL_PAST_PAPER_QUESTIONS_0580,
+  TOPICAL_PAST_PAPER_QUESTIONS_0606,
+} from '../data/topicalPracticeQuestions';
 import { ALL_SUBTOPICS_0580 } from '../data/syllabus0580';
 import { ALL_SUBTOPICS_0606 } from '../data/syllabus0606';
+import { TOPICAL_PAPERS_0580 } from '../data/topicalPapers0580';
+import { TOPICAL_PAPERS_0606 } from '../data/topicalPapers0606';
+import { findTopicalPapersForTopic } from './topicalPapers';
 import { generateMockExamQuestions } from './questionGenerator';
 import { generate0606MockQuestions } from './questionGenerator0606';
 
 export type PracticeMethodId = 'blank-solve' | 'pyramid-build' | 'retrieval-48h';
-export type PracticeSourceFilter = 'all' | 'notes' | 'bank-and-drill';
+export type PracticeSourceFilter =
+  | 'all'
+  | 'topical-past-paper'
+  | 'generated'
+  | 'notes'
+  | 'bank-and-drill';
+export type QuestionOrigin = 'topical-paper' | 'past-paper' | 'generated' | 'study-notes';
+export type DifficultyLevel = 'easy' | 'medium' | 'challenging';
+export type BlankDifficultyFilter = 'auto' | DifficultyLevel;
 export type ScratchpadPaperPattern = 'grid' | 'dots' | 'blank';
 export type SelfAuditOutcome = 'mastered' | 'slip' | 'gap';
 export type PyramidTierNumber = 1 | 2 | 3;
@@ -40,6 +56,9 @@ export interface BlankSolveProblem {
   signature: string;
   wasMcqMasked: boolean;
   answerHint: string;
+  origin: QuestionOrigin;
+  difficulty: DifficultyLevel;
+  matchingPack?: TopicalPaperPack;
   prompts: DoingMathPrompts;
 }
 
@@ -50,6 +69,9 @@ export interface PyramidTierCard {
   reasoningFocus: string;
   question: PracticeQuestion;
   signature: string;
+  origin: QuestionOrigin;
+  difficulty: DifficultyLevel;
+  matchingPack?: TopicalPaperPack;
   status: PyramidTierStatus;
 }
 
@@ -96,6 +118,7 @@ export interface PracticeWorkspacePrefs {
   method: PracticeMethodId;
   paperPattern: ScratchpadPaperPattern;
   sourceFilter?: PracticeSourceFilter;
+  difficultyFilter?: BlankDifficultyFilter;
   chapterBySubject: Record<SubjectCode, number>;
   topicBySubject: Record<SubjectCode, string | 'all'>;
 }
@@ -399,6 +422,88 @@ export function buildNoteDerivedQuestions(
   return derived;
 }
 
+export function getMatchingTopicalPack(
+  subject: SubjectCode,
+  topicId: string
+): TopicalPaperPack | undefined {
+  const packs = subject === '0606' ? TOPICAL_PAPERS_0606 : TOPICAL_PAPERS_0580;
+  return findTopicalPapersForTopic(topicId, packs)[0];
+}
+
+export function classifyQuestionOrigin(
+  signature: string,
+  question: Pick<PracticeQuestion, 'sourceRef' | 'id'>
+): QuestionOrigin {
+  if (signature.startsWith('topical:') || /topical paper/i.test(question.sourceRef)) {
+    return 'topical-paper';
+  }
+  if (signature.startsWith('bank:') || /past paper/i.test(question.sourceRef)) {
+    return 'past-paper';
+  }
+  if (signature.startsWith('note:')) {
+    return 'study-notes';
+  }
+  return 'generated';
+}
+
+export function classifyQuestionDifficulty(
+  question: Pick<PracticeQuestion, 'id' | 'marks' | 'tier' | 'questionType' | 'markScheme' | 'question' | 'sourceRef'>
+): DifficultyLevel {
+  const schemeLen = question.markScheme?.length ?? 1;
+  const text = `${question.question} ${question.sourceRef}`;
+  const isStretchCue =
+    /\b(show that|prove|hence|perpendicular bisector|foot of|trapezium|collinear|constant term|independent of x|discriminant|tangent to the curve|definite integral|collision|without replacement|frequency density|cosine rule|bearing)\b/i.test(
+      text
+    );
+
+  if (
+    /hard|stretch|challenging/i.test(question.id) ||
+    question.marks >= 4 ||
+    schemeLen >= 4 ||
+    (question.marks >= 3 && isStretchCue)
+  ) {
+    return 'challenging';
+  }
+
+  if (
+    /easy/i.test(question.id) ||
+    (question.marks <= 2 &&
+      (question.tier === 'Core' || question.questionType === 'mcq' || schemeLen <= 2))
+  ) {
+    return 'easy';
+  }
+
+  return 'medium';
+}
+
+export function getTargetDifficultyForRetrieval(
+  item: Pick<RetrievalItemRecord, 'cycle' | 'lastOutcome'>
+): { difficulty: DifficultyLevel; rationale: string } {
+  if (item.cycle >= 2) {
+    return {
+      difficulty: 'challenging',
+      rationale: 'Cycle 2+ · Challenging Retention Retest',
+    };
+  }
+  if (item.lastOutcome === 'gap') {
+    return {
+      difficulty: 'easy',
+      rationale: 'Gap Recovery · Easy Foundation Rebuild',
+    };
+  }
+  return {
+    difficulty: 'medium',
+    rationale: 'Cycle 1 · Medium Exam Recall Check',
+  };
+}
+
+interface TaggedPoolEntry {
+  q: PracticeQuestion;
+  sig: string;
+  origin: QuestionOrigin;
+  difficulty: DifficultyLevel;
+}
+
 function getPoolForSubject(
   subject: SubjectCode,
   chapterId?: number | 'all',
@@ -406,18 +511,74 @@ function getPoolForSubject(
   attemptNumber = 1,
   avoidSignatures?: Set<string>,
   sourceFilter: PracticeSourceFilter = 'all'
-): { questions: PracticeQuestion[]; signatures: string[] } {
-  const noteItems = buildNoteDerivedQuestions(subject, chapterId, topicId);
-
-  if (sourceFilter === 'notes') {
-    const filteredNotes = avoidSignatures
-      ? noteItems.filter((item) => !avoidSignatures.has(item.signature))
-      : noteItems;
-    const pool = filteredNotes.length > 0 ? filteredNotes : noteItems;
+): { entries: TaggedPoolEntry[]; questions: PracticeQuestion[]; signatures: string[] } {
+  const noteEntries: TaggedPoolEntry[] = buildNoteDerivedQuestions(
+    subject,
+    chapterId,
+    topicId
+  ).map((item) => {
+    const origin: QuestionOrigin = 'study-notes';
     return {
-      questions: pool.map((p) => p.question),
-      signatures: pool.map((p) => p.signature),
+      q: item.question,
+      sig: item.signature,
+      origin,
+      difficulty: classifyQuestionDifficulty(item.question),
     };
+  });
+
+  const topicalSource =
+    subject === '0606' ? TOPICAL_PAST_PAPER_QUESTIONS_0606 : TOPICAL_PAST_PAPER_QUESTIONS_0580;
+  const bankSource =
+    subject === '0606' ? PRACTICE_QUESTION_BANK_0606 : PRACTICE_QUESTION_BANK;
+
+  const filterByScope = (
+    list: PracticeQuestion[],
+    allowChapterFallback: boolean
+  ): PracticeQuestion[] => {
+    const exact = list.filter((q) => {
+      if (topicId && topicId !== 'all') return q.topicId === topicId;
+      if (typeof chapterId === 'number') return q.chapterId === chapterId;
+      return true;
+    });
+    if (exact.length > 0 || !allowChapterFallback) return exact;
+    if (typeof chapterId === 'number') {
+      return list.filter((q) => q.chapterId === chapterId);
+    }
+    return list;
+  };
+
+  const topicalFiltered = filterByScope(topicalSource, sourceFilter === 'topical-past-paper');
+  const bankFiltered = filterByScope(bankSource, sourceFilter === 'topical-past-paper');
+
+  const topicalEntries: TaggedPoolEntry[] = topicalFiltered.map((q) => {
+    const sig = `topical:${q.id}`;
+    const origin = classifyQuestionOrigin(sig, q);
+    return {
+      q,
+      sig,
+      origin,
+      difficulty: classifyQuestionDifficulty(q),
+    };
+  });
+
+  const bankEntries: TaggedPoolEntry[] = bankFiltered.map((q) => {
+    const sig = `bank:${q.id}`;
+    const copy = { ...q, id: `${q.id}-v${attemptNumber}` };
+    const origin = classifyQuestionOrigin(sig, copy);
+    return {
+      q: copy,
+      sig,
+      origin,
+      difficulty: classifyQuestionDifficulty(copy),
+    };
+  });
+
+  // Interleave topical/curated past-paper entries cleanly so both Easy and Challenging show up early
+  const paperEntries: TaggedPoolEntry[] = [];
+  const maxPaperLen = Math.max(topicalEntries.length, bankEntries.length);
+  for (let i = 0; i < maxPaperLen; i += 1) {
+    if (i < topicalEntries.length) paperEntries.push(topicalEntries[i]);
+    if (i < bankEntries.length) paperEntries.push(bankEntries[i]);
   }
 
   const generated =
@@ -437,66 +598,74 @@ function getPoolForSubject(
           avoidSignatures,
         });
 
-  const bankSource =
-    subject === '0606' ? PRACTICE_QUESTION_BANK_0606 : PRACTICE_QUESTION_BANK;
-  const bankFiltered = bankSource.filter((q) => {
-    if (topicId && topicId !== 'all') return q.topicId === topicId;
-    if (typeof chapterId === 'number') return q.chapterId === chapterId;
-    return true;
+  const genEntries: TaggedPoolEntry[] = generated.questions.map((q, idx) => {
+    const sig = generated.signatures[idx] ?? `gen:${q.id}`;
+    return {
+      q,
+      sig,
+      origin: 'generated',
+      difficulty: classifyQuestionDifficulty(q),
+    };
   });
 
-  const genEntries = generated.questions.map((q, idx) => ({
-    q,
-    sig: generated.signatures[idx] ?? `gen:${q.id}`,
-  }));
-  const bankEntries = bankFiltered.map((q) => ({
-    q: { ...q, id: `${q.id}-v${attemptNumber}` },
-    sig: `bank:${q.id}`,
-  }));
-  const noteEntries = noteItems.map((item) => ({
-    q: item.question,
-    sig: item.signature,
-  }));
-
-  // Interleave procedural drills, Study Notes worked examples, and curated bank questions
-  // so every Practice Session cycles seamlessly through updated chapters AND procedural variations.
-  const mergedQuestions: PracticeQuestion[] = [];
-  const mergedSignatures: string[] = [];
+  const mergedEntries: TaggedPoolEntry[] = [];
   const seenPromptHeads = new Set<string>();
 
-  const pushUnique = (entry: { q: PracticeQuestion; sig: string }) => {
+  const pushUnique = (entry: TaggedPoolEntry) => {
     if (avoidSignatures?.has(entry.sig)) return;
     const normHead = entry.q.question.slice(0, 90).replace(/\s+/g, ' ').trim().toLowerCase();
     if (seenPromptHeads.has(normHead)) return;
     seenPromptHeads.add(normHead);
-    mergedQuestions.push(entry.q);
-    mergedSignatures.push(entry.sig);
+    mergedEntries.push(entry);
   };
 
-  if (sourceFilter === 'bank-and-drill') {
-    const maxLen = Math.max(genEntries.length, bankEntries.length);
+  if (sourceFilter === 'notes') {
+    noteEntries.forEach(pushUnique);
+  } else if (sourceFilter === 'topical-past-paper') {
+    paperEntries.forEach(pushUnique);
+  } else if (sourceFilter === 'generated') {
+    genEntries.forEach(pushUnique);
+  } else if (sourceFilter === 'bank-and-drill') {
+    const maxLen = Math.max(paperEntries.length, genEntries.length);
     for (let i = 0; i < maxLen; i += 1) {
+      if (i < paperEntries.length) pushUnique(paperEntries[i]);
       if (i < genEntries.length) pushUnique(genEntries[i]);
-      if (i < bankEntries.length) pushUnique(bankEntries[i]);
     }
   } else {
-    const maxLen = Math.max(genEntries.length, noteEntries.length, bankEntries.length);
+    // Default mixed ('all'): balanced rotation of Topical/Past Paper + Generated + Study Notes
+    const maxLen = Math.max(paperEntries.length, genEntries.length, noteEntries.length);
     for (let i = 0; i < maxLen; i += 1) {
+      if (i < paperEntries.length) pushUnique(paperEntries[i]);
       if (i < genEntries.length) pushUnique(genEntries[i]);
       if (i < noteEntries.length) pushUnique(noteEntries[i]);
-      if (i < bankEntries.length) pushUnique(bankEntries[i]);
     }
   }
 
-  // Fallback if avoidSignatures filtered everything
-  if (mergedQuestions.length === 0) {
-    for (const e of [...genEntries, ...noteEntries, ...bankEntries]) {
-      mergedQuestions.push(e.q);
-      mergedSignatures.push(e.sig);
+  // Fallback if avoidSignatures or narrow scope filtered everything
+  if (mergedEntries.length === 0) {
+    const fallbackSource =
+      sourceFilter === 'notes'
+        ? noteEntries
+        : sourceFilter === 'topical-past-paper'
+          ? paperEntries
+          : sourceFilter === 'generated'
+            ? genEntries
+            : [...paperEntries, ...genEntries, ...noteEntries];
+    for (const e of fallbackSource) {
+      mergedEntries.push(e);
+    }
+    if (mergedEntries.length === 0) {
+      for (const e of [...paperEntries, ...genEntries, ...noteEntries]) {
+        mergedEntries.push(e);
+      }
     }
   }
 
-  return { questions: mergedQuestions, signatures: mergedSignatures };
+  return {
+    entries: mergedEntries,
+    questions: mergedEntries.map((e) => e.q),
+    signatures: mergedEntries.map((e) => e.sig),
+  };
 }
 
 export function buildBlankSolveProblem(params: {
@@ -506,6 +675,7 @@ export function buildBlankSolveProblem(params: {
   attemptNumber?: number;
   avoidSignatures?: Set<string>;
   sourceFilter?: PracticeSourceFilter;
+  difficulty?: BlankDifficultyFilter;
 }): BlankSolveProblem {
   const {
     subject,
@@ -514,9 +684,10 @@ export function buildBlankSolveProblem(params: {
     attemptNumber = 1,
     avoidSignatures,
     sourceFilter = 'all',
+    difficulty = 'auto',
   } = params;
 
-  const { questions, signatures } = getPoolForSubject(
+  const { entries } = getPoolForSubject(
     subject,
     chapterId,
     topicId,
@@ -525,25 +696,44 @@ export function buildBlankSolveProblem(params: {
     sourceFilter
   );
 
-  // Prefer open derivation / multi-mark questions over short MCQs when available
-  const openCandidates: Array<{ q: PracticeQuestion; sig: string }> = [];
-  const allCandidates: Array<{ q: PracticeQuestion; sig: string }> = [];
-
-  questions.forEach((q, idx) => {
-    const sig = signatures[idx] ?? `item:${q.id}`;
-    const entry = { q, sig };
-    allCandidates.push(entry);
-    if (q.questionType !== 'mcq') {
-      openCandidates.push(entry);
+  let pool = entries;
+  if (difficulty !== 'auto') {
+    const exactDiff = entries.filter((e) => e.difficulty === difficulty);
+    if (exactDiff.length > 0) {
+      pool = exactDiff;
+    } else if (typeof chapterId === 'number') {
+      // Expand within the same chapter when a single subtopic lacks an exact Easy/Challenging match
+      const chRes = getPoolForSubject(
+        subject,
+        chapterId,
+        'all',
+        attemptNumber,
+        avoidSignatures,
+        sourceFilter
+      );
+      const chExact = chRes.entries.filter((e) => e.difficulty === difficulty);
+      if (chExact.length > 0) {
+        pool = chExact;
+      } else {
+        pool = [...entries].sort((a, b) =>
+          difficulty === 'easy' ? a.q.marks - b.q.marks : b.q.marks - a.q.marks
+        );
+      }
+    } else {
+      pool = [...entries].sort((a, b) =>
+        difficulty === 'easy' ? a.q.marks - b.q.marks : b.q.marks - a.q.marks
+      );
     }
-  });
+  }
 
-  const prioritized = openCandidates.length > 0 ? openCandidates : allCandidates;
+  // Prefer open derivation / multi-mark questions over short MCQs when available
+  const openCandidates = pool.filter((e) => e.q.questionType !== 'mcq');
+  const prioritized = openCandidates.length > 0 ? openCandidates : pool;
   const pickIndex =
     prioritized.length > 0
       ? Math.abs((attemptNumber - 1) % prioritized.length)
       : 0;
-  const chosen = prioritized[pickIndex] ?? allCandidates[0];
+  const chosen = prioritized[pickIndex] ?? pool[0];
 
   const fallbackQuestion =
     subject === '0606'
@@ -551,6 +741,9 @@ export function buildBlankSolveProblem(params: {
       : PRACTICE_QUESTION_BANK[0];
   const rawQuestion = chosen?.q ?? fallbackQuestion;
   const signature = chosen?.sig ?? `fallback:${rawQuestion.id}`;
+  const origin: QuestionOrigin = chosen?.origin ?? classifyQuestionOrigin(signature, rawQuestion);
+  const resolvedDifficulty: DifficultyLevel =
+    chosen?.difficulty ?? classifyQuestionDifficulty(rawQuestion);
   const wasMcqMasked = rawQuestion.questionType === 'mcq';
 
   // If the question phrasing asks to identify a value among candidates (e.g. "Which value..."),
@@ -585,20 +778,19 @@ export function buildBlankSolveProblem(params: {
     signature,
     wasMcqMasked,
     answerHint,
+    origin,
+    difficulty: resolvedDifficulty,
+    matchingPack: getMatchingTopicalPack(subject, question.topicId),
     prompts: buildDoingMathPrompts(question, subject),
   };
 }
 
 export function classifyQuestionPyramidTier(
-  question: Pick<PracticeQuestion, 'marks' | 'tier' | 'questionType' | 'markScheme'>
+  question: Pick<PracticeQuestion, 'id' | 'marks' | 'tier' | 'questionType' | 'markScheme' | 'question' | 'sourceRef'>
 ): PyramidTierNumber {
-  const schemeSteps = question.markScheme?.length ?? 1;
-  if (question.marks >= 4 || schemeSteps >= 4) {
-    return 3;
-  }
-  if (question.marks === 3 || (question.marks === 2 && question.tier === 'Extended' && question.questionType !== 'mcq')) {
-    return 2;
-  }
+  const diff = classifyQuestionDifficulty(question);
+  if (diff === 'challenging') return 3;
+  if (diff === 'medium') return 2;
   return 1;
 }
 
@@ -607,19 +799,19 @@ const PYRAMID_TIER_META: Record<
   { label: string; subtitle: string; reasoningFocus: string }
 > = {
   1: {
-    label: 'Tier 1 · Base Concept',
-    subtitle: 'Core definitions, initial setup & pure intuition',
+    label: 'Tier 1 · Easy Base',
+    subtitle: 'Foundational definitions, setup & direct skills (Easy)',
     reasoningFocus: 'Lock in the underlying definition and variable setup before computing.',
   },
   2: {
-    label: 'Tier 2 · Connected Method',
-    subtitle: 'Linking 2–3 exam techniques smoothly',
+    label: 'Tier 2 · Medium Connected',
+    subtitle: 'Linking 2–3 exam techniques smoothly (Medium)',
     reasoningFocus: 'Chain intermediate methods cleanly and keep algebraic/numeric working exact.',
   },
   3: {
-    label: 'Tier 3 · Peak Synthesis',
-    subtitle: 'Multi-concept reasoning, proof & boundary traps',
-    reasoningFocus: 'Justify domain restrictions, full modelling assumptions, and check reasonableness.',
+    label: 'Tier 3 · Challenging Peak',
+    subtitle: 'Topical & past-paper synthesis, proofs & stretch problems (Challenging)',
+    reasoningFocus: 'Justify domain restrictions, multi-step proofs, and boundary checks.',
   },
 };
 
@@ -635,27 +827,25 @@ export function buildChapterPyramidSet(params: {
   const effectiveChapterId = chapter?.id ?? chapterId;
 
   const poolRes = getPoolForSubject(subject, effectiveChapterId, 'all', attemptNumber);
-  const poolWithSigs = poolRes.questions.map((q, idx) => ({
-    q,
-    sig: poolRes.signatures[idx] ?? `pyr:${q.id}`,
-    naturalTier: classifyQuestionPyramidTier(q),
+  const poolWithSigs = poolRes.entries.map((entry) => ({
+    ...entry,
+    naturalTier: classifyQuestionPyramidTier(entry.q),
   }));
 
   // Guarantee fallback items from subject pool if a narrow chapter has fewer than 3 distinct entries
   if (poolWithSigs.length < 3) {
     const globalRes = getPoolForSubject(subject, 'all', 'all', attemptNumber + 7);
-    globalRes.questions.forEach((q, idx) => {
-      if (!poolWithSigs.some((p) => p.q.id === q.id)) {
+    globalRes.entries.forEach((entry) => {
+      if (!poolWithSigs.some((p) => p.q.id === entry.q.id)) {
         poolWithSigs.push({
-          q,
-          sig: globalRes.signatures[idx] ?? `pyr-global:${q.id}`,
-          naturalTier: classifyQuestionPyramidTier(q),
+          ...entry,
+          naturalTier: classifyQuestionPyramidTier(entry.q),
         });
       }
     });
   }
 
-  // Sort non-MCQ derivation/numeric items before MCQs, then ascending marks -> Base to Peak gradient
+  // Sort non-MCQ derivation/numeric items before MCQs, then ascending marks -> Easy to Challenging gradient
   const sorted = [...poolWithSigs].sort((a, b) => {
     const aMcq = a.q.questionType === 'mcq' ? 1 : 0;
     const bMcq = b.q.questionType === 'mcq' ? 1 : 0;
@@ -667,39 +857,53 @@ export function buildChapterPyramidSet(params: {
 
   const usedIds = new Set<string>();
   const offset = Math.max(0, attemptNumber - 1);
-  const pickRotated = (
-    list: typeof sorted
-  ): { q: PracticeQuestion; sig: string } | null => {
+  const pickRotated = (list: typeof sorted): TaggedPoolEntry | null => {
     if (list.length === 0) return null;
     const item = list[offset % list.length];
     usedIds.add(item.q.id);
-    return { q: item.q, sig: item.sig };
+    return item;
   };
 
-  const pickForTier = (targetTier: PyramidTierNumber): { q: PracticeQuestion; sig: string } => {
+  const pickForTier = (targetTier: PyramidTierNumber): TaggedPoolEntry => {
+    const targetDifficulty: DifficultyLevel =
+      targetTier === 1 ? 'easy' : targetTier === 2 ? 'medium' : 'challenging';
+
+    // Tier 3 prefers Topical/Past-Paper synthesis or hard open derivations; Tier 1 prefers Easy open drills
     const exactOpen = sorted.filter(
       (item) =>
-        item.naturalTier === targetTier &&
+        item.difficulty === targetDifficulty &&
         item.q.questionType !== 'mcq' &&
         !usedIds.has(item.q.id)
     );
-    const chosenOpen = pickRotated(exactOpen);
+    const prioritizedOpen =
+      targetTier === 3
+        ? [
+            ...exactOpen.filter(
+              (item) => item.origin === 'topical-paper' || item.origin === 'past-paper'
+            ),
+            ...exactOpen.filter(
+              (item) => item.origin !== 'topical-paper' && item.origin !== 'past-paper'
+            ),
+          ]
+        : exactOpen;
+    const chosenOpen = pickRotated(prioritizedOpen);
     if (chosenOpen) return chosenOpen;
 
     const exactMatch = sorted.filter(
-      (item) => item.naturalTier === targetTier && !usedIds.has(item.q.id)
+      (item) => item.difficulty === targetDifficulty && !usedIds.has(item.q.id)
     );
     const chosenExact = pickRotated(exactMatch);
     if (chosenExact) return chosenExact;
 
-    const orderedSearch =
-      targetTier === 3 ? [...sorted].reverse() : sorted;
+    const orderedSearch = targetTier === 3 ? [...sorted].reverse() : sorted;
     const unusedFallbacks = orderedSearch.filter((item) => !usedIds.has(item.q.id));
     const chosenFallback = pickRotated(unusedFallbacks);
     if (chosenFallback) return chosenFallback;
 
-    const backup = sorted[Math.min(targetTier - 1, sorted.length - 1)] ?? sorted[0];
-    return { q: backup.q, sig: backup.sig };
+    const backup =
+      (targetTier === 3 ? sorted[sorted.length - 1] : sorted[Math.min(targetTier - 1, sorted.length - 1)]) ??
+      sorted[0];
+    return backup;
   };
 
   const masteredSet = new Set<PyramidTierNumber>(progress?.masteredTiers ?? []);
@@ -739,6 +943,9 @@ export function buildChapterPyramidSet(params: {
       reasoningFocus: meta.reasoningFocus,
       question,
       signature: picked.sig,
+      origin: picked.origin,
+      difficulty: picked.difficulty,
+      matchingPack: getMatchingTopicalPack(subject, question.topicId),
       status: resolveStatus(tier),
     };
   });
@@ -1145,6 +1352,7 @@ export function createDefaultWorkspacePrefs(): PracticeWorkspacePrefs {
     method: 'blank-solve',
     paperPattern: 'dots',
     sourceFilter: 'all',
+    difficultyFilter: 'auto',
     chapterBySubject: { '0580': 1, '0606': 1 },
     topicBySubject: { '0580': 'all', '0606': 'all' },
   };
@@ -1171,14 +1379,24 @@ export function loadPracticeWorkspacePrefs(): PracticeWorkspacePrefs {
         : 'dots';
     const sourceFilter: PracticeSourceFilter =
       parsed.sourceFilter === 'notes' ||
+      parsed.sourceFilter === 'topical-past-paper' ||
+      parsed.sourceFilter === 'generated' ||
       parsed.sourceFilter === 'bank-and-drill' ||
       parsed.sourceFilter === 'all'
         ? parsed.sourceFilter
         : 'all';
+    const difficultyFilter: BlankDifficultyFilter =
+      parsed.difficultyFilter === 'easy' ||
+      parsed.difficultyFilter === 'medium' ||
+      parsed.difficultyFilter === 'challenging' ||
+      parsed.difficultyFilter === 'auto'
+        ? parsed.difficultyFilter
+        : 'auto';
     return {
       method,
       paperPattern,
       sourceFilter,
+      difficultyFilter,
       chapterBySubject: {
         '0580':
           typeof parsed.chapterBySubject?.['0580'] === 'number'

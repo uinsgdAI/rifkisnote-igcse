@@ -5,6 +5,10 @@ import { SYLLABUS_0606 } from '../data/syllabus0606';
 import { buildAppRoutePath, parseAppRoute } from './examLogic';
 import katex from 'katex';
 import {
+  TOPICAL_PAST_PAPER_QUESTIONS_0580,
+  TOPICAL_PAST_PAPER_QUESTIONS_0606,
+} from '../data/topicalPracticeQuestions';
+import {
   advanceSimulatedClockHours,
   applyPyramidTierResult,
   buildBlankSolveProblem,
@@ -16,8 +20,10 @@ import {
   createDefaultRetrievalStore,
   FORTY_EIGHT_HOURS_MS,
   getEffectiveNowMs,
+  getMatchingTopicalPack,
   getPyramidChapterKey,
   getSubtopicForQuestion,
+  getTargetDifficultyForRetrieval,
   resetSimulatedClock,
   scheduleTopicFor48hRetrieval,
   togglePyramidFreeAscent,
@@ -316,6 +322,92 @@ test('Pyramid Build Shuffle Tier Problems rotates items across attemptNumber and
   ];
   for (const entry of sampleDerived) {
     const q = entry.question;
+    const texts = [
+      q.question,
+      q.correctAnswer,
+      q.fullSolution,
+      ...q.markScheme.map((s) => s.detail),
+    ];
+    for (const raw of texts) {
+      for (const seg of tokenizeMathText(raw)) {
+        if (seg.type === 'inline' || seg.type === 'display') {
+          assert.doesNotThrow(() =>
+            katex.renderToString(seg.content, {
+              displayMode: seg.type === 'display',
+              throwOnError: true,
+              strict: false,
+            })
+          );
+        }
+      }
+    }
+  }
+});
+
+test('Blank Solve, Pyramid Build, and 48h Retrieval separate Topical/Past Papers vs Generated and scale Easy to Challenging by method', () => {
+  const topicalProblem = buildBlankSolveProblem({
+    subject: '0580',
+    chapterId: 7,
+    sourceFilter: 'topical-past-paper',
+    difficulty: 'challenging',
+    attemptNumber: 1,
+  });
+  assert.ok(
+    topicalProblem.origin === 'topical-paper' || topicalProblem.origin === 'past-paper',
+    `Expected topical/past-paper origin, got ${topicalProblem.origin}`
+  );
+  assert.equal(topicalProblem.difficulty, 'challenging');
+
+  const easyGenerated = buildBlankSolveProblem({
+    subject: '0580',
+    chapterId: 1,
+    sourceFilter: 'generated',
+    difficulty: 'easy',
+    attemptNumber: 1,
+  });
+  assert.equal(easyGenerated.origin, 'generated');
+  assert.equal(easyGenerated.difficulty, 'easy');
+
+  // Method 2: Pyramid Build aligns Tier 1 = easy, Tier 2 = medium, Tier 3 = challenging
+  const pyr0580 = buildChapterPyramidSet({
+    subject: '0580',
+    syllabus: SYLLABUS_0580,
+    chapterId: 3,
+    attemptNumber: 1,
+  });
+  assert.equal(pyr0580[0].difficulty, 'easy');
+  assert.equal(pyr0580[1].difficulty, 'medium');
+  assert.equal(pyr0580[2].difficulty, 'challenging');
+
+  const pyr0606 = buildChapterPyramidSet({
+    subject: '0606',
+    syllabus: SYLLABUS_0606,
+    chapterId: 10,
+    attemptNumber: 1,
+  });
+  assert.equal(pyr0606[0].difficulty, 'easy');
+  assert.equal(pyr0606[2].difficulty, 'challenging');
+
+  // Method 3: 48h Retrieval adapts difficulty by cycle & previous outcome
+  assert.equal(
+    getTargetDifficultyForRetrieval({ cycle: 1, lastOutcome: 'gap' }).difficulty,
+    'easy'
+  );
+  assert.equal(
+    getTargetDifficultyForRetrieval({ cycle: 1, lastOutcome: 'slip' }).difficulty,
+    'medium'
+  );
+  assert.equal(
+    getTargetDifficultyForRetrieval({ cycle: 2, lastOutcome: 'mastered' }).difficulty,
+    'challenging'
+  );
+
+  // Matching topical paper PDF pack exists for curated topics
+  assert.ok(getMatchingTopicalPack('0580', '3.7')?.id);
+  assert.ok(getMatchingTopicalPack('0606', '10.1')?.id);
+
+  // Validate KaTeX compilation across every curated Topical & Past Paper question
+  for (const q of [...TOPICAL_PAST_PAPER_QUESTIONS_0580, ...TOPICAL_PAST_PAPER_QUESTIONS_0606]) {
     const texts = [
       q.question,
       q.correctAnswer,

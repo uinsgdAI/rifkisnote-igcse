@@ -32,8 +32,8 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
     steps: [
       {
         num: '01.',
-        heading: 'Read Without Spoilers',
-        detail: 'Multiple-choice options are hidden so you focus on mathematical structure instead of guessing.',
+        heading: 'Mix Past Papers, Generated Drills & Difficulty',
+        detail: 'Pick Topical & Past Papers, Generated Variants, or Study Notes—and tune Level between Easy (foundation), Medium, or Challenging (stretch).',
       },
       {
         num: '02.',
@@ -48,7 +48,7 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       {
         num: '04.',
         heading: 'Reveal Mark Scheme & Synced Notes',
-        detail: 'Click Check & Reveal Method to unlock the M1/A1 mark scheme, key formulas from the topic notes, and auto-queue into the 48-hour rule. Every updated Study Note & worked example feeds automatically into Blank Solve.',
+        detail: 'Click Check & Reveal Method to unlock the M1/A1 mark scheme, key formulas, matching Topical Paper PDFs, and auto-queue into the 48-hour rule.',
       },
     ],
   },
@@ -56,7 +56,7 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
     id: 'pyramid-build',
     title: 'Pyramid Build',
     shortLabel: 'Pyramid Build',
-    goal: 'Build chapter mastery tier by tier: starting from foundational definitions up to exam synthesis.',
+    goal: 'Build chapter mastery tier by tier: starting from Easy foundational concepts up to Challenging topical/past-paper synthesis.',
     whenToUse: 'Best when diving into a 0580 or 0606 chapter systematically before tackling tough multi-concept exam questions.',
     steps: [
       {
@@ -66,13 +66,13 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       },
       {
         num: '02.',
-        heading: 'Clear Tier 1 · Base Concept',
-        detail: 'Complete foundational definitions, Study Note quick checks, and setup problems first to unlock Tier 2 · Connected Method.',
+        heading: 'Clear Tier 1 · Easy Base',
+        detail: 'Start with Easy generated setups and core questions to build intuition and unlock Tier 2 · Medium Connected.',
       },
       {
         num: '03.',
-        heading: 'Conquer Tier 3 · Peak Synthesis',
-        detail: 'Tackle multi-concept proof and synthesis questions after Tier 2 (or toggle Unlock All Tiers to jump freely).',
+        heading: 'Conquer Tier 3 · Challenging Peak',
+        detail: 'Step up to Challenging topical & past-paper synthesis questions after Tier 2 (or toggle Unlock All Tiers to jump freely).',
       },
       {
         num: '04.',
@@ -85,7 +85,7 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
     id: 'retrieval-48h',
     title: '48-Hour Retrieval Rule',
     shortLabel: '48h Rule',
-    goal: 'Lock concepts into long-term memory through active retesting after a 48-hour cooling window.',
+    goal: 'Lock concepts into long-term memory through active retesting that adapts difficulty from Easy recovery up to Challenging retention checks.',
     whenToUse: 'Use at the start of every study session to retest topics marked Due Now.',
     steps: [
       {
@@ -95,8 +95,8 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       },
       {
         num: '02.',
-        heading: 'Retest with a Fresh Variant',
-        detail: 'Once Due Now arrives, the system generates a fresh numeric/scenario variant so you recall the method rather than memorized answers.',
+        heading: 'Difficulty Adapts by Cycle',
+        detail: 'Concept Gaps retest at Easy level to rebuild confidence; Cycle 1 tests at Medium exam standard; Cycle 2+ (7-day check) steps up to Challenging synthesis.',
       },
       {
         num: '03.',
