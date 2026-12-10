@@ -12,6 +12,7 @@ import { COURSEBOOK_ALIGNMENT_0580 } from './notes/coursebookRefs';
 import { TEXTBOOK_GUIDE_1_TO_4 } from './notes/textbookGuide1to4';
 import { TEXTBOOK_GUIDE_5_TO_9 } from './notes/textbookGuide5to9';
 import { TOPICAL_PAPER_REFS } from './notes/topicalPaperRefs';
+import { applyFormulaLegends, FORMULA_LEGENDS_0580 } from './formulaLegends';
 
 const ALL_TEXTBOOK_GUIDES = {
   ...TEXTBOOK_GUIDE_1_TO_4,
@@ -42,19 +43,24 @@ function enrichChapterNotes(notes: SubtopicNote[]): SubtopicNote[] {
       : {};
 
     if (!guide) {
-      return { ...note, ...coursebookFields, quickCheck };
+      return applyFormulaLegends([{ ...note, ...coursebookFields, quickCheck }], FORMULA_LEGENDS_0580)[0];
     }
-    return {
-      ...note,
-      ...coursebookFields,
-      bigIdea: guide.bigIdea,
-      stepByStepMethod: guide.stepByStepMethod,
-      comparisonTable: guide.comparisonTable,
-      studyNotes: [...note.studyNotes, ...guide.extraStudyNotes],
-      workedExamples: [...note.workedExamples, ...guide.extraWorkedExamples],
-      rapidSummary: guide.rapidSummary,
-      quickCheck,
-    };
+    return applyFormulaLegends(
+      [
+        {
+          ...note,
+          ...coursebookFields,
+          bigIdea: guide.bigIdea,
+          stepByStepMethod: guide.stepByStepMethod,
+          comparisonTable: guide.comparisonTable,
+          studyNotes: [...note.studyNotes, ...guide.extraStudyNotes],
+          workedExamples: [...note.workedExamples, ...guide.extraWorkedExamples],
+          rapidSummary: guide.rapidSummary,
+          quickCheck,
+        },
+      ],
+      FORMULA_LEGENDS_0580
+    )[0];
   });
 }
 

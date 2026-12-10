@@ -546,7 +546,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                   <KaTeXFormula latex={f.latex} />
                 </div>
                 {f.note && (
-                  <p className="text-xs text-[var(--sk-dim)]">
+                  <p className="pt-2 border-t border-[var(--sk-line)]/80 text-xs text-[var(--sk-body)] leading-relaxed">
                     <MathText text={highlightImportantText(f.note)} />
                   </p>
                 )}

@@ -13,8 +13,9 @@ import { CHAPTER_11_NOTES_0606 } from './notes0606/chapter11';
 import { CHAPTER_12_NOTES_0606 } from './notes0606/chapter12';
 import { CHAPTER_13_NOTES_0606 } from './notes0606/chapter13';
 import { CHAPTER_14_NOTES_0606 } from './notes0606/chapter14';
+import { applyFormulaLegends, FORMULA_LEGENDS_0606 } from './formulaLegends';
 
-export const SYLLABUS_0606: SyllabusChapter[] = [
+const RAW_SYLLABUS_0606: SyllabusChapter[] = [
   {
     id: 1,
     title: 'Functions',
@@ -114,5 +115,10 @@ export const SYLLABUS_0606: SyllabusChapter[] = [
     subtopics: CHAPTER_14_NOTES_0606,
   },
 ];
+
+export const SYLLABUS_0606: SyllabusChapter[] = RAW_SYLLABUS_0606.map((chapter) => ({
+  ...chapter,
+  subtopics: applyFormulaLegends(chapter.subtopics, FORMULA_LEGENDS_0606),
+}));
 
 export const ALL_SUBTOPICS_0606: SubtopicNote[] = SYLLABUS_0606.flatMap((c) => c.subtopics);

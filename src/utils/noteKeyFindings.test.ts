@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import katex from 'katex';
 import { ALL_SUBTOPICS_0580 } from '../data/syllabus0580';
 import { ALL_SUBTOPICS_0606 } from '../data/syllabus0606';
+import { FORMULA_LEGENDS_0580, FORMULA_LEGENDS_0606 } from '../data/formulaLegends';
 import { tokenizeMathText } from './mathTextParser';
 import { getKeyFindingsForNote, highlightImportantText } from './noteKeyFindings';
 
@@ -250,3 +251,70 @@ test('Chapter 3 (3.1–3.7) and handwritten-PDF subtopics cover complete topical
   assert.match(collect0606('10.1'), /Unit Circle|Principal Axis/i);
   assert.match(collect0606('13.2'), /k > 0.*same direction/i);
 });
+
+test('100% of 0580 and 0606 keyFormulas have non-empty variable legends and parse cleanly in KaTeX', () => {
+  const validateSubtopics = (
+    subjectLabel: string,
+    subtopics: typeof ALL_SUBTOPICS_0580,
+    legends: Record<string, string>
+  ) => {
+    const matchedKeys = new Set<string>();
+    for (const st of subtopics) {
+      for (const f of st.keyFormulas) {
+        const key = `${st.id}::${f.label}`;
+        matchedKeys.add(key);
+        assert.ok(
+          f.note && f.note.trim().length > 10,
+          `Missing or too-short formula legend for ${subjectLabel} ${key}`
+        );
+
+        assert.doesNotThrow(
+          () =>
+            katex.renderToString(f.latex, {
+              displayMode: true,
+              throwOnError: true,
+              strict: false,
+            }),
+          `Formula latex error at ${subjectLabel} ${key}: ${f.latex}`
+        );
+
+        for (const variant of [f.note, highlightImportantText(f.note)]) {
+          const segs = tokenizeMathText(variant);
+          const checkSegs = (list: typeof segs) => {
+            for (const seg of list) {
+              if (seg.type === 'inline' || seg.type === 'display') {
+                assert.doesNotThrow(
+                  () =>
+                    katex.renderToString(seg.content, {
+                      displayMode: seg.type === 'display',
+                      throwOnError: true,
+                      strict: false,
+                    }),
+                  `Legend KaTeX error in ${subjectLabel} ${key}: $${seg.content}$`
+                );
+              } else if (seg.type === 'underline' || seg.type === 'bold' || seg.type === 'italic') {
+                checkSegs(tokenizeMathText(seg.content));
+              } else if (seg.type === 'text') {
+                const withoutCurrency = seg.content.replace(/\\\$/g, '').replace(/\$\d[\d,.]*/g, '');
+                assert.equal(
+                  withoutCurrency.includes('$'),
+                  false,
+                  `Unpaired $ in ${subjectLabel} ${key} legend: ${seg.content}`
+                );
+              }
+            }
+          };
+          checkSegs(segs);
+        }
+      }
+    }
+
+    for (const key of Object.keys(legends)) {
+      assert.ok(matchedKeys.has(key), `Orphan legend key in ${subjectLabel}: ${key}`);
+    }
+  };
+
+  validateSubtopics('0580', ALL_SUBTOPICS_0580, FORMULA_LEGENDS_0580);
+  validateSubtopics('0606', ALL_SUBTOPICS_0606, FORMULA_LEGENDS_0606);
+});
+

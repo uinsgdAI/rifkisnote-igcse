@@ -1701,14 +1701,19 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                             {activeSubtopic.keyFormulas.slice(0, 2).map((formula, fi) => (
                               <div
                                 key={`${formula.label}-${fi}`}
-                                className="px-2.5 py-1.5 rounded-lg bg-white border border-[var(--sk-line)] text-xs flex flex-col gap-0.5 overflow-x-auto"
+                                className="px-2.5 py-2 rounded-lg bg-white border border-[var(--sk-line)] text-xs flex flex-col gap-1 overflow-x-auto"
                               >
                                 <span className="text-[11px] font-bold text-[var(--sk-dim)]">
-                                  {formula.label}
+                                  <MathText text={formula.label} />
                                 </span>
                                 <span className="text-[var(--sk-ink)]">
                                   <KaTeXFormula latex={formula.latex} displayMode={false} />
                                 </span>
+                                {formula.note && (
+                                  <span className="pt-1 border-t border-[var(--sk-line)]/70 text-[11px] text-[var(--sk-body)] leading-relaxed">
+                                    <MathText text={formula.note} />
+                                  </span>
+                                )}
                               </div>
                             ))}
                           </div>
