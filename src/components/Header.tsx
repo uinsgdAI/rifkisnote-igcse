@@ -155,7 +155,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header ref={headerRef} className="sticky top-0 z-30 bg-white border-b-[1.5px] border-[var(--sk-line)]">
-      <div className="max-w-[1440px] mx-auto pl-4 pr-14 sm:pl-6 sm:pr-14 h-16 flex items-center justify-between gap-2.5 lg:gap-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-4 xl:gap-6">
         {/* Zone 1: Single text element wordmark */}
         <a
           href={activeSubject === '0606' ? '/0606' : '/'}
@@ -171,7 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Concise single-line nav links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 text-xs xl:text-[13px] font-semibold"
+          className="hidden lg:flex items-center gap-1.5 xl:gap-3.5 text-xs xl:text-[13px] font-semibold min-w-0"
         >
           <button
             type="button"
@@ -422,7 +422,7 @@ export const Header: React.FC<HeaderProps> = ({
               triggerSakugaBurst(e, getActiveSubjectVfxVariant('primary'), 'GO!');
               onStartQuickMock();
             }}
-            className="hidden lg:inline-flex items-center justify-center px-3.5 py-2 text-xs font-bold sk-btn-primary whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sk-ink)]"
+            className="hidden xl:inline-flex items-center justify-center px-3.5 py-2 text-xs font-bold sk-btn-primary whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sk-ink)]"
           >
             Start Mock Exam
           </button>
@@ -432,15 +432,15 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleMobileMenu}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden p-2 rounded-xl border-[1.5px] border-[var(--sk-line)] text-[var(--sk-ink)] hover:bg-[var(--sk-chip)] cursor-pointer"
+            className="lg:hidden p-2 rounded-xl border-[1.5px] border-[var(--sk-line)] text-[var(--sk-ink)] hover:bg-[var(--sk-chip)] cursor-pointer shrink-0"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile active-page strip so users always see which page is open after the drawer closes */}
-      <div className="md:hidden border-t border-[var(--sk-line)] bg-[var(--sk-surface)] px-4 py-1.5 flex items-center justify-between gap-2 text-xs">
+      {/* Mobile & tablet active-page strip so users always see which page is open after the drawer closes */}
+      <div className="lg:hidden border-t border-[var(--sk-line)] bg-[var(--sk-surface)] px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[var(--sk-pri)] shrink-0" aria-hidden="true" />
           <span className="text-[var(--sk-dim)] font-medium shrink-0">Page:</span>
@@ -459,7 +459,7 @@ export const Header: React.FC<HeaderProps> = ({
       {mobileMenuOpen && (
         <div
           data-testid="mobile-nav-drawer"
-          className="md:hidden border-t-[1.5px] border-[var(--sk-line)] bg-white px-4 py-3 space-y-1 max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-lg"
+          className="lg:hidden border-t-[1.5px] border-[var(--sk-line)] bg-white px-4 sm:px-6 py-3 space-y-1 max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-lg"
         >
           <div className="pb-2 mb-1 border-b border-[var(--sk-line)]">
             <div className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--sk-dim)]">
