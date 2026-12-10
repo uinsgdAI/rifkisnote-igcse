@@ -233,8 +233,33 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.use(
+      express.static(distPath, {
+        setHeaders(res, filePath) {
+          const base = path.basename(filePath);
+          if (base === 'index.html' || base === 'sw.js') {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+          } else if (
+            filePath.includes(`${path.sep}assets${path.sep}`) ||
+            filePath.includes(`${path.sep}pdfjs${path.sep}`)
+          ) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.get('*', (req, res) => {
+      if (
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/pdfjs/') ||
+        /\.(?:js|mjs|css|map|wasm)$/i.test(req.path)
+      ) {
+        res.status(404).setHeader('Cache-Control', 'no-store').type('text/plain').send('Asset not found');
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

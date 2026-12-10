@@ -62,12 +62,81 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
     <script data-cfasync="false">
       (function () {
+        var RECOVERY_TS_KEY = 'rn_chunk_recovery_ts';
+        var COOLDOWN_MS = 15000;
+        var RELOAD_PARAM = '__reload';
+
+        try {
+          var currentUrl = new URL(window.location.href);
+          if (currentUrl.searchParams.has(RELOAD_PARAM)) {
+            currentUrl.searchParams.delete(RELOAD_PARAM);
+            window.history.replaceState(
+              null,
+              '',
+              currentUrl.pathname + currentUrl.search + currentUrl.hash
+            );
+          }
+        } catch (e) {}
+
+        function clearNonPdfCaches() {
+          if (typeof caches === 'undefined') return Promise.resolve();
+          return caches
+            .keys()
+            .then(function (names) {
+              return Promise.all(
+                names
+                  .filter(function (name) {
+                    return name.indexOf('rifkisnote-pdf-bytes') !== 0;
+                  })
+                  .map(function (name) {
+                    return caches.delete(name);
+                  })
+              );
+            })
+            .catch(function () {});
+        }
+
+        function cacheBustedHref() {
+          try {
+            var nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set(RELOAD_PARAM, String(Date.now()));
+            return nextUrl.toString();
+          } catch (e) {
+            return window.location.href;
+          }
+        }
+
+        function canRecoverNow() {
+          try {
+            var now = Date.now();
+            var last = Number(sessionStorage.getItem(RECOVERY_TS_KEY));
+            if (isFinite(last) && last > 0 && now - last < COOLDOWN_MS) {
+              return false;
+            }
+            sessionStorage.setItem(RECOVERY_TS_KEY, String(now));
+            return true;
+          } catch (e) {
+            return true;
+          }
+        }
+
         if ('serviceWorker' in navigator) {
           navigator.serviceWorker
             .getRegistrations()
@@ -77,20 +146,25 @@
                 regs.map(function (r) {
                   return r.unregister();
                 })
-              ).then(function () {
-                if (!sessionStorage.getItem('rn_sw_cleared')) {
-                  sessionStorage.setItem('rn_sw_cleared', '1');
-                  window.location.reload();
-                }
-              });
+              )
+                .then(clearNonPdfCaches)
+                .then(function () {
+                  if (canRecoverNow()) {
+                    window.location.replace(cacheBustedHref());
+                  }
+                });
             })
             .catch(function () {});
         }
-        window.addEventListener('vite:preloadError', function () {
-          if (!sessionStorage.getItem('rn_chunk_reloaded')) {
-            sessionStorage.setItem('rn_chunk_reloaded', '1');
-            window.location.reload();
+
+        window.addEventListener('vite:preloadError', function (event) {
+          if (event && typeof event.preventDefault === 'function') {
+            event.preventDefault();
           }
+          if (!canRecoverNow()) return;
+          clearNonPdfCaches().finally(function () {
+            window.location.replace(cacheBustedHref());
+          });
         });
       })();
     </script>

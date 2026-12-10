@@ -27,6 +27,7 @@ import {
 import { PdfAnnotator } from './PdfAnnotator';
 import { warmSharedPdfWorker } from '../utils/pdfJsCache';
 import { getActiveSubjectVfxVariant, triggerSakugaBurst } from '../utils/sakugaVfx';
+import { importWithChunkRecovery } from '../utils/chunkRecovery';
 
 interface TopicalPastPapersSectionProps {
   subject: SubjectCode;
@@ -216,8 +217,12 @@ export const TopicalPastPapersSection: React.FC<TopicalPastPapersSectionProps> =
 
     const loader =
       subject === '0606'
-        ? import('../data/topicalPapers0606').then((m) => m.TOPICAL_PAPERS_0606)
-        : import('../data/topicalPapers0580').then((m) => m.TOPICAL_PAPERS_0580);
+        ? importWithChunkRecovery(() => import('../data/topicalPapers0606')).then(
+            (m) => m.TOPICAL_PAPERS_0606
+          )
+        : importWithChunkRecovery(() => import('../data/topicalPapers0580')).then(
+            (m) => m.TOPICAL_PAPERS_0580
+          );
 
     loader
       .then((loadedPacks) => {

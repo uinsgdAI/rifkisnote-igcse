@@ -22,7 +22,8 @@ import {
   loadPracticeSessionView,
   loadStudyDashboardView,
   loadSubjectSyllabus,
-  preloadAllAppViews,
+  preloadLightAppViews,
+  preloadPdfEngineResources,
 } from './utils/routePreloaders';
 import {
   formatDateIsoLocal,
@@ -86,9 +87,19 @@ const ViewLoadingFallback: React.FC<{ subject: SubjectCode }> = ({ subject }) =>
     <div
       role="status"
       aria-live="polite"
-      className="p-8 sk-card flex items-center justify-center text-sm font-semibold text-[var(--sk-dim)]"
+      className="grid lg:grid-cols-12 gap-6 animate-pulse"
     >
-      Loading Cambridge IGCSE {subject} resources...
+      <span className="sr-only">Loading Cambridge IGCSE {subject} resources...</span>
+      <div className="hidden lg:block lg:col-span-3 space-y-3">
+        <div className="h-12 sk-card bg-white/80" />
+        <div className="h-72 sk-card bg-white/70" />
+      </div>
+      <div className="lg:col-span-9 space-y-4">
+        <div className="h-28 sk-card bg-white/80 p-5 flex items-center text-sm font-semibold text-[var(--sk-dim)]">
+          Loading Cambridge IGCSE {subject} study notes...
+        </div>
+        <div className="h-56 sk-card bg-white/70" />
+      </div>
     </div>
   </main>
 );
@@ -206,6 +217,10 @@ export default function App() {
 
 
 
+  const activeLandingReady = route.view === 'dashboard' || Boolean(activeSyllabus);
+  const warmupStopRef = useRef<(() => void) | null>(null);
+  const warmupStartedRef = useRef(false);
+
   useEffect(() => {
     setBackgroundWarmupPaused(route.view === 'past-papers');
   }, [route.view]);
@@ -215,20 +230,26 @@ export default function App() {
       setRoute(parseAppRoute(window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', handlePopState);
-    setBackgroundWarmupPaused(route.view === 'past-papers');
-    const stopWarmup = startBackgroundAppWarmup({
-      activeSubject,
-      activeTopicId: route.view === 'notes' ? route.topicId : undefined,
-      preloadViews: preloadAllAppViews,
-    });
     return () => {
-      stopWarmup();
+      warmupStopRef.current?.();
       window.removeEventListener('popstate', handlePopState);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
-    // Run background warmup once on initial mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!activeLandingReady || warmupStartedRef.current) return;
+    warmupStartedRef.current = true;
+    warmupStopRef.current = startBackgroundAppWarmup({
+      initialView: route.view,
+      activeSubject,
+      activeTopicId: route.view === 'notes' ? route.topicId : undefined,
+      preloadLightViews: preloadLightAppViews,
+      preloadPdfEngine: preloadPdfEngineResources,
+      preloadOtherSubject: (subjectCode) =>
+        loadSubjectSyllabus(subjectCode).then(() => undefined),
+    });
+  }, [activeLandingReady, route, activeSubject]);
 
   const showToast = useCallback((message: string) => {
     setSakugaToast(message);
@@ -505,22 +526,23 @@ export default function App() {
       />
 
       <div className="flex-1 w-full min-w-0">
-        {!activeSyllabus ? (
+        {route.view === 'dashboard' ? (
+          <Suspense fallback={<ViewLoadingFallback subject={activeSubject} />}>
+            <StudyDashboardView
+              subject={activeSubject}
+              syllabus={activeSyllabus ?? []}
+              dashboardState={dashboardState}
+              onUpdateDashboardState={updateDashboardState}
+              studiedTopicIds={studiedTopicIds}
+              weakTopicIds={weakTopicIds}
+              flashcardCounts={flashcardCounts}
+              onNavigate={navigate}
+            />
+          </Suspense>
+        ) : !activeSyllabus ? (
           <ViewLoadingFallback subject={activeSubject} />
         ) : (
           <Suspense fallback={<ViewLoadingFallback subject={activeSubject} />}>
-            {route.view === 'dashboard' && (
-              <StudyDashboardView
-                subject={activeSubject}
-                syllabus={activeSyllabus}
-                dashboardState={dashboardState}
-                onUpdateDashboardState={updateDashboardState}
-                studiedTopicIds={studiedTopicIds}
-                weakTopicIds={weakTopicIds}
-                flashcardCounts={flashcardCounts}
-                onNavigate={navigate}
-              />
-            )}
 
             {route.view === 'notes' && activeNote && (
               <NotesView

@@ -59,7 +59,10 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
   }
 
   const normalizeMethod = (raw?: string | null) =>
-    raw === 'blank-solve' || raw === 'pyramid-build' || raw === 'retrieval-48h'
+    raw === 'blank-solve' ||
+    raw === 'pyramid-build' ||
+    raw === 'retrieval-48h' ||
+    raw === 'concepts-why'
       ? raw
       : undefined;
 

@@ -3,6 +3,12 @@ import { ChevronDown, ClipboardCheck, FileText, Menu, Sparkles, X } from 'lucide
 import type { AppRoute, SubjectCode } from '../types/syllabus';
 import type { PracticeSectionMode } from '../utils/examLogic';
 import { loadSubjectSyllabus, preloadRouteView } from '../utils/routePreloaders';
+import {
+  INITIAL_NAV_DROPDOWN_STATE,
+  reduceNavDropdown,
+  type NavDropdownEvent,
+  type NavDropdownState,
+} from '../utils/navDropdown';
 import { getActiveSubjectVfxVariant, triggerSakugaBurst } from '../utils/sakugaVfx';
 
 interface HeaderProps {
@@ -51,13 +57,48 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileMenu,
   onCloseMobileMenu,
 }) => {
-  const [topicalMenuOpen, setTopicalMenuOpen] = useState(false);
+  const [topicalDropdown, setTopicalDropdown] = useState<NavDropdownState>(
+    INITIAL_NAV_DROPDOWN_STATE
+  );
+  const topicalMenuOpen = topicalDropdown.open;
   const topicalDropdownRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
-  const hoverOpenedAtRef = useRef<number>(0);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
+
+  const clearHoverCloseTimer = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const dispatchTopicalDropdown = (event: NavDropdownEvent) => {
+    setTopicalDropdown((prev) => {
+      const outcome = reduceNavDropdown(prev, event);
+      if (outcome.cancelHoverClose) {
+        clearHoverCloseTimer();
+      }
+      if (outcome.scheduleHoverClose) {
+        clearHoverCloseTimer();
+        hoverCloseTimerRef.current = window.setTimeout(() => {
+          hoverCloseTimerRef.current = null;
+          setTopicalDropdown((latest) =>
+            latest.pinned ? latest : INITIAL_NAV_DROPDOWN_STATE
+          );
+        }, 220);
+      }
+      return outcome.next;
+    });
+  };
 
   useEffect(() => {
-    setTopicalMenuOpen(false);
+    return () => clearHoverCloseTimer();
+  }, []);
+
+  useEffect(() => {
+    clearHoverCloseTimer();
+    setTopicalDropdown(INITIAL_NAV_DROPDOWN_STATE);
     onCloseMobileMenu();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, activePracticeSection, activeSubject]);
@@ -70,7 +111,8 @@ export const Header: React.FC<HeaderProps> = ({
         topicalDropdownRef.current &&
         !topicalDropdownRef.current.contains(e.target as Node)
       ) {
-        setTopicalMenuOpen(false);
+        clearHoverCloseTimer();
+        setTopicalDropdown(INITIAL_NAV_DROPDOWN_STATE);
       }
       if (
         mobileMenuOpen &&
@@ -82,7 +124,8 @@ export const Header: React.FC<HeaderProps> = ({
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setTopicalMenuOpen(false);
+        clearHoverCloseTimer();
+        setTopicalDropdown(INITIAL_NAV_DROPDOWN_STATE);
         if (mobileMenuOpen) onCloseMobileMenu();
       }
     };
@@ -95,13 +138,15 @@ export const Header: React.FC<HeaderProps> = ({
   }, [topicalMenuOpen, mobileMenuOpen, onCloseMobileMenu]);
 
   const navigateTopical = (mode: PracticeSectionMode) => {
-    setTopicalMenuOpen(false);
+    clearHoverCloseTimer();
+    setTopicalDropdown(INITIAL_NAV_DROPDOWN_STATE);
     onCloseMobileMenu();
     onNavigate({ view: 'practice', subject: activeSubject, mode });
   };
 
   const handleDesktopNav = (route: AppRoute) => {
-    setTopicalMenuOpen(false);
+    clearHoverCloseTimer();
+    setTopicalDropdown(INITIAL_NAV_DROPDOWN_STATE);
     onCloseMobileMenu();
     onNavigate(route);
   };
@@ -175,33 +220,46 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             ref={topicalDropdownRef}
             className="relative"
+            onPointerDown={(e) => {
+              lastPointerTypeRef.current = e.pointerType || 'mouse';
+              clearHoverCloseTimer();
+            }}
+            onPointerEnter={(e) => {
+              lastPointerTypeRef.current = e.pointerType || 'mouse';
+              preloadRouteView('practice');
+              dispatchTopicalDropdown({
+                type: 'mouseEnter',
+                pointerType: e.pointerType,
+              });
+            }}
             onMouseEnter={() => {
               preloadRouteView('practice');
-              if (!topicalMenuOpen) {
-                hoverOpenedAtRef.current = Date.now();
-                setTopicalMenuOpen(true);
+              if (lastPointerTypeRef.current !== 'touch') {
+                dispatchTopicalDropdown({
+                  type: 'mouseEnter',
+                  pointerType: lastPointerTypeRef.current,
+                });
               }
             }}
-            onMouseLeave={() => setTopicalMenuOpen(false)}
+            onMouseLeave={() => {
+              if (lastPointerTypeRef.current !== 'touch') {
+                dispatchTopicalDropdown({ type: 'mouseLeave' });
+              }
+            }}
           >
             <button
               type="button"
               aria-expanded={topicalMenuOpen}
               aria-controls="topical-nav-dropdown"
-              onPointerEnter={() => preloadRouteView('practice')}
               onFocus={() => preloadRouteView('practice')}
               onClick={() => {
                 preloadRouteView('practice');
-                if (Date.now() - hoverOpenedAtRef.current < 450) {
-                  setTopicalMenuOpen(true);
-                } else {
-                  setTopicalMenuOpen((open) => !open);
-                }
+                dispatchTopicalDropdown({ type: 'clickButton' });
               }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
-                  setTopicalMenuOpen(true);
+                  dispatchTopicalDropdown({ type: 'keyOpen' });
                 }
               }}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-t-lg whitespace-nowrap shrink-0 border-b-[2.5px] transition-colors cursor-pointer ${

@@ -8,6 +8,7 @@ import {
   TOPICAL_PAST_PAPER_QUESTIONS_0580,
   TOPICAL_PAST_PAPER_QUESTIONS_0606,
 } from '../data/topicalPracticeQuestions';
+import { ALL_CONCEPTUAL_QUESTIONS } from '../data/conceptualQuestions';
 import {
   advanceSimulatedClockHours,
   applyPyramidTierResult,
@@ -19,9 +20,11 @@ import {
   complete48hRetrievalAttempt,
   createDefaultRetrievalStore,
   FORTY_EIGHT_HOURS_MS,
+  getConceptualQuestions,
   getEffectiveNowMs,
   getMatchingTopicalPack,
   getPyramidChapterKey,
+  getRelatedConceptsForTopic,
   getSubtopicForQuestion,
   getTargetDifficultyForRetrieval,
   resetSimulatedClock,
@@ -230,6 +233,20 @@ test('parseAppRoute and buildAppRoutePath support standalone Practice Session ro
     buildAppRoutePath({ view: 'practice-session', subject: '0606', method: 'pyramid-build' }),
     '/0606/practice-session/pyramid-build'
   );
+  assert.deepEqual(parseAppRoute('/practice-session/concepts-why'), {
+    view: 'practice-session',
+    subject: '0580',
+    method: 'concepts-why',
+  });
+  assert.deepEqual(parseAppRoute('/0606/practice-session/concepts-why'), {
+    view: 'practice-session',
+    subject: '0606',
+    method: 'concepts-why',
+  });
+  assert.equal(
+    buildAppRoutePath({ view: 'practice-session', subject: '0580', method: 'concepts-why' }),
+    '/practice-session/concepts-why'
+  );
 });
 
 test('Study Notes workedExamples & quickChecks automatically sync into Practice Session for 0580 and 0606', () => {
@@ -415,6 +432,81 @@ test('Blank Solve, Pyramid Build, and 48h Retrieval separate Topical/Past Papers
       ...q.markScheme.map((s) => s.detail),
     ];
     for (const raw of texts) {
+      for (const seg of tokenizeMathText(raw)) {
+        if (seg.type === 'inline' || seg.type === 'display') {
+          assert.doesNotThrow(() =>
+            katex.renderToString(seg.content, {
+              displayMode: seg.type === 'display',
+              throwOnError: true,
+              strict: false,
+            })
+          );
+        }
+      }
+    }
+  }
+});
+
+test('Key Concepts & Common "Why?" questions cover 0580/0606, filter cleanly, integrate into Blank Solve, and compile without KaTeX errors', () => {
+  const concepts0580 = getConceptualQuestions('0580');
+  const concepts0606 = getConceptualQuestions('0606');
+  assert.ok(concepts0580.length >= 15, 'Expected rich 0580 concept & why deck');
+  assert.ok(concepts0606.length >= 10, 'Expected rich 0606 concept & why deck');
+
+  assert.ok(
+    concepts0580.some((c) => c.kind === 'key-concept' && /what is a function/i.test(c.shortTitle)),
+    'Expected 0580 "What is a function" key-concept card'
+  );
+  assert.ok(
+    concepts0606.some((c) => c.kind === 'key-concept' && /what is a function/i.test(c.shortTitle)),
+    'Expected 0606 "What is a function" key-concept card'
+  );
+  assert.ok(
+    concepts0580.some((c) => c.kind === 'common-why'),
+    'Expected 0580 common "Why?" entries'
+  );
+  assert.ok(
+    concepts0606.some((c) => c.kind === 'common-why'),
+    'Expected 0606 common "Why?" entries'
+  );
+
+  // Search & kind filters
+  const fnHits = getConceptualQuestions('0606', { kind: 'key-concept', search: 'function' });
+  assert.ok(fnHits.length >= 1);
+  assert.ok(fnHits.every((item) => item.kind === 'key-concept'));
+
+  // Topic concept bridge lookup
+  const bridgeVec = getRelatedConceptsForTopic('0580', '7.4', 7);
+  assert.ok(bridgeVec.some((item) => /collinear|trapezium/i.test(item.shortTitle)));
+
+  // Blank Solve supports sourceFilter === 'concept-why' for both subjects
+  const blankConcept0580 = buildBlankSolveProblem({
+    subject: '0580',
+    sourceFilter: 'concept-why',
+    attemptNumber: 1,
+  });
+  assert.equal(blankConcept0580.origin, 'concept-why');
+  assert.ok(blankConcept0580.question.markScheme.some((s) => s.code === 'Intuition'));
+
+  const blankConcept0606 = buildBlankSolveProblem({
+    subject: '0606',
+    sourceFilter: 'concept-why',
+    attemptNumber: 1,
+  });
+  assert.equal(blankConcept0606.origin, 'concept-why');
+
+  // Strict KaTeX check across every field of ALL_CONCEPTUAL_QUESTIONS
+  for (const item of ALL_CONCEPTUAL_QUESTIONS) {
+    const fields = [
+      item.shortTitle,
+      item.question,
+      item.intuition,
+      item.formalRule,
+      item.keyTakeaway,
+      item.contrastExample,
+      item.commonMisconception,
+    ];
+    for (const raw of fields) {
       for (const seg of tokenizeMathText(raw)) {
         if (seg.type === 'inline' || seg.type === 'display') {
           assert.doesNotThrow(() =>

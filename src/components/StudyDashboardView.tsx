@@ -116,13 +116,15 @@ export const StudyDashboardView: React.FC<StudyDashboardViewProps> = ({
     () => syllabus.flatMap((ch) => ch.subtopics),
     [syllabus]
   );
+  const resolvedTotalTopicsCount =
+    allSubtopics.length > 0 ? allSubtopics.length : subject === '0606' ? 14 : 72;
 
   const milestones = useMemo(
     () =>
       computeMilestonesSummary({
         studiedTopicIds,
         weakTopicIds,
-        totalTopicsCount: allSubtopics.length,
+        totalTopicsCount: resolvedTotalTopicsCount,
         mockHistory: dashboardState.mockHistory,
         subject,
         flashcardsMasteredCount: flashcardCounts.mastered,

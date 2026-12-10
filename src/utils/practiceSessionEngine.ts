@@ -18,15 +18,33 @@ import { TOPICAL_PAPERS_0606 } from '../data/topicalPapers0606';
 import { findTopicalPapersForTopic } from './topicalPapers';
 import { generateMockExamQuestions } from './questionGenerator';
 import { generate0606MockQuestions } from './questionGenerator0606';
+import {
+  CONCEPTUAL_QUESTIONS_0580,
+  CONCEPTUAL_QUESTIONS_0606,
+  type ConceptualQuestionItem,
+  type ConceptQuestionKind,
+} from '../data/conceptualQuestions';
 
-export type PracticeMethodId = 'blank-solve' | 'pyramid-build' | 'retrieval-48h';
+export type { ConceptualQuestionItem, ConceptQuestionKind };
+
+export type PracticeMethodId =
+  | 'blank-solve'
+  | 'pyramid-build'
+  | 'retrieval-48h'
+  | 'concepts-why';
 export type PracticeSourceFilter =
   | 'all'
   | 'topical-past-paper'
   | 'generated'
   | 'notes'
+  | 'concept-why'
   | 'bank-and-drill';
-export type QuestionOrigin = 'topical-paper' | 'past-paper' | 'generated' | 'study-notes';
+export type QuestionOrigin =
+  | 'topical-paper'
+  | 'past-paper'
+  | 'generated'
+  | 'study-notes'
+  | 'concept-why';
 export type DifficultyLevel = 'easy' | 'medium' | 'challenging';
 export type BlankDifficultyFilter = 'auto' | DifficultyLevel;
 export type ScratchpadPaperPattern = 'grid' | 'dots' | 'blank';
@@ -430,10 +448,93 @@ export function getMatchingTopicalPack(
   return findTopicalPapersForTopic(topicId, packs)[0];
 }
 
+export function getConceptualQuestions(
+  subject: SubjectCode,
+  options?: {
+    chapterId?: number | 'all';
+    topicId?: string;
+    kind?: 'all' | ConceptQuestionKind;
+    search?: string;
+  }
+): ConceptualQuestionItem[] {
+  const base = subject === '0606' ? CONCEPTUAL_QUESTIONS_0606 : CONCEPTUAL_QUESTIONS_0580;
+  const chapterId = options?.chapterId ?? 'all';
+  const topicId = options?.topicId;
+  const kind = options?.kind ?? 'all';
+  const search = options?.search?.trim().toLowerCase() ?? '';
+
+  return base.filter((item) => {
+    if (topicId && topicId !== 'all' && item.topicId !== topicId) {
+      return false;
+    }
+    if (typeof chapterId === 'number' && item.chapterId !== chapterId) {
+      return false;
+    }
+    if (kind !== 'all' && item.kind !== kind) {
+      return false;
+    }
+    if (search) {
+      const hay = `${item.topicId} ${item.topicTitle} ${item.shortTitle} ${item.question} ${item.keyTakeaway}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+}
+
+export function getRelatedConceptsForTopic(
+  subject: SubjectCode,
+  topicId: string,
+  chapterId?: number
+): ConceptualQuestionItem[] {
+  const exact = getConceptualQuestions(subject, { topicId });
+  if (exact.length > 0) return exact;
+  if (typeof chapterId === 'number') {
+    return getConceptualQuestions(subject, { chapterId });
+  }
+  const inferredChapter = Number(topicId.split('.')[0]);
+  if (inferredChapter > 0) {
+    return getConceptualQuestions(subject, { chapterId: inferredChapter });
+  }
+  return [];
+}
+
+export function conceptualItemToPracticeQuestion(
+  item: ConceptualQuestionItem
+): { question: PracticeQuestion; signature: string } {
+  const kindLabel = item.kind === 'key-concept' ? 'Key Concept' : 'Common "Why?"';
+  return {
+    signature: `concept:${item.subject}:${item.id}`,
+    question: {
+      id: item.id,
+      chapterId: item.chapterId,
+      topicId: item.topicId,
+      topicTitle: item.topicTitle,
+      tier: item.tier,
+      paperType: item.tier === 'Core' ? 'Non-Calculator' : 'Calculator',
+      marks: item.marks,
+      sourceRef: `${kindLabel} · ${item.shortTitle}`,
+      question: item.question,
+      questionType: 'text',
+      correctAnswer: item.keyTakeaway,
+      acceptedAnswers: [item.keyTakeaway],
+      markScheme: [
+        { code: 'Intuition', detail: item.intuition },
+        { code: 'Rule', detail: item.formalRule },
+        { code: 'Contrast', detail: item.contrastExample },
+        { code: 'Pitfall', detail: item.commonMisconception },
+      ],
+      fullSolution: `${item.intuition} ${item.formalRule}`,
+    },
+  };
+}
+
 export function classifyQuestionOrigin(
   signature: string,
   question: Pick<PracticeQuestion, 'sourceRef' | 'id'>
 ): QuestionOrigin {
+  if (signature.startsWith('concept:')) {
+    return 'concept-why';
+  }
   if (signature.startsWith('topical:') || /topical paper/i.test(question.sourceRef)) {
     return 'topical-paper';
   }
@@ -619,8 +720,35 @@ function getPoolForSubject(
     mergedEntries.push(entry);
   };
 
+  const rawConcepts = getConceptualQuestions(subject, {
+    chapterId,
+    topicId,
+  });
+  const scopedConcepts =
+    rawConcepts.length > 0 || sourceFilter !== 'concept-why'
+      ? rawConcepts
+      : getConceptualQuestions(subject, {
+          chapterId: typeof chapterId === 'number' ? chapterId : 'all',
+        });
+  const finalConcepts =
+    scopedConcepts.length > 0 || sourceFilter !== 'concept-why'
+      ? scopedConcepts
+      : getConceptualQuestions(subject);
+
+  const conceptEntries: TaggedPoolEntry[] = finalConcepts.map((item) => {
+    const converted = conceptualItemToPracticeQuestion(item);
+    return {
+      q: converted.question,
+      sig: converted.signature,
+      origin: 'concept-why',
+      difficulty: classifyQuestionDifficulty(converted.question),
+    };
+  });
+
   if (sourceFilter === 'notes') {
     noteEntries.forEach(pushUnique);
+  } else if (sourceFilter === 'concept-why') {
+    conceptEntries.forEach(pushUnique);
   } else if (sourceFilter === 'topical-past-paper') {
     paperEntries.forEach(pushUnique);
   } else if (sourceFilter === 'generated') {
@@ -632,12 +760,26 @@ function getPoolForSubject(
       if (i < genEntries.length) pushUnique(genEntries[i]);
     }
   } else {
-    // Default mixed ('all'): balanced rotation of Topical/Past Paper + Generated + Study Notes
-    const maxLen = Math.max(paperEntries.length, genEntries.length, noteEntries.length);
+    // Default mixed ('all'): balanced rotation of Topical/Past Paper + Generated + Study Notes + periodic Concepts & Why
+    const maxLen = Math.max(
+      paperEntries.length,
+      genEntries.length,
+      noteEntries.length,
+      conceptEntries.length
+    );
+    let conceptCursor = 0;
     for (let i = 0; i < maxLen; i += 1) {
       if (i < paperEntries.length) pushUnique(paperEntries[i]);
       if (i < genEntries.length) pushUnique(genEntries[i]);
       if (i < noteEntries.length) pushUnique(noteEntries[i]);
+      if (i % 2 === 1 && conceptCursor < conceptEntries.length) {
+        pushUnique(conceptEntries[conceptCursor]);
+        conceptCursor += 1;
+      }
+    }
+    while (conceptCursor < conceptEntries.length) {
+      pushUnique(conceptEntries[conceptCursor]);
+      conceptCursor += 1;
     }
   }
 
@@ -646,16 +788,18 @@ function getPoolForSubject(
     const fallbackSource =
       sourceFilter === 'notes'
         ? noteEntries
-        : sourceFilter === 'topical-past-paper'
-          ? paperEntries
-          : sourceFilter === 'generated'
-            ? genEntries
-            : [...paperEntries, ...genEntries, ...noteEntries];
+        : sourceFilter === 'concept-why'
+          ? conceptEntries
+          : sourceFilter === 'topical-past-paper'
+            ? paperEntries
+            : sourceFilter === 'generated'
+              ? genEntries
+              : [...paperEntries, ...genEntries, ...noteEntries, ...conceptEntries];
     for (const e of fallbackSource) {
       mergedEntries.push(e);
     }
     if (mergedEntries.length === 0) {
-      for (const e of [...paperEntries, ...genEntries, ...noteEntries]) {
+      for (const e of [...paperEntries, ...genEntries, ...noteEntries, ...conceptEntries]) {
         mergedEntries.push(e);
       }
     }
@@ -1368,6 +1512,7 @@ export function loadPracticeWorkspacePrefs(): PracticeWorkspacePrefs {
     const method: PracticeMethodId =
       parsed.method === 'pyramid-build' ||
       parsed.method === 'retrieval-48h' ||
+      parsed.method === 'concepts-why' ||
       parsed.method === 'blank-solve'
         ? parsed.method
         : 'blank-solve';
@@ -1379,6 +1524,7 @@ export function loadPracticeWorkspacePrefs(): PracticeWorkspacePrefs {
         : 'dots';
     const sourceFilter: PracticeSourceFilter =
       parsed.sourceFilter === 'notes' ||
+      parsed.sourceFilter === 'concept-why' ||
       parsed.sourceFilter === 'topical-past-paper' ||
       parsed.sourceFilter === 'generated' ||
       parsed.sourceFilter === 'bank-and-drill' ||

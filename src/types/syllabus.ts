@@ -166,6 +166,11 @@ export type AppRoute =
   | { view: 'notes'; subject?: SubjectCode; chapterId: number; topicId: string }
   | { view: 'past-papers'; subject?: SubjectCode; sessionSlug?: string; paperFilename?: string }
   | { view: 'practice'; subject?: SubjectCode; mode?: string; topicId?: string; topicalPackId?: string }
-  | { view: 'practice-session'; subject?: SubjectCode; method?: 'blank-solve' | 'pyramid-build' | 'retrieval-48h'; topicId?: string }
+  | {
+      view: 'practice-session';
+      subject?: SubjectCode;
+      method?: 'blank-solve' | 'pyramid-build' | 'retrieval-48h' | 'concepts-why';
+      topicId?: string;
+    }
   | { view: 'flashcards'; subject?: SubjectCode; chapterId?: number };
 

@@ -1,8 +1,14 @@
 import React from 'react';
+import {
+  clearStaleBrowserCachesAndReload,
+  isDynamicChunkLoadError,
+  shouldAttemptChunkReload,
+} from '../utils/chunkRecovery';
 
 interface AppErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  autoRecovering: boolean;
 }
 
 export class AppErrorBoundary extends React.Component<
@@ -11,49 +17,36 @@ export class AppErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = {
+      hasError: false,
+      errorMessage: '',
+      autoRecovering: false,
+    };
   }
 
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
     return {
       hasError: true,
       errorMessage: error?.message || 'Unexpected rendering error',
+      autoRecovering: false,
     };
   }
 
+  componentDidCatch(error: Error) {
+    if (isDynamicChunkLoadError(error) && shouldAttemptChunkReload()) {
+      this.setState({ autoRecovering: true });
+      void clearStaleBrowserCachesAndReload();
+    }
+  }
+
   private handleReload = () => {
-    window.location.reload();
+    this.setState({ autoRecovering: true });
+    void clearStaleBrowserCachesAndReload();
   };
 
-  private handleResetAndReload = async () => {
-    try {
-      const keysToClear: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i += 1) {
-        const key = window.localStorage.key(i);
-        if (
-          key &&
-          (key.startsWith('rifkis_notes_') ||
-            key.startsWith('cambridge_') ||
-            key.startsWith('pdf_annotator_'))
-        ) {
-          keysToClear.push(key);
-        }
-      }
-      keysToClear.forEach((k) => window.localStorage.removeItem(k));
-    } catch {
-      // ignore storage access issues
-    }
-
-    try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-    } catch {
-      // ignore SW issues
-    }
-
-    window.location.reload();
+  private handleResetAndReload = () => {
+    this.setState({ autoRecovering: true });
+    void clearStaleBrowserCachesAndReload({ clearAppLocalStorage: true });
   };
 
   render() {
@@ -68,10 +61,14 @@ export class AppErrorBoundary extends React.Component<
             Rifki&apos;s Notes · Recovery Mode
           </p>
           <h1 className="text-xl font-bold leading-snug">
-            The page ran into a cached data or script error
+            {this.state.autoRecovering
+              ? 'Loading the latest version of Rifki’s Notes...'
+              : 'The page ran into a cached data or script error'}
           </h1>
           <p className="text-sm text-[#476299] leading-relaxed">
-            This usually happens after a new deployment when older browser storage or cached scripts conflict with the latest version.
+            {this.state.autoRecovering
+              ? 'Refreshing cached app scripts automatically while keeping your saved offline PDFs.'
+              : 'This usually happens after a new deployment when older browser storage or cached scripts conflict with the latest version.'}
           </p>
           {this.state.errorMessage && (
             <p className="text-xs font-mono bg-[#eef4ff] border border-[#cfe0fc] rounded-lg px-3 py-2 text-[#1e3a7a] break-words">
@@ -88,7 +85,7 @@ export class AppErrorBoundary extends React.Component<
             </button>
             <button
               type="button"
-              onClick={() => void this.handleResetAndReload()}
+              onClick={this.handleResetAndReload}
               className="px-4 py-2 text-sm font-semibold rounded-xl bg-white text-[#0f2557] border-2 border-[#0f2557] cursor-pointer"
             >
               Reset Local Cache &amp; Reload

@@ -37,6 +37,7 @@ import { TransformationDiagrams } from './TransformationDiagrams';
 import { TopicIllustrations } from './TopicIllustrations';
 import { getKeyFindingsForNote, highlightImportantText } from '../utils/noteKeyFindings';
 import { getActiveSubjectVfxVariant, triggerSakugaBurst } from '../utils/sakugaVfx';
+import { importWithChunkRecovery } from '../utils/chunkRecovery';
 
 interface NotesViewProps {
   subject: SubjectCode;
@@ -87,10 +88,17 @@ export const NotesView: React.FC<NotesViewProps> = ({
     let cancelled = false;
     const packsLoader =
       subject === '0606'
-        ? import('../data/topicalPapers0606').then((m) => m.TOPICAL_PAPERS_0606)
-        : import('../data/topicalPapers0580').then((m) => m.TOPICAL_PAPERS_0580);
+        ? importWithChunkRecovery(() => import('../data/topicalPapers0606')).then(
+            (m) => m.TOPICAL_PAPERS_0606
+          )
+        : importWithChunkRecovery(() => import('../data/topicalPapers0580')).then(
+            (m) => m.TOPICAL_PAPERS_0580
+          );
 
-    Promise.all([import('../utils/topicalPapers'), packsLoader])
+    Promise.all([
+      importWithChunkRecovery(() => import('../utils/topicalPapers')),
+      packsLoader,
+    ])
       .then(([{ findTopicalPapersForTopic }, packs]) => {
         if (!cancelled) {
           setMatchingTopicalPacks(findTopicalPapersForTopic(note.id, packs));

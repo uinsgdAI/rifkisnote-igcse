@@ -32,17 +32,22 @@ import {
 import type { MockPaperMode0606 } from '../utils/questionGenerator0606';
 import { MathText } from './MathText';
 import { getActiveSubjectVfxVariant, triggerSakugaBurst } from '../utils/sakugaVfx';
+import { importWithChunkRecovery } from '../utils/chunkRecovery';
 
 const TopicalPastPapersSection = lazy(() =>
-  import('./TopicalPastPapersSection').then((m) => ({
-    default: m.TopicalPastPapersSection,
-  }))
+  importWithChunkRecovery(() =>
+    import('./TopicalPastPapersSection').then((m) => ({
+      default: m.TopicalPastPapersSection,
+    }))
+  )
 );
 
 const MockExamBuilderSection = lazy(() =>
-  import('./MockExamBuilderSection').then((m) => ({
-    default: m.MockExamBuilderSection,
-  }))
+  importWithChunkRecovery(() =>
+    import('./MockExamBuilderSection').then((m) => ({
+      default: m.MockExamBuilderSection,
+    }))
+  )
 );
 
 type CombinedPracticeMode = MockPaperMode | MockPaperMode0606;
@@ -138,7 +143,7 @@ export const PracticeExamView: React.FC<PracticeExamViewProps> = ({
   useEffect(() => {
     if (subject !== '0606' || gen0606Mod) return;
     let cancelled = false;
-    import('../utils/questionGenerator0606')
+    importWithChunkRecovery(() => import('../utils/questionGenerator0606'))
       .then((mod) => {
         if (!cancelled) {
           setGen0606Mod(mod);

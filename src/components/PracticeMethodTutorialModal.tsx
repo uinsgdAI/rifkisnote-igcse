@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, Clock, Layers, PenTool, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, Layers, Lightbulb, PenTool, X } from 'lucide-react';
 import type { PracticeMethodId } from '../utils/practiceSessionEngine';
 
 interface PracticeMethodTutorialModalProps {
@@ -110,6 +110,35 @@ const METHOD_TUTORIALS: MethodTutorialSpec[] = [
       },
     ],
   },
+  {
+    id: 'concepts-why',
+    title: 'Key Concepts & Common "Why?"',
+    shortLabel: 'Concepts & Why?',
+    goal: 'Master first-principles intuition—understand "What is a function?", "What is a logarithm?", and common "Why?" exam questions before memorising rules.',
+    whenToUse: 'Use whenever a formula feels mechanical or you want to lock down conceptual definitions and avoid common exam misconceptions.',
+    steps: [
+      {
+        num: '01.',
+        heading: 'Filter by Key Concepts or Common "Why?"',
+        detail: 'Focus on foundational definitions ("What is...?") or conceptual intuition questions ("Why flip inequality signs?", "Why +c?"), or pick directly by chapter.',
+      },
+      {
+        num: '02.',
+        heading: 'Explain First in Your Own Words',
+        detail: 'Draft your explanation on the left or sketch a diagram on the right scratchpad before revealing the breakdown—active recall beats passive reading.',
+      },
+      {
+        num: '03.',
+        heading: 'Compare Intuition, Exam Rule & Pitfalls',
+        detail: 'Inspect the everyday intuition, exact Cambridge mark-scheme definition, concrete Example vs Non-Example, and common exam traps.',
+      },
+      {
+        num: '04.',
+        heading: 'Jump Straight to Exam Practice',
+        detail: 'Practice problems on that exact topic via Blank Solve, review Study Notes, or save the concept into your 48-Hour Retrieval queue.',
+      },
+    ],
+  },
 ];
 
 export const PracticeMethodTutorialModal: React.FC<PracticeMethodTutorialModalProps> = ({
@@ -145,6 +174,7 @@ export const PracticeMethodTutorialModal: React.FC<PracticeMethodTutorialModalPr
   const renderMethodIcon = (id: PracticeMethodId) => {
     if (id === 'blank-solve') return <PenTool className="w-3.5 h-3.5 text-[var(--sk-pri)] shrink-0" />;
     if (id === 'pyramid-build') return <Layers className="w-3.5 h-3.5 text-[var(--sk-acc)] shrink-0" />;
+    if (id === 'concepts-why') return <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />;
     return <Clock className="w-3.5 h-3.5 text-[var(--sk-pri)] shrink-0" />;
   };
 
@@ -172,7 +202,7 @@ export const PracticeMethodTutorialModal: React.FC<PracticeMethodTutorialModalPr
               id="practice-tutorial-title"
               className="font-display text-lg sm:text-xl font-extrabold text-[var(--sk-ink)] text-balance"
             >
-              Guide to 3 Active Learning Methods
+              Guide to 4 Active Learning Methods
             </h2>
           </div>
 
@@ -192,7 +222,7 @@ export const PracticeMethodTutorialModal: React.FC<PracticeMethodTutorialModalPr
           <div
             role="tablist"
             aria-label="Choose method tutorial"
-            className="grid grid-cols-3 sk-tabs w-full"
+            className="grid grid-cols-2 sm:grid-cols-4 sk-tabs w-full"
           >
             {METHOD_TUTORIALS.map((spec) => (
               <button

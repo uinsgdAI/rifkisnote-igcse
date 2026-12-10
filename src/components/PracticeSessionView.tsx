@@ -39,8 +39,10 @@ import {
   buildRetrievalSummaryCounts,
   classifyRetrievalItem,
   complete48hRetrievalAttempt,
+  getConceptualQuestions,
   getEffectiveNowMs,
   getPyramidChapterKey,
+  getRelatedConceptsForTopic,
   getSubtopicForQuestion,
   getTargetDifficultyForRetrieval,
   loadPracticeWorkspacePrefs,
@@ -56,6 +58,8 @@ import {
   togglePyramidFreeAscent,
   writePracticeTutorialSeen,
   type BlankDifficultyFilter,
+  type ConceptQuestionKind,
+  type ConceptualQuestionItem,
   type DifficultyLevel,
   type PracticeMethodId,
   type PracticeSourceFilter,
@@ -142,6 +146,10 @@ const ORIGIN_META: Record<
     label: 'Study Notes',
     badgeClass: 'border-[var(--sk-line)] bg-[var(--sk-chip)] text-[var(--sk-ink)]',
   },
+  'concept-why': {
+    label: 'Concept & "Why?"',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-950',
+  },
 };
 
 const DIFFICULTY_META: Record<
@@ -161,6 +169,30 @@ const DIFFICULTY_META: Record<
     badgeClass: 'border-rose-200 bg-rose-50 text-rose-900',
   },
 };
+
+function formatPlainConceptTitle(raw: string): string {
+  return raw
+    .replace(/\$/g, '')
+    .replace(/\\overrightarrow\{([^}]*)\}/g, '$1')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\sin/g, 'sin')
+    .replace(/\\cos/g, 'cos')
+    .replace(/\\log_a/g, 'log_a')
+    .replace(/\\le/g, '≤')
+    .replace(/\\ge/g, '≥')
+    .replace(/\\ne/g, '≠')
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\^\\circ/g, '°')
+    .replace(/\{\}/g, '')
+    .replace(/\\,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   subject,
@@ -267,6 +299,15 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
   const [activeRetrievalItem, setActiveRetrievalItem] = useState<RetrievalItemRecord | null>(null);
   const [retrievalAttempt, setRetrievalAttempt] = useState(1);
 
+  // Concepts & Common "Why?" state
+  const [conceptChapterFilter, setConceptChapterFilter] = useState<number | 'all'>('all');
+  const [conceptKindFilter, setConceptKindFilter] = useState<'all' | ConceptQuestionKind>('all');
+  const [conceptSearch, setConceptSearch] = useState('');
+  const [selectedConceptId, setSelectedConceptId] = useState<string | null>(null);
+  const [conceptAttemptNote, setConceptAttemptNote] = useState('');
+  const [conceptRevealed, setConceptRevealed] = useState(false);
+  const [conceptAuditSaved, setConceptAuditSaved] = useState<SelfAuditOutcome | null>(null);
+
   // Shared active workspace form state (per current question)
   const [knownsText, setKnownsText] = useState('');
   const [strategyText, setStrategyText] = useState('');
@@ -283,6 +324,49 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
     setAuditSaved(null);
     questionStartMsRef.current = Date.now();
   };
+
+  const filteredConcepts = useMemo(() => {
+    const matches = getConceptualQuestions(subject, {
+      chapterId: conceptChapterFilter,
+      kind: conceptKindFilter,
+      search: conceptSearch,
+    });
+    if (matches.length > 0) return matches;
+    if (conceptChapterFilter !== 'all' || conceptKindFilter !== 'all' || conceptSearch.trim()) {
+      return matches;
+    }
+    return getConceptualQuestions(subject);
+  }, [subject, conceptChapterFilter, conceptKindFilter, conceptSearch]);
+
+  const activeConceptIndex = useMemo(() => {
+    if (filteredConcepts.length === 0) return 0;
+    if (selectedConceptId) {
+      const idx = filteredConcepts.findIndex((c) => c.id === selectedConceptId);
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  }, [filteredConcepts, selectedConceptId]);
+
+  const activeConcept: ConceptualQuestionItem | null =
+    filteredConcepts[activeConceptIndex] ?? null;
+
+  useEffect(() => {
+    setConceptAttemptNote('');
+    setConceptRevealed(false);
+    setConceptAuditSaved(null);
+    questionStartMsRef.current = Date.now();
+  }, [activeConcept?.id]);
+
+  // Reset concept chapter filter cleanly if switching between 0580 and 0606
+  useEffect(() => {
+    if (
+      conceptChapterFilter !== 'all' &&
+      !syllabus.some((c) => c.id === conceptChapterFilter)
+    ) {
+      setConceptChapterFilter('all');
+    }
+    setSelectedConceptId(null);
+  }, [subject, syllabus, conceptChapterFilter]);
 
   // Current chapter pyramid data
   const pyramidKey = getPyramidChapterKey(subject, activeChapter?.id ?? 1);
@@ -475,7 +559,21 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
     () =>
       activeProblemView
         ? getSubtopicForQuestion(subject, activeProblemView.question.topicId)
-        : undefined,
+        : activeConcept
+          ? getSubtopicForQuestion(subject, activeConcept.topicId)
+          : undefined,
+    [activeProblemView, activeConcept, subject]
+  );
+
+  const relatedTopicConcepts = useMemo(
+    () =>
+      activeProblemView
+        ? getRelatedConceptsForTopic(
+            subject,
+            activeProblemView.question.topicId,
+            activeProblemView.question.chapterId
+          )
+        : [],
     [activeProblemView, subject]
   );
 
@@ -642,11 +740,11 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
             </p>
           </div>
 
-          {/* 3-Method Segmented Switcher */}
+          {/* 4-Method Segmented Switcher */}
           <div
             role="tablist"
             aria-label="Practice Session methods"
-            className="grid grid-cols-3 sm:inline-flex items-center w-full sm:w-auto sk-tabs self-start lg:self-auto"
+            className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto sk-tabs self-start lg:self-auto"
           >
             <button
               type="button"
@@ -672,6 +770,19 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
             >
               <Layers className="w-3.5 h-3.5 text-[var(--sk-acc)] shrink-0" />
               <span>Pyramid Build</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMethod === 'concepts-why'}
+              data-active={activeMethod === 'concepts-why'}
+              data-testid="method-tab-concepts-why"
+              onClick={() => handleSelectMethod('concepts-why')}
+              className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-bold sk-tab cursor-pointer whitespace-nowrap"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>Concepts &amp; Why?</span>
             </button>
 
             <button
@@ -799,10 +910,11 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                     }}
                     className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[225px]"
                   >
-                    <option value="all">Mixed (Papers + Generated + Notes)</option>
+                    <option value="all">Mixed (Papers + Generated + Notes + Why?)</option>
                     <option value="topical-past-paper">Topical &amp; Past Papers</option>
                     <option value="generated">Generated Variants</option>
                     <option value="notes">Study Notes &amp; Guides</option>
+                    <option value="concept-why">Key Concepts &amp; &quot;Why?&quot;</option>
                   </select>
                 </label>
 
@@ -879,6 +991,78 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                   {retrievalCounts.dueCount} ready to test · {retrievalCounts.coolingCount} cooling (48h) · {retrievalCounts.retainedCount} retained
                 </span>
               </div>
+            )}
+
+            {activeMethod === 'concepts-why' && (
+              <>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sk-dim)]">
+                  <span>Chapter</span>
+                  <select
+                    aria-label="Filter chapter for Concepts and Why"
+                    data-testid="concept-chapter-filter"
+                    value={String(conceptChapterFilter)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setConceptChapterFilter(val === 'all' ? 'all' : Number(val));
+                      setSelectedConceptId(null);
+                    }}
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[215px]"
+                  >
+                    <option value="all">All {subject} Chapters</option>
+                    {syllabus.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        Ch {ch.id}: {ch.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sk-dim)]">
+                  <span>Type</span>
+                  <select
+                    aria-label="Filter Key Concepts vs Common Why questions"
+                    data-testid="concept-kind-filter"
+                    value={conceptKindFilter}
+                    onChange={(e) => {
+                      setConceptKindFilter(e.target.value as 'all' | ConceptQuestionKind);
+                      setSelectedConceptId(null);
+                    }}
+                    className="sk-input px-2.5 py-1.5 text-xs font-semibold max-w-[225px]"
+                  >
+                    <option value="all">All (Key Concepts + Why?)</option>
+                    <option value="key-concept">Key Concepts (&quot;What is...?&quot;)</option>
+                    <option value="common-why">Common &quot;Why?&quot; Questions</option>
+                  </select>
+                </label>
+
+                <input
+                  type="search"
+                  aria-label="Search Key Concepts and Why questions"
+                  data-testid="concept-search-input"
+                  value={conceptSearch}
+                  onChange={(e) => {
+                    setConceptSearch(e.target.value);
+                    setSelectedConceptId(null);
+                  }}
+                  placeholder="Search e.g. function, log, +c..."
+                  className="sk-input px-2.5 py-1.5 text-xs w-full sm:w-52"
+                />
+
+                {filteredConcepts.length > 1 && (
+                  <button
+                    type="button"
+                    data-testid="concept-next-btn"
+                    onClick={() => {
+                      const nextIdx = (activeConceptIndex + 1) % filteredConcepts.length;
+                      setSelectedConceptId(filteredConcepts[nextIdx].id);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold sk-btn-secondary cursor-pointer whitespace-nowrap"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                    <span>Next Concept</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -1536,6 +1720,39 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
                             <MathText text={activeSubtopic.commonMistakes[0]} />
                           </div>
                         )}
+
+                        {relatedTopicConcepts.length > 0 && (
+                          <div
+                            data-testid="study-notes-concept-bridge"
+                            className="rounded-lg border border-amber-200 bg-white px-2.5 py-2 space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-extrabold text-[var(--sk-ink)]">
+                                Core Intuition &amp; &quot;Why?&quot; ·{' '}
+                                <MathText text={relatedTopicConcepts[0].shortTitle} />
+                              </span>
+                              <button
+                                type="button"
+                                data-testid="open-related-concept-btn"
+                                onClick={() => {
+                                  const match = relatedTopicConcepts[0];
+                                  setConceptChapterFilter('all');
+                                  setConceptKindFilter('all');
+                                  setConceptSearch('');
+                                  setSelectedConceptId(match.id);
+                                  handleSelectMethod('concepts-why');
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold sk-btn-subtle cursor-pointer whitespace-nowrap"
+                              >
+                                <Lightbulb className="w-3 h-3 text-amber-600" />
+                                <span>Explore in Concepts &amp; Why?</span>
+                              </button>
+                            </div>
+                            <div className="text-[11px] text-[var(--sk-body)] leading-relaxed">
+                              <MathText text={relatedTopicConcepts[0].keyTakeaway} />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1617,6 +1834,350 @@ export const PracticeSessionView: React.FC<PracticeSessionViewProps> = ({
               paperPattern={prefs.paperPattern}
               onChangePaperPattern={handleChangePattern}
               titleLabel={activeProblemView.titleLabel}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Method 4: Key Concepts & Common "Why?" Two-Zone Stage */}
+      {activeMethod === 'concepts-why' && (
+        <section
+          data-testid="concepts-why-stage"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        >
+          <div className="lg:col-span-5 space-y-3.5">
+            {/* Topic Picker / Navigator */}
+            <div className="sk-card p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--sk-ink)]">
+                  Concept Deck ({filteredConcepts.length}{' '}
+                  {filteredConcepts.length === 1 ? 'prompt' : 'prompts'})
+                </span>
+                {filteredConcepts.length > 0 && (
+                  <span className="text-xs font-mono font-semibold text-[var(--sk-dim)] tabular-nums">
+                    {activeConceptIndex + 1} / {filteredConcepts.length}
+                  </span>
+                )}
+              </div>
+
+              {filteredConcepts.length > 0 ? (
+                <select
+                  aria-label="Select Key Concept or Common Why prompt"
+                  data-testid="concept-item-select"
+                  value={activeConcept?.id ?? ''}
+                  onChange={(e) => setSelectedConceptId(e.target.value)}
+                  className="w-full sk-input px-2.5 py-2 text-xs font-semibold"
+                >
+                  {filteredConcepts.map((item, idx) => (
+                    <option key={item.id} value={item.id}>
+                      {idx + 1}. [{item.topicId}] {formatPlainConceptTitle(item.shortTitle)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="py-3 text-xs text-[var(--sk-dim)] space-y-2">
+                  <p>No concept prompts match your current search or filters.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConceptChapterFilter('all');
+                      setConceptKindFilter('all');
+                      setConceptSearch('');
+                      setSelectedConceptId(null);
+                    }}
+                    className="px-3 py-1.5 text-xs font-bold sk-btn-secondary cursor-pointer"
+                  >
+                    Reset Concept Filters
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {activeConcept && (
+              <>
+                {/* Conceptual Prompt Card */}
+                <article className="sk-card p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--sk-dim)]">
+                    <span>
+                      {subject} · Topic {activeConcept.topicId} · {activeConcept.tier}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-sans text-[11px] font-bold ${
+                        activeConcept.kind === 'key-concept'
+                          ? 'border-indigo-200 bg-indigo-50 text-indigo-900'
+                          : 'border-amber-200 bg-amber-50 text-amber-950'
+                      }`}
+                    >
+                      <Lightbulb className="w-3 h-3 shrink-0" />
+                      <span>
+                        {activeConcept.kind === 'key-concept'
+                          ? 'Key Concept'
+                          : 'Common "Why?"'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="text-xs font-semibold text-[var(--sk-dim)]">
+                    <MathText text={activeConcept.topicTitle} />
+                  </div>
+
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[var(--sk-ink)] leading-snug">
+                    <MathText text={activeConcept.shortTitle} />
+                  </h2>
+
+                  <div className="text-sm font-medium text-[var(--sk-ink)] leading-relaxed pt-0.5">
+                    <MathText text={activeConcept.question} />
+                  </div>
+                </article>
+
+                {/* Active Recall Before Reveal */}
+                <section className="sk-card p-4 space-y-3">
+                  <div className="space-y-0.5">
+                    <h3 className="font-display text-sm font-extrabold text-[var(--sk-ink)]">
+                      Explain First (Active Recall)
+                    </h3>
+                    <p className="text-xs text-[var(--sk-dim)]">
+                      State the rule in your own words or sketch an example/diagram on the right before revealing the breakdown.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeConcept.strategyTags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() =>
+                          setConceptAttemptNote((prev) => {
+                            if (prev.toLowerCase().includes(tag.toLowerCase())) return prev;
+                            return prev.trim() ? `${prev.trim()} · ${tag}` : tag;
+                          })
+                        }
+                        className="px-2 py-1 text-[11px] font-semibold rounded-lg border border-[var(--sk-line)] bg-[var(--sk-surface)] text-[var(--sk-ink)] hover:bg-[var(--sk-chip)] cursor-pointer"
+                      >
+                        + {tag}
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    id="concept-attempt-note"
+                    data-testid="concept-attempt-textarea"
+                    rows={3}
+                    value={conceptAttemptNote}
+                    onChange={(e) => setConceptAttemptNote(e.target.value)}
+                    placeholder="In your own words: why does this hold, or what example / counter-example proves it?"
+                    className="w-full sk-input px-3 py-2 text-xs sm:text-sm leading-snug resize-y"
+                  />
+
+                  {!conceptRevealed ? (
+                    <button
+                      type="button"
+                      data-testid="reveal-concept-btn"
+                      onClick={() => setConceptRevealed(true)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold sk-btn-primary cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>Reveal Intuition &amp; Exam Rule</span>
+                    </button>
+                  ) : (
+                    <div
+                      data-testid="concept-explanation-panel"
+                      className="pt-3 border-t border-[var(--sk-line)] space-y-3"
+                    >
+                      <div className="p-3 rounded-xl bg-[var(--sk-chip)] border border-[var(--sk-line)] text-xs text-[var(--sk-ink)] leading-relaxed">
+                        <div className="font-extrabold text-[var(--sk-pri)] uppercase tracking-wide text-[10px] mb-1">
+                          Key Takeaway
+                        </div>
+                        <MathText text={activeConcept.keyTakeaway} />
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[var(--sk-surface)] border border-[var(--sk-line)] text-xs text-[var(--sk-body)] leading-relaxed space-y-1">
+                        <div className="font-extrabold text-[var(--sk-ink)]">
+                          1. Everyday Intuition
+                        </div>
+                        <MathText text={activeConcept.intuition} />
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[var(--sk-surface)] border border-[var(--sk-line)] text-xs text-[var(--sk-body)] leading-relaxed space-y-1">
+                        <div className="font-extrabold text-[var(--sk-ink)]">
+                          2. Formal Rule &amp; Exam Definition
+                        </div>
+                        <MathText text={activeConcept.formalRule} />
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-950 leading-relaxed space-y-1">
+                        <div className="font-extrabold">
+                          3. Example vs Non-Example
+                        </div>
+                        <MathText text={activeConcept.contrastExample} />
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed space-y-1">
+                        <div className="font-extrabold">
+                          4. Common Misconception Avoided
+                        </div>
+                        <MathText text={activeConcept.commonMisconception} />
+                      </div>
+
+                      {/* Bridge Actions -> Practice Problem / Full Notes */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          data-testid="concept-practice-blank-btn"
+                          onClick={() => {
+                            setBlankFilterChapter(activeConcept.chapterId);
+                            setPrefs((prev) => ({
+                              ...prev,
+                              method: 'blank-solve',
+                              sourceFilter: 'all',
+                              chapterBySubject: {
+                                ...prev.chapterBySubject,
+                                [subject]: activeConcept.chapterId,
+                              },
+                              topicBySubject: {
+                                ...prev.topicBySubject,
+                                [subject]: activeConcept.topicId,
+                              },
+                            }));
+                            setBlankAttempt(1);
+                            onNavigate({
+                              view: 'practice-session',
+                              subject,
+                              method: 'blank-solve',
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold sk-btn-primary cursor-pointer"
+                        >
+                          <PenTool className="w-3.5 h-3.5" />
+                          <span>Practice Topic {activeConcept.topicId}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="concept-review-notes-btn"
+                          onClick={() =>
+                            onNavigate({
+                              view: 'notes',
+                              subject,
+                              chapterId: activeConcept.chapterId,
+                              topicId: activeConcept.topicId,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold sk-btn-subtle cursor-pointer"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                          <span>Review Full Notes</span>
+                        </button>
+                      </div>
+
+                      {/* Self-Audit into 48h Retrieval */}
+                      <div className="space-y-2 pt-2 border-t border-[var(--sk-line)]">
+                        <div className="text-xs font-extrabold text-[var(--sk-ink)]">
+                          Concept Audit: Can you explain why this works without peeking?
+                        </div>
+                        <div className="grid grid-cols-1 gap-2">
+                          {AUDIT_OPTIONS.map((opt) => {
+                            const selected = conceptAuditSaved === opt.outcome;
+                            return (
+                              <button
+                                key={opt.outcome}
+                                type="button"
+                                data-testid={`concept-audit-btn-${opt.outcome}`}
+                                onClick={(e) => {
+                                  const elapsedSec = Math.max(
+                                    25,
+                                    Math.round((Date.now() - questionStartMsRef.current) / 1000)
+                                  );
+                                  setConceptAuditSaved(opt.outcome);
+                                  if (opt.outcome === 'mastered') {
+                                    triggerSakugaBurst(
+                                      e,
+                                      getActiveSubjectVfxVariant('primary'),
+                                      'CLEAR!'
+                                    );
+                                    onClearWeakTopic?.(activeConcept.topicId);
+                                  } else if (opt.outcome === 'gap') {
+                                    onFlagWeakTopics?.([activeConcept.topicId]);
+                                  }
+                                  onRecordStudyActivity?.({
+                                    subject,
+                                    title: `Concept & Why (${activeConcept.topicId}): ${formatPlainConceptTitle(activeConcept.shortTitle)}`,
+                                    mode: 'concepts-why',
+                                    durationSeconds: elapsedSec,
+                                    scorePct:
+                                      opt.outcome === 'mastered'
+                                        ? 100
+                                        : opt.outcome === 'slip'
+                                          ? 70
+                                          : 35,
+                                  });
+                                  setRetrievalStore((prev) =>
+                                    scheduleTopicFor48hRetrieval(prev, {
+                                      subject,
+                                      chapterId: activeConcept.chapterId,
+                                      topicId: activeConcept.topicId,
+                                      topicTitle: activeConcept.topicTitle,
+                                      questionPrompt: activeConcept.question,
+                                      sourceRef: activeConcept.shortTitle,
+                                      outcome: opt.outcome,
+                                      reasoningNote: conceptAttemptNote.trim(),
+                                    })
+                                  );
+                                  onShowToast?.(
+                                    `Concept ${activeConcept.topicId} saved to the 48-Hour Retrieval queue.`
+                                  );
+                                }}
+                                className={`text-left px-3 py-2 rounded-xl border-2 transition-colors cursor-pointer ${
+                                  selected
+                                    ? `${opt.toneClass} ring-2 ring-[var(--sk-ink)]`
+                                    : opt.toneClass
+                                }`}
+                              >
+                                <div className="text-xs font-extrabold">{opt.label}</div>
+                                <div className="text-[11px] opacity-85">{opt.detail}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {conceptAuditSaved && filteredConcepts.length > 1 && (
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="text-xs font-semibold text-emerald-800">
+                              Saved &amp; scheduled for 48h retrieval.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextIdx =
+                                  (activeConceptIndex + 1) % filteredConcepts.length;
+                                setSelectedConceptId(filteredConcepts[nextIdx].id);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold sk-btn-primary cursor-pointer"
+                            >
+                              <span>Next Concept</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </div>
+
+          {/* Right / Bottom Zone: Visual Sketch & Diagram Scratchpad */}
+          <div data-testid="concept-scratchpad-column" className="lg:col-span-7 lg:sticky lg:top-20">
+            <MathScratchpadCanvas
+              storageKey={`ps-concept:${subject}:${activeConcept?.id ?? 'default'}`}
+              paperPattern={prefs.paperPattern}
+              onChangePaperPattern={handleChangePattern}
+              titleLabel={
+                activeConcept
+                  ? `Concept & Why · ${subject} Topic ${activeConcept.topicId}`
+                  : `Concept & Why · ${subject}`
+              }
             />
           </div>
         </section>

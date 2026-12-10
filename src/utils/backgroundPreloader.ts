@@ -53,7 +53,7 @@ export function buildTopicalWarmupQueue(
   return queue;
 }
 
-const PDFJS_WARM_ASSETS = [
+export const PDFJS_WARM_ASSETS = [
   '/pdfjs/wasm/openjpeg.wasm',
   '/pdfjs/wasm/openjpeg_nowasm_fallback.js',
   '/pdfjs/wasm/qcms_bg.wasm',
@@ -94,60 +94,173 @@ function scheduleIdleWork(task: () => void, timeoutMs: number): () => void {
     const idleId = win.requestIdleCallback(task, { timeout: timeoutMs });
     return () => win.cancelIdleCallback?.(idleId);
   }
-  const timer = window.setTimeout(task, Math.min(timeoutMs, 250));
+  const timer = window.setTimeout(task, timeoutMs);
   return () => window.clearTimeout(timer);
+}
+
+function waitIdleDelay(delayMs: number, cancelledRef: () => boolean): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (cancelledRef()) {
+      resolve(false);
+      return;
+    }
+    if (typeof window === 'undefined') {
+      resolve(false);
+      return;
+    }
+    let cancelIdle: (() => void) | null = null;
+    const timer = window.setTimeout(() => {
+      if (cancelledRef()) {
+        resolve(false);
+        return;
+      }
+      cancelIdle = scheduleIdleWork(() => {
+        resolve(!cancelledRef());
+      }, 1500);
+    }, delayMs);
+
+    const checkCancelled = () => {
+      if (cancelledRef()) {
+        window.clearTimeout(timer);
+        cancelIdle?.();
+        resolve(false);
+      }
+    };
+    void checkCancelled;
+  });
 }
 
 export function isDataSaverEnabled(): boolean {
   if (typeof navigator === 'undefined') return false;
   const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean };
+    connection?: { saveData?: boolean; effectiveType?: string };
   };
-  return Boolean(nav.connection?.saveData);
+  if (nav.connection?.saveData) return true;
+  const type = nav.connection?.effectiveType;
+  return type === 'slow-2g' || type === '2g';
+}
+
+export function buildWarmupStagePlan(options: {
+  initialView: string;
+  activeSubject: SubjectCode;
+  dataSaver: boolean;
+  online: boolean;
+  hasActiveTopic: boolean;
+}): {
+  prioritySiblingView: 'notes' | 'dashboard';
+  otherSubject: SubjectCode;
+  shouldWarmPdfEngine: boolean;
+  shouldWarmWasmAssets: boolean;
+  shouldWarmActiveTopicPdfs: boolean;
+} {
+  const activeSubject = options.activeSubject === '0606' ? '0606' : '0580';
+  const otherSubject: SubjectCode = activeSubject === '0580' ? '0606' : '0580';
+  const prioritySiblingView = options.initialView === 'dashboard' ? 'notes' : 'dashboard';
+  const allowNetworkExtras = options.online && !options.dataSaver;
+
+  return {
+    prioritySiblingView,
+    otherSubject,
+    shouldWarmPdfEngine: options.online,
+    shouldWarmWasmAssets: allowNetworkExtras,
+    shouldWarmActiveTopicPdfs: allowNetworkExtras && options.hasActiveTopic,
+  };
 }
 
 export function startBackgroundAppWarmup(options: {
+  initialView?: string;
   activeSubject?: SubjectCode;
   activeTopicId?: string;
-  preloadViews: () => Promise<void>;
+  preloadLightViews: () => Promise<void>;
+  preloadPdfEngine?: () => Promise<void>;
+  preloadOtherSubject?: (subject: SubjectCode) => Promise<void>;
 }): () => void {
   if (typeof window === 'undefined' || warmupStarted) {
     return () => {};
   }
   warmupStarted = true;
   let cancelled = false;
+  const isCancelled = () => cancelled;
 
-  const cancelIdle = scheduleIdleWork(() => {
-    if (cancelled) return;
+  // Defer warmup until AFTER initial Dashboard / Study Notes paint + settle (~900ms idle)
+  const cancelInitialIdle = scheduleIdleWork(() => {
+    void (async () => {
+      if (!(await waitIdleDelay(900, isCancelled))) return;
 
-    // 1. Preload JS route/modal chunks & shared PDF.js worker
-    void options.preloadViews().catch(() => undefined);
+      const plan = buildWarmupStagePlan({
+        initialView: options.initialView || 'notes',
+        activeSubject: options.activeSubject || '0580',
+        dataSaver: isDataSaverEnabled(),
+        online: typeof navigator === 'undefined' || navigator.onLine !== false,
+        hasActiveTopic: Boolean(options.activeTopicId),
+      });
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return;
-    }
+      // Stage 1: Lightweight UI views + sibling syllabus/view chunks (no PDF engine blocking)
+      try {
+        await options.preloadLightViews();
+      } catch {
+        // ignore transient UI preload failures
+      }
+      if (cancelled) return;
 
-    // 2. Warm essential PDF.js WASM decoders
-    for (const assetUrl of PDFJS_WARM_ASSETS) {
-      void fetch(assetUrl, { cache: 'force-cache' }).catch(() => undefined);
-    }
+      // Quietly warm the other subject syllabus (0580 <-> 0606) during Stage 1->2 transition
+      if (options.preloadOtherSubject && !isDataSaverEnabled()) {
+        if (!(await waitIdleDelay(450, isCancelled))) return;
+        try {
+          await options.preloadOtherSubject(plan.otherSubject);
+        } catch {
+          // ignore
+        }
+      }
 
-    // 3. Respect Data Saver and skip PDF prefetching when enabled or when no topic is active
-    if (isDataSaverEnabled() || !options.activeTopicId) {
-      return;
-    }
+      if (!plan.shouldWarmPdfEngine || cancelled) return;
 
-    const activeSubject = options.activeSubject || '0580';
-    if (activeSubject !== '0580') {
-      return;
-    }
+      // Stage 2: Heavy PDF engine (PastPapersView + 1.27MB pdf.worker + WASM) AFTER UI views are ready
+      if (!(await waitIdleDelay(900, isCancelled))) return;
+      if (warmupPaused) {
+        await waitWhileBackgroundWarmupPaused();
+      }
+      if (hasActiveHighPriorityPdfFetch()) {
+        await waitForHighPriorityPdfFetches();
+      }
+      if (cancelled) return;
 
-    const activeTopicId = options.activeTopicId;
+      if (options.preloadPdfEngine) {
+        try {
+          await options.preloadPdfEngine();
+        } catch {
+          // ignore
+        }
+      }
 
-    void import('../data/topicalPapers0580')
-      .then(async ({ TOPICAL_PAPERS_0580 }) => {
+      if (plan.shouldWarmWasmAssets && !cancelled) {
+        for (const assetUrl of PDFJS_WARM_ASSETS) {
+          if (cancelled) return;
+          if (warmupPaused) {
+            await waitWhileBackgroundWarmupPaused();
+          }
+          try {
+            await fetch(assetUrl, { cache: 'force-cache' });
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      // Stage 3: Active topic Q+A topical PDFs (lowest background priority)
+      if (!plan.shouldWarmActiveTopicPdfs || cancelled || !options.activeTopicId) {
+        return;
+      }
+      const activeSubject = options.activeSubject || '0580';
+      if (activeSubject !== '0580') {
+        return;
+      }
+      if (!(await waitIdleDelay(600, isCancelled))) return;
+
+      try {
+        const { TOPICAL_PAPERS_0580 } = await import('../data/topicalPapers0580');
         if (cancelled) return;
-        const queue = buildTopicalWarmupQueue(TOPICAL_PAPERS_0580, activeTopicId);
+        const queue = buildTopicalWarmupQueue(TOPICAL_PAPERS_0580, options.activeTopicId);
         for (const item of queue) {
           if (cancelled) return;
           if (warmupPaused) {
@@ -168,12 +281,14 @@ export function startBackgroundAppWarmup(options: {
             // ignore transient background prefetch errors silently
           }
         }
-      })
-      .catch(() => undefined);
-  }, 200);
+      } catch {
+        // ignore
+      }
+    })();
+  }, 1400);
 
   return () => {
     cancelled = true;
-    cancelIdle();
+    cancelInitialIdle();
   };
 }
