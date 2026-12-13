@@ -67,6 +67,10 @@ import {
   type StrokeWidthPresetId,
 } from '../utils/pdfAnnotations';
 import { loadPdfDocumentFast } from '../utils/pdfJsCache';
+import {
+  canUseScrollerHover,
+  shouldAutoHideScroller,
+} from '../utils/scrollerVisibility';
 import { SakugaSlider } from './SakugaSlider';
 
 interface PdfAnnotatorProps {
@@ -951,6 +955,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     Record<number, { pdfCanvas: HTMLCanvasElement | null; drawCanvas: HTMLCanvasElement | null }>
   >({});
 
+  const railRef = useRef<HTMLDivElement | null>(null);
   const scrollRafRef = useRef<number | null>(null);
 
   const clearRailHideTimer = useCallback(() => {
@@ -963,11 +968,24 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   const scheduleRailHide = useCallback(() => {
     clearRailHideTimer();
     railHideTimerRef.current = window.setTimeout(() => {
-      if (!draggingRailRef.current.active && !isRailMouseHoverRef.current) {
+      railHideTimerRef.current = null;
+      const supportsFineHover =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const railStillHovered = Boolean(railRef.current?.matches?.(':hover'));
+      if (
+        shouldAutoHideScroller({
+          isDragging: draggingRailRef.current.active,
+          isHoveringAside: isRailMouseHoverRef.current,
+          asideStillHovered: railStillHovered,
+          supportsFineHover,
+        })
+      ) {
+        isRailMouseHoverRef.current = false;
         setIsRailVisible(false);
       }
-      railHideTimerRef.current = null;
-    }, 1400);
+    }, 1200);
   }, [clearRailHideTimer]);
 
   const revealRailTemporarily = useCallback(() => {
@@ -1456,8 +1474,22 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     syncScrollMetrics();
   }, [revealRailTemporarily, syncScrollMetrics]);
 
+  const handleRailWakeEnter = (e: React.PointerEvent<HTMLElement>) => {
+    const fineHover =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!canUseScrollerHover(e.pointerType, fineHover)) return;
+    revealRailTemporarily();
+  };
+
   const handleRailMouseEnter = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse') return;
+    if (!isRailVisible) return;
+    const fineHover =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!canUseScrollerHover(e.pointerType, fineHover)) return;
     isRailMouseHoverRef.current = true;
     revealRailTemporarily();
   };
@@ -2515,12 +2547,14 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
             <>
               <div
                 aria-hidden="true"
-                onPointerEnter={handleRailMouseEnter}
+                onPointerEnter={handleRailWakeEnter}
+                onPointerLeave={handleRailMouseLeave}
                 className={`hidden md:block absolute top-3 bottom-3 w-3 z-10 ${
                   railSide === 'left' ? 'left-0' : 'right-0'
                 }`}
               />
               <div
+                ref={railRef}
                 data-testid="pdf-scroll-rail"
                 data-visible={isRailVisible ? 'true' : 'false'}
                 data-rail-side={railSide}
