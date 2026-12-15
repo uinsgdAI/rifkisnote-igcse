@@ -180,18 +180,20 @@ export const CHAPTER_4_NOTES_0606: SubtopicNote[] = [
       },
     ],
     stepByStepMethod: [
-      'Find all $x$-intercepts by setting each linear factor equal to zero, and note any repeated root $(x - r)^2$.',
-      'Find the $y$-intercept by substituting $x = 0$.',
-      'Check end behaviour as $x \\to +\\infty$ from the sign of the leading coefficient $a$.',
-      'To solve $f(x) \\ge 0$ or $f(x) < 0$, read the $x$-intervals where your sketch is above or below the $x$-axis.',
+      'Find all $x$-intercepts by setting each linear factor equal to zero — simple factor $(x - \\alpha)$ crosses, squared factor $(x - \\beta)^2$ touches and bounces tangentially.',
+      'Find the $y$-intercept by substituting $x = 0$, and determine end behaviour ($+a > 0$: $\\swarrow\\to\\nearrow$; $-a < 0$: $\\nwarrow\\to\\searrow$).',
+      'To FIND the equation of a given cubic graph: build $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (or $k(x - \\alpha)(x - \\beta)^2$ if touching at $\\beta$), then substitute an extra marked point such as $(0, y_0)$ to calculate $k$.',
+      'For $y = |f(x)|$: first sketch $y = f(x)$, then reflect every region with $y < 0$ upward across the $x$-axis creating sharp V-cusps at simple roots while keeping $y \\ge 0$ unchanged.',
+      'To solve $f(x) \\ge d$ or $f(x) < d$: if $d = 0$, read intervals directly from your factored sketch; if $d \\ne 0$, expand $f(x) - d = 0$ and re-factorise (Factor Theorem) to locate the new crossing points.',
     ],
     rapidSummary: [
-      { rule: 'Positive cubic ($a > 0$)', detail: 'Starts bottom-left ($-\\infty$) and finishes top-right ($+\\infty$).' },
-      { rule: 'Negative cubic ($a < 0$)', detail: 'Starts top-left ($+\\infty$) and finishes bottom-right ($-\\infty$).' },
-      { rule: 'Repeated factor $(x-r)^2$', detail: 'Graph touches the $x$-axis at $x = r$ without crossing.' },
+      { rule: 'Find equation from sketch', detail: 'Write $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (or $(x - \\beta)^2$ at a bounce), then plug in $(0, y_0)$ to find $k$.' },
+      { rule: 'Positive vs negative cubic', detail: '$k > 0$ rises $\\swarrow\\nearrow$; $k < 0$ falls $\\nwarrow\\searrow$ (watch brackets like $(2 - x) = -(x - 2)$!).' },
+      { rule: 'Modulus $|f(x)|$ cusps', detail: 'Every portion below the $x$-axis flips above it, forming sharp V-corners at simple roots.' },
     ],
     coreObjectives: [
       'Sketch the graphs of cubic polynomials and their moduli, when given as a product of three linear factors.',
+      'Recover a cubic equation $f(x) = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ from its sketch (including repeated roots and vertical scale $k$).',
       'Solve graphically or algebraically cubic inequalities of the form $f(x) \\ge d$, $f(x) > d$, $f(x) \\le d$ and $f(x) < d$ where $f(x)$ is a product of three linear factors.',
     ],
     extendedObjectives: [],
@@ -200,11 +202,28 @@ export const CHAPTER_4_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Solving Cubic Inequalities Cleanly',
-        body: 'Once $f(x) = (x + 2)(x - 1)(x - 4)$ is sketched (crosses at $-2, 1, 4$, rising on the far right), the curve lies on or above the $x$-axis on two intervals: $-2 \\le x \\le 1$ and $x \\ge 4$. Avoid multiplying out into expanded cubic form unless you are shifting by a non-zero constant $d$.',
+        heading: 'How to Find the Equation of a Cubic Graph (or $|f(x)|$ Sketch) Step-by-Step',
+        body: 'Step 1: Read every $x$-intercept from the diagram. If the curve crosses at $\\alpha, \\beta, \\gamma$, start with $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$. If the curve crosses at $\\alpha$ and **touches (bounces)** on the $x$-axis at $\\beta$, write $y = k(x - \\alpha)(x - \\beta)^2$. Step 2: Substitute the $y$-intercept $(0, y_0)$ or another labelled coordinate $(x_1, y_1)$ to solve for the vertical stretch factor $k$. Never assume $k = 1$! Step 3: Check the sign of $k$ matches the far-right arrow (note: on $y = |f(x)|$ graphs both tails point upward, so check whether $f(x)$ before modulus has $k > 0$ or $k < 0$ via a point or the sign stated in the question). Step 4: Expand only if the question specifically asks for $ax^3 + bx^2 + cx + d$.',
+      },
+      {
+        heading: 'Sketching $y = |f(x)|$ & Solving Cubic Inequalities Cleanly',
+        body: 'Always draw the normal cubic $y = f(x)$ lightly first with all $x$-intercepts, $y$-intercept, and end behaviour. Next, reflect ONLY the negative portions ($f(x) < 0$) across the $x$-axis so they bounce sharply into V-cusps on the $x$-axis, and scale the $y$-intercept to $|f(0)|$. For inequalities like $(x + 2)(x - 1)(x - 4) \\ge 0$, read the $x$-intervals where your unreflected curve sits on or above the $x$-axis: $-2 \\le x \\le 1$ and $x \\ge 4$. Avoid expanding into $x^3 + \\dots$ unless shifting by a non-zero constant $d$.',
       },
     ],
     workedExamples: [
+      {
+        title: 'Finding a cubic equation from x-intercepts, a bounce root & y-intercept',
+        question: 'A cubic curve crosses the $x$-axis at $(-1, 0)$, touches the $x$-axis at $(2, 0)$, and passes through $(0, -8)$. Find its equation in the form $y = ax^3 + bx^2 + cx + d$.',
+        marks: 4,
+        steps: [
+          'Simple root at $x = -1$ gives $(x + 1)$; tangent bounce at $x = 2$ gives $(x - 2)^2$. So $y = k(x + 1)(x - 2)^2$.',
+          'Substitute $(0, -8)$: $-8 = k(0 + 1)(0 - 2)^2 = 4k \\implies k = -2$.',
+          'Expand $(x - 2)^2 = x^2 - 4x + 4$, then multiply by $(x + 1)$: $x^3 - 3x^2 + 4$.',
+          'Multiply by $k = -2$: $y = -2x^3 + 6x^2 - 8$.',
+        ],
+        answer: '$y = -2x^3 + 6x^2 - 8$',
+        markSchemeNotes: 'M1 writing $k(x+1)(x-2)^2$, M1 solving $k = -2$, M1 expanding, A1 for $-2x^3 + 6x^2 - 8$.',
+      },
       {
         title: 'Sketching a cubic with a repeated factor and solving an inequality',
         question: 'Solve the cubic inequality $(x + 1)(x - 2)^2 > 0$.',
@@ -219,10 +238,11 @@ export const CHAPTER_4_NOTES_0606: SubtopicNote[] = [
       },
     ],
     commonMistakes: [
+      'Forgetting the leading stretch constant $k$ when writing a cubic equation from its graph ($y = (x-\\alpha)(x-\\beta)(x-\\gamma)$ fails unless verified against an extra point!).',
       'Including the tangent point $x = 2$ inside a strict inequality $(x+1)(x-2)^2 > 0$.',
       'Reflecting only one side of a cubic below the $x$-axis when sketching $y = |f(x)|$.',
     ],
-    coursebookTip: 'Always double-check one test point (such as $x = 0$) in $(x - \\alpha)(x - \\beta)(x - \\gamma)$ to confirm which regions lie above vs below the $x$-axis.',
+    coursebookTip: 'Always double-check one test point (such as $x = 0$) in $k(x - \\alpha)(x - \\beta)(x - \\gamma)$ to verify BOTH your scale factor $k$ and which intervals lie above vs below the $x$-axis.',
     sandbox: 'geogebra-graph',
     quickCheck: {
       id: '0606-4.3-qc',

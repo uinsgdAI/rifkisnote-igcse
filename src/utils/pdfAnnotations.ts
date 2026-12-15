@@ -938,6 +938,401 @@ export function isStrokeEligibleForHoldStraighten(
   return directDist / pathLen >= 0.88;
 }
 
+export type HoldSnapShapeKind = 'line' | 'circle' | 'oval' | 'curve';
+
+export interface HoldSnapResult {
+  kind: HoldSnapShapeKind;
+  label: string;
+  points: NormalizedPoint[];
+  angleDeg?: number;
+  snappedAxisLabel?: string | null;
+}
+
+interface PxPoint {
+  x: number;
+  y: number;
+}
+
+function resamplePolylinePx(points: PxPoint[], targetSpacingPx: number): PxPoint[] {
+  if (points.length <= 2) return [...points];
+  const totalLen = polylineLengthPx(points);
+  if (totalLen <= targetSpacingPx) return [points[0], points[points.length - 1]];
+
+  const steps = Math.max(4, Math.min(180, Math.round(totalLen / targetSpacingPx)));
+  const stepLen = totalLen / steps;
+  const result: PxPoint[] = [points[0]];
+
+  let segIdx = 0;
+  let segStart = points[0];
+  let segEnd = points[1];
+  let segLen = Math.hypot(segEnd.x - segStart.x, segEnd.y - segStart.y);
+  let covered = 0;
+
+  for (let s = 1; s < steps; s++) {
+    const target = s * stepLen;
+    while (covered + segLen < target && segIdx < points.length - 2) {
+      covered += segLen;
+      segIdx++;
+      segStart = points[segIdx];
+      segEnd = points[segIdx + 1];
+      segLen = Math.hypot(segEnd.x - segStart.x, segEnd.y - segStart.y);
+    }
+    const remain = target - covered;
+    const t = segLen > 1e-6 ? Math.min(1, Math.max(0, remain / segLen)) : 0;
+    result.push({
+      x: segStart.x + (segEnd.x - segStart.x) * t,
+      y: segStart.y + (segEnd.y - segStart.y) * t,
+    });
+  }
+  result.push(points[points.length - 1]);
+  return result;
+}
+
+function pointToSegmentDistPx(p: PxPoint, a: PxPoint, b: PxPoint): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function rdpSimplifyPx(points: PxPoint[], epsilon: number): PxPoint[] {
+  if (points.length <= 2) return points;
+  let maxDist = -1;
+  let maxIdx = 0;
+  const first = points[0];
+  const last = points[points.length - 1];
+  for (let i = 1; i < points.length - 1; i++) {
+    const d = pointToSegmentDistPx(points[i], first, last);
+    if (d > maxDist) {
+      maxDist = d;
+      maxIdx = i;
+    }
+  }
+  if (maxDist > epsilon) {
+    const left = rdpSimplifyPx(points.slice(0, maxIdx + 1), epsilon);
+    const right = rdpSimplifyPx(points.slice(maxIdx), epsilon);
+    return [...left.slice(0, -1), ...right];
+  }
+  return [first, last];
+}
+
+function catmullRomCentripetal(
+  p0: PxPoint,
+  p1: PxPoint,
+  p2: PxPoint,
+  p3: PxPoint,
+  samplesPerSegment: number
+): PxPoint[] {
+  const distPow = (a: PxPoint, b: PxPoint) => Math.max(1e-4, Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)));
+  const t0 = 0;
+  const t1 = t0 + distPow(p0, p1);
+  const t2 = t1 + distPow(p1, p2);
+  const t3 = t2 + distPow(p2, p3);
+
+  const out: PxPoint[] = [];
+  for (let s = 0; s < samplesPerSegment; s++) {
+    const t = t1 + ((t2 - t1) * s) / samplesPerSegment;
+    const lerp = (a: PxPoint, b: PxPoint, ta: number, tb: number): PxPoint => {
+      const denom = tb - ta;
+      if (Math.abs(denom) < 1e-6) return a;
+      const w1 = (tb - t) / denom;
+      const w2 = (t - ta) / denom;
+      return { x: a.x * w1 + b.x * w2, y: a.y * w1 + b.y * w2 };
+    };
+    const A1 = lerp(p0, p1, t0, t1);
+    const A2 = lerp(p1, p2, t1, t2);
+    const A3 = lerp(p2, p3, t2, t3);
+    const B1 = lerp(A1, A2, t0, t2);
+    const B2 = lerp(A2, A3, t1, t3);
+    out.push(lerp(B1, B2, t1, t2));
+  }
+  return out;
+}
+
+function tryFitClosedEllipsePx(
+  resampled: PxPoint[],
+  bboxW: number,
+  bboxH: number,
+  directDist: number,
+  pathLen: number
+): { kind: 'circle' | 'oval'; points: PxPoint[] } | null {
+  if (resampled.length < 10 || pathLen < 52) return null;
+  const maxDim = Math.max(bboxW, bboxH);
+  if (maxDim < 20 || Math.min(bboxW, bboxH) < 12) return null;
+
+  // Endpoints must come near each other to indicate a closed loop
+  if (directDist > Math.max(30, 0.36 * maxDim)) return null;
+
+  // Compute centroid & verify full angular sweep (>= ~245 deg)
+  let sumX = 0;
+  let sumY = 0;
+  for (const p of resampled) {
+    sumX += p.x;
+    sumY += p.y;
+  }
+  const cx0 = sumX / resampled.length;
+  const cy0 = sumY / resampled.length;
+
+  let totalAngle = 0;
+  let prevAngle = Math.atan2(resampled[0].y - cy0, resampled[0].x - cx0);
+  for (let i = 1; i < resampled.length; i++) {
+    const a = Math.atan2(resampled[i].y - cy0, resampled[i].x - cx0);
+    let diff = a - prevAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    totalAngle += diff;
+    prevAngle = a;
+  }
+  if (Math.abs(totalAngle) < 4.25) return null;
+
+  // 2x2 covariance for principal axis orientation
+  let cxx = 0;
+  let cyy = 0;
+  let cxy = 0;
+  for (const p of resampled) {
+    const dx = p.x - cx0;
+    const dy = p.y - cy0;
+    cxx += dx * dx;
+    cyy += dy * dy;
+    cxy += dx * dy;
+  }
+  let theta = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  // Snap near-cardinal orientations cleanly to axis-aligned horizontal/vertical
+  const degMod90 = (((theta * 180) / Math.PI) % 90 + 90) % 90;
+  if (degMod90 < 9 || degMod90 > 81) {
+    theta = Math.round((theta * 2) / Math.PI) * (Math.PI / 2);
+  }
+
+  const cosT = Math.cos(-theta);
+  const sinT = Math.sin(-theta);
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+  for (const p of resampled) {
+    const dx = p.x - cx0;
+    const dy = p.y - cy0;
+    const u = dx * cosT - dy * sinT;
+    const v = dx * sinT + dy * cosT;
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+  }
+
+  const rx = (maxU - minU) / 2;
+  const ry = (maxV - minV) / 2;
+  if (rx < 7 || ry < 7) return null;
+
+  const midU = (minU + maxU) / 2;
+  const midV = (minV + maxV) / 2;
+  const cosBack = Math.cos(theta);
+  const sinBack = Math.sin(theta);
+  const cx = cx0 + midU * cosBack - midV * sinBack;
+  const cy = cy0 + midU * sinBack + midV * cosBack;
+
+  // Verify elliptical fit error across perimeter
+  let errSum = 0;
+  for (const p of resampled) {
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    const u = dx * cosT - dy * sinT;
+    const v = dx * sinT + dy * cosT;
+    const normR = Math.hypot(u / rx, v / ry);
+    errSum += Math.abs(normR - 1);
+  }
+  const meanErr = errSum / resampled.length;
+  if (meanErr > 0.27) return null;
+
+  const aspect = Math.min(rx, ry) / Math.max(rx, ry);
+  const isCircle = aspect >= 0.8;
+  const finalRx = isCircle ? (rx + ry) / 2 : rx;
+  const finalRy = isCircle ? (rx + ry) / 2 : ry;
+
+  // Generate 58 smooth points closing cleanly across the quadratic midpoint seam
+  const segments = 56;
+  const points: PxPoint[] = [];
+  for (let i = 0; i <= segments + 1; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    const u = finalRx * Math.cos(a);
+    const v = finalRy * Math.sin(a);
+    points.push({
+      x: cx + u * cosBack - v * sinBack,
+      y: cy + u * sinBack + v * cosBack,
+    });
+  }
+
+  return {
+    kind: isCircle ? 'circle' : 'oval',
+    points,
+  };
+}
+
+/**
+ * Classifies and smooths a held hand-drawn stroke in Samsung Notes S-Pen style:
+ * 1) Closed symmetric loop -> Circle
+ * 2) Closed elongated/tilted loop -> Oval (ellipse)
+ * 3) Open straight path -> Straight line (with cardinal/45deg snap info)
+ * 4) Open curved path (parabola, arc, S-curve) -> Smooth Catmull-Rom spline
+ */
+export function snapStrokeOnHold(params: {
+  points: NormalizedPoint[];
+  pageDims: { width: number; height: number };
+  startClient: { x: number; y: number };
+  endClient: { x: number; y: number };
+  toNormalizedPoint: (pxPoint: PxPoint) => NormalizedPoint;
+}): HoldSnapResult | null {
+  const { points, pageDims, startClient, endClient, toNormalizedPoint } = params;
+  if (points.length < 3) return null;
+
+  const pageW = pageDims.width > 1 ? pageDims.width : 595;
+  const pageH = pageDims.height > 1 ? pageDims.height : 842;
+
+  const pxPoints: PxPoint[] = points.map((pt) => ({
+    x: pt.x * pageW,
+    y: pt.y * pageH,
+  }));
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const p of pxPoints) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const bboxW = maxX - minX;
+  const bboxH = maxY - minY;
+  const pathLen = polylineLengthPx(pxPoints);
+  const first = pxPoints[0];
+  const last = pxPoints[pxPoints.length - 1];
+  const directDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+  if (pathLen < 24) return null;
+
+  const resampled = resamplePolylinePx(pxPoints, 6);
+
+  // 1) Try closed Circle / Oval first
+  const ellipseFit = tryFitClosedEllipsePx(resampled, bboxW, bboxH, directDist, pathLen);
+  if (ellipseFit) {
+    return {
+      kind: ellipseFit.kind,
+      label: ellipseFit.kind === 'circle' ? 'Circle' : 'Oval',
+      points: ellipseFit.points.map(toNormalizedPoint),
+    };
+  }
+
+  // 2) Try Straight Line
+  let maxPerpDev = 0;
+  for (const p of pxPoints) {
+    const d = pointToSegmentDistPx(p, first, last);
+    if (d > maxPerpDev) maxPerpDev = d;
+  }
+  const isStraight =
+    directDist >= 28 &&
+    directDist / pathLen >= 0.9 &&
+    maxPerpDev <= Math.max(10, 0.085 * directDist);
+
+  if (isStraight) {
+    const snapped = computeStraightLineEndpoint(
+      startClient.x,
+      startClient.y,
+      endClient.x,
+      endClient.y,
+      { snapAngles: true }
+    );
+    const startNorm = points[0];
+    // Convert straight-line endpoint into page coordinates relative to current start/end offset
+    const endPx = {
+      x: first.x + (snapped.clientX - startClient.x),
+      y: first.y + (snapped.clientY - startClient.y),
+    };
+    return {
+      kind: 'line',
+      label: snapped.snappedAxisLabel
+        ? `Straight line (${snapped.snappedAxisLabel})`
+        : 'Straight line',
+      points: [startNorm, toNormalizedPoint(endPx)],
+      angleDeg: snapped.angleDeg,
+      snappedAxisLabel: snapped.snappedAxisLabel,
+    };
+  }
+
+  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave)
+  let smoothed = [...resampled];
+  for (let pass = 0; pass < 3; pass++) {
+    const next: PxPoint[] = [smoothed[0]];
+    for (let i = 1; i < smoothed.length - 1; i++) {
+      next.push({
+        x: 0.25 * smoothed[i - 1].x + 0.5 * smoothed[i].x + 0.25 * smoothed[i + 1].x,
+        y: 0.25 * smoothed[i - 1].y + 0.5 * smoothed[i].y + 0.25 * smoothed[i + 1].y,
+      });
+    }
+    next.push(smoothed[smoothed.length - 1]);
+    smoothed = next;
+  }
+
+  const bboxDiag = Math.hypot(bboxW, bboxH);
+  const epsilon = Math.max(3.5, Math.min(18, 0.032 * Math.max(bboxDiag, directDist)));
+  let knots = rdpSimplifyPx(smoothed, epsilon);
+
+  // Ensure at least 3 control knots on subtle arcs and subdivide over-long gaps
+  if (knots.length < 3 && smoothed.length >= 3) {
+    knots = [smoothed[0], smoothed[Math.floor(smoothed.length / 2)], smoothed[smoothed.length - 1]];
+  }
+  // Also limit max knot spacing so wide arcs preserve curvature faithfully
+  const refinedKnots: PxPoint[] = [knots[0]];
+  const maxSpan = Math.max(24, pathLen * 0.28);
+  for (let i = 0; i < knots.length - 1; i++) {
+    const a = knots[i];
+    const b = knots[i + 1];
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d > maxSpan) {
+      // Find corresponding midpoint in smoothed polyline
+      let bestIdx = Math.floor(smoothed.length / 2);
+      let bestScore = Infinity;
+      const midTarget = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      for (let j = 1; j < smoothed.length - 1; j++) {
+        const s = Math.hypot(smoothed[j].x - midTarget.x, smoothed[j].y - midTarget.y);
+        if (s < bestScore) {
+          bestScore = s;
+          bestIdx = j;
+        }
+      }
+      if (bestIdx > 0 && bestIdx < smoothed.length - 1) {
+        refinedKnots.push(smoothed[bestIdx]);
+      }
+    }
+    refinedKnots.push(b);
+  }
+
+  const splinePx: PxPoint[] = [];
+  for (let i = 0; i < refinedKnots.length - 1; i++) {
+    const p1 = refinedKnots[i];
+    const p2 = refinedKnots[i + 1];
+    const p0 =
+      i > 0
+        ? refinedKnots[i - 1]
+        : { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y };
+    const p3 =
+      i + 2 < refinedKnots.length
+        ? refinedKnots[i + 2]
+        : { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y };
+    splinePx.push(...catmullRomCentripetal(p0, p1, p2, p3, 10));
+  }
+  splinePx.push(refinedKnots[refinedKnots.length - 1]);
+
+  return {
+    kind: 'curve',
+    label: 'Smooth curve',
+    points: splinePx.map(toNormalizedPoint),
+  };
+}
+
 export interface PageRectSnapshot {
   pageNumber: number;
   left: number;

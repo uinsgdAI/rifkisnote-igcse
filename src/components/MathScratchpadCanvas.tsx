@@ -25,9 +25,11 @@ import {
   resolveStrokeSizeFromPreset,
   savePaperAnnotations,
   shouldIgnoreSinglePointerForPalmLock,
+  snapStrokeOnHold,
   undoAnnotationHistory,
   type AnnotationHistoryState,
   type AnnotationStroke,
+  type HoldSnapShapeKind,
   type NormalizedPoint,
   type StrokeWidthPresetId,
 } from '../utils/pdfAnnotations';
@@ -101,7 +103,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
     stroke: AnnotationStroke;
     startClientX: number;
     startClientY: number;
-    straightened: boolean;
+    snappedKind: HoldSnapShapeKind | null;
   } | null>(null);
   const eraserLastPtRef = useRef<NormalizedPoint | null>(null);
   const eraserMutatedRef = useRef(false);
@@ -269,7 +271,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
       stroke,
       startClientX: e.clientX,
       startClientY: e.clientY,
-      straightened: false,
+      snappedKind: null,
     };
     setLiveStrokeTick((t) => t + 1);
   };
@@ -311,7 +313,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
     if (!active || active.pointerId !== e.pointerId) return;
     e.preventDefault();
 
-    if (active.straightened) {
+    if (active.snappedKind === 'line') {
       const snapped = computeStraightLineEndpoint(
         active.startClientX,
         active.startClientY,
@@ -325,6 +327,11 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
       return;
     }
 
+    if (active.snappedKind !== null) {
+      // Keep snapped circle / oval / smooth curve locked cleanly until pointer up
+      return;
+    }
+
     const lastPt = active.stroke.points[active.stroke.points.length - 1];
     const dist = Math.hypot((pt.x - lastPt.x) * rect.width, (pt.y - lastPt.y) * rect.height);
     if (dist < 1.5) return;
@@ -332,33 +339,30 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
     active.stroke.points.push(pt);
     setLiveStrokeTick((t) => t + 1);
 
-    // Hold-still straight-line snap (pen tool)
+    // Hold-still Samsung Notes shape smoothing (straight lines, curves, circles & ovals)
     clearHoldTimer();
-    if (active.stroke.tool === 'pen') {
+    if (active.stroke.tool === 'pen' || active.stroke.tool === 'highlighter') {
       const clientX = e.clientX;
       const clientY = e.clientY;
       holdTimerRef.current = window.setTimeout(() => {
         const curr = activeStrokeRef.current;
-        if (!curr || curr.straightened) return;
-        if (
-          isStrokeEligibleForHoldStraighten(curr.stroke.points, {
-            width: rect.width,
-            height: rect.height,
-          })
-        ) {
-          const snapped = computeStraightLineEndpoint(
-            curr.startClientX,
-            curr.startClientY,
-            clientX,
-            clientY,
-            { snapAngles: true }
-          );
-          const endPt = normalizePointerToPage(snapped.clientX, snapped.clientY, rect);
-          curr.stroke.points = [curr.stroke.points[0], endPt];
-          curr.straightened = true;
-          setLiveStrokeTick((t) => t + 1);
-          showSnapNotice(snapped.snappedAxisLabel ? `Straight line (${snapped.snappedAxisLabel})` : 'Straight line');
-        }
+        if (!curr || curr.snappedKind !== null) return;
+        const snapped = snapStrokeOnHold({
+          points: curr.stroke.points,
+          pageDims: {
+            width: rect.width > 1 ? rect.width : BASE_VIRTUAL_WIDTH,
+            height: rect.height > 1 ? rect.height : BASE_VIRTUAL_HEIGHT,
+          },
+          startClient: { x: curr.startClientX, y: curr.startClientY },
+          endClient: { x: clientX, y: clientY },
+          toNormalizedPoint: (px) =>
+            normalizePointerToPage(rect.left + px.x, rect.top + px.y, rect),
+        });
+        if (!snapped) return;
+        curr.stroke.points = snapped.points;
+        curr.snappedKind = snapped.kind;
+        setLiveStrokeTick((t) => t + 1);
+        showSnapNotice(snapped.label);
       }, 450);
     }
   };
@@ -610,7 +614,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
               Blank Workspace — Write definitions, sketch diagrams, &amp; work step by step here
             </p>
             <p className="text-xs text-[var(--sk-mute)] mt-1">
-              Hold the end of a stroke for 0.5s to snap a straight line · Auto-saved locally
+              Hold at the end of a stroke (0.45s) to smooth curves, circles, ovals &amp; straight lines · Auto-saved locally
             </p>
           </div>
         )}

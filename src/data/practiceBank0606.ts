@@ -182,6 +182,27 @@ export const PRACTICE_QUESTION_BANK_0606: PracticeQuestion[] = [
     ],
     fullSolution: 'Let $u = e^x$. Factorising gives $(u - 3)(u - 2) = 0$, so $e^x = 3$ or $e^x = 2$. Thus $x = \\ln 3 \\approx 1.10$ or $x = \\ln 2 \\approx 0.693$.',
   },
+  {
+    id: '0606-q-4.3-a',
+    chapterId: 4,
+    topicId: '4.3',
+    topicTitle: 'Cubic graphs & inequalities',
+    tier: 'Extended',
+    paperType: 'Non-Calculator',
+    marks: 3,
+    sourceRef: '0606 Paper 1 Non-Calc · Topic 4.3',
+    question: 'A cubic curve $y = k(x + 1)(x - 2)(x - 4)$ crosses the $y$-axis at $(0, 24)$. Calculate the value of $y$ when $x = 3$.',
+    questionType: 'numeric',
+    correctAnswer: '-12',
+    numericAnswer: -12,
+    tolerance: 0,
+    markScheme: [
+      { code: 'M1', detail: 'Substitute $(0, 24)$: $24 = k(1)(-2)(-4) = 8k$' },
+      { code: 'A1', detail: '$k = 3$' },
+      { code: 'A1', detail: '$y = 3(3 + 1)(3 - 2)(3 - 4) = 3(4)(1)(-1) = -12$' },
+    ],
+    fullSolution: 'Substitute $x = 0, y = 24$ into $y = k(x + 1)(x - 2)(x - 4)$: $24 = k(1)(-2)(-4) = 8k \\implies k = 3$. Then at $x = 3$, $y = 3(4)(1)(-1) = -12$.',
+  },
 
   // Chapter 5: Simultaneous equations
   {

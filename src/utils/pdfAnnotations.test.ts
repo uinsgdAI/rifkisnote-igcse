@@ -20,6 +20,7 @@ import {
   resolveStrokeSizeFromPreset,
   computeStraightLineEndpoint,
   isStrokeEligibleForHoldStraighten,
+  snapStrokeOnHold,
   shouldIgnoreSinglePointerForPalmLock,
   shouldStartSinglePointerBackgroundPan,
   STROKE_SIZE_BOUNDS,
@@ -798,3 +799,96 @@ test('eraseBrushAlongSegment cleanly erases all remaining pieces of a dense curv
   }
   assert.equal(strokes.length, 0);
 });
+
+test('snapStrokeOnHold classifies and smooths closed circles, elongated ovals, open curves, and straight lines', () => {
+  const pageDims = { width: 800, height: 600 };
+  const toNorm = (px: { x: number; y: number }) => ({
+    x: px.x / pageDims.width,
+    y: px.y / pageDims.height,
+  });
+
+  // 1) Noisy closed hand-drawn circle -> snaps cleanly to 'circle' with uniform radius & 58 seam-closed points
+  const circlePts = Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 47) * Math.PI * 1.96;
+    const wobble = 60 + 3.2 * Math.sin(a * 7);
+    return toNorm({ x: 300 + wobble * Math.cos(a), y: 240 + wobble * Math.sin(a) });
+  });
+  const circleSnap = snapStrokeOnHold({
+    points: circlePts,
+    pageDims,
+    startClient: { x: 360, y: 240 },
+    endClient: { x: circlePts[circlePts.length - 1].x * pageDims.width, y: circlePts[circlePts.length - 1].y * pageDims.height },
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(circleSnap);
+  assert.equal(circleSnap.kind, 'circle');
+  assert.equal(circleSnap.points.length, 58);
+  const circleRadii = circleSnap.points.map((p) =>
+    Math.hypot(p.x * pageDims.width - 300, p.y * pageDims.height - 240)
+  );
+  const minR = Math.min(...circleRadii);
+  const maxR = Math.max(...circleRadii);
+  assert.ok(maxR - minR < 6, `Expected near-uniform circle radius, got spread ${maxR - minR}`);
+
+  // 2) Tilted/elongated hand-drawn oval -> snaps to 'oval' with distinct semi-axes
+  const ovalPts = Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 47) * Math.PI * 1.95;
+    const wobX = 110 + 4 * Math.cos(a * 5);
+    const wobY = 48 + 3 * Math.sin(a * 4);
+    return toNorm({ x: 400 + wobX * Math.cos(a), y: 300 + wobY * Math.sin(a) });
+  });
+  const ovalSnap = snapStrokeOnHold({
+    points: ovalPts,
+    pageDims,
+    startClient: { x: 510, y: 300 },
+    endClient: { x: ovalPts[ovalPts.length - 1].x * pageDims.width, y: ovalPts[ovalPts.length - 1].y * pageDims.height },
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(ovalSnap);
+  assert.equal(ovalSnap.kind, 'oval');
+  assert.equal(ovalSnap.points.length, 58);
+  const xs = ovalSnap.points.map((p) => p.x * pageDims.width);
+  const ys = ovalSnap.points.map((p) => p.y * pageDims.height);
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const spanY = Math.max(...ys) - Math.min(...ys);
+  assert.ok(spanX > spanY * 1.7, `Expected elongated oval width > 1.7 * height (${spanX} vs ${spanY})`);
+
+  // 3) Wobbly open parabolic/S-curve stroke -> snaps to smooth 'curve' preserving start and end
+  const curvePts = Array.from({ length: 40 }, (_, i) => {
+    const t = i / 39;
+    const xPx = 120 + 360 * t;
+    const yPx = 380 - 150 * Math.sin(t * Math.PI) + 4.5 * Math.sin(i * 1.9);
+    return toNorm({ x: xPx, y: yPx });
+  });
+  const curveSnap = snapStrokeOnHold({
+    points: curvePts,
+    pageDims,
+    startClient: { x: 120, y: 380 },
+    endClient: { x: 480, y: 380 },
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(curveSnap);
+  assert.equal(curveSnap.kind, 'curve');
+  assert.ok(curveSnap.points.length >= 12);
+  assert.ok(Math.abs(curveSnap.points[0].x * pageDims.width - 120) < 1e-6);
+  assert.ok(Math.abs(curveSnap.points[curveSnap.points.length - 1].x * pageDims.width - 480) < 1e-6);
+
+  // 4) Nearly straight stroke -> snaps to 'line' with cardinal 0° axis label
+  const linePts = [
+    toNorm({ x: 100, y: 200 }),
+    toNorm({ x: 220, y: 202 }),
+    toNorm({ x: 340, y: 203 }),
+  ];
+  const lineSnap = snapStrokeOnHold({
+    points: linePts,
+    pageDims,
+    startClient: { x: 100, y: 200 },
+    endClient: { x: 340, y: 203 },
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(lineSnap);
+  assert.equal(lineSnap.kind, 'line');
+  assert.equal(lineSnap.snappedAxisLabel, 'Horizontal 0°');
+  assert.equal(lineSnap.points.length, 2);
+});
+

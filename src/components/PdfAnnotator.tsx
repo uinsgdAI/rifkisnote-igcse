@@ -52,7 +52,7 @@ import {
   savePaperAnnotations,
   SCROLL_RAIL_SIDE_STORAGE_KEY,
   computeStraightLineEndpoint,
-  isStrokeEligibleForHoldStraighten,
+  snapStrokeOnHold,
   shouldIgnoreSinglePointerForPalmLock,
   shouldStartSinglePointerBackgroundPan,
   STROKE_SIZE_BOUNDS,
@@ -60,6 +60,7 @@ import {
   type AnnotationHistoryState,
   type AnnotationStroke,
   type AnnotationTool,
+  type HoldSnapShapeKind,
   type NormalizedPoint,
   type PaperAnnotationsMap,
   type PdfZoomAnchor,
@@ -123,7 +124,13 @@ interface PdfPageCanvasProps {
   onDetectStylus?: () => void;
   straightLineEnabled: boolean;
   onStraightLineStatus?: (
-    status: { angleDeg: number; snappedAxisLabel: string | null; mode: 'line' | 'hold' } | null
+    status: {
+      angleDeg: number;
+      snappedAxisLabel: string | null;
+      mode: 'line' | 'hold';
+      shapeKind?: HoldSnapShapeKind;
+      shapeLabel?: string;
+    } | null
   ) => void;
   onCommitStroke: (pageNumber: number, stroke: AnnotationStroke) => void;
   onEraseSegment: (
@@ -171,7 +178,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
   const straightStartClientRef = useRef<{ x: number; y: number } | null>(null);
   const lastPointerClientRef = useRef<{ x: number; y: number } | null>(null);
   const lastHoldMoveClientRef = useRef<{ x: number; y: number } | null>(null);
-  const holdStraightenedRef = useRef(false);
+  const holdSnappedKindRef = useRef<HoldSnapShapeKind | null>(null);
   const holdStraightenTimerRef = useRef<number | null>(null);
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
@@ -347,7 +354,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         !isDrawingRef.current ||
         activeEraseModeRef.current ||
         straightLineEnabledRef.current ||
-        holdStraightenedRef.current ||
+        holdSnappedKindRef.current !== null ||
         !liveStrokeRef.current
       ) {
         return;
@@ -362,24 +369,32 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         width: rect.width > 1 ? rect.width : 595,
         height: rect.height > 1 ? rect.height : 842,
       };
-      if (!isStrokeEligibleForHoldStraighten(liveStrokeRef.current.points, pageDims)) {
-        return;
-      }
+      const snapped = snapStrokeOnHold({
+        points: liveStrokeRef.current.points,
+        pageDims,
+        startClient: anchor,
+        endClient: lastClient,
+        toNormalizedPoint: (px) =>
+          normalizePointerToPage(rect.left + px.x, rect.top + px.y, rect),
+      });
+      if (!snapped) return;
 
-      holdStraightenedRef.current = true;
-      const snapped = computeStraightLineEndpoint(
-        anchor.x,
-        anchor.y,
-        lastClient.x,
-        lastClient.y
-      );
-      const endPt = normalizePointerToPage(snapped.clientX, snapped.clientY, rect);
-      const startPt = liveStrokeRef.current.points[0];
-      liveStrokeRef.current.points = [startPt, endPt];
+      holdSnappedKindRef.current = snapped.kind;
+      liveStrokeRef.current.points = snapped.points;
+      const shapeLabel =
+        snapped.kind === 'line'
+          ? 'Snapped to Line'
+          : snapped.kind === 'circle'
+            ? 'Smoothed Circle'
+            : snapped.kind === 'oval'
+              ? 'Smoothed Oval'
+              : 'Smoothed Curve';
       onStraightLineStatus?.({
-        angleDeg: snapped.angleDeg,
-        snappedAxisLabel: snapped.snappedAxisLabel,
+        angleDeg: snapped.angleDeg ?? 0,
+        snappedAxisLabel: snapped.snappedAxisLabel ?? null,
         mode: 'hold',
+        shapeKind: snapped.kind,
+        shapeLabel,
       });
       redrawOverlay();
     }, 450);
@@ -400,7 +415,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
       straightStartClientRef.current = null;
       lastPointerClientRef.current = null;
       lastHoldMoveClientRef.current = null;
-      holdStraightenedRef.current = false;
+      holdSnappedKindRef.current = null;
       onStraightLineStatus?.(null);
       redrawOverlay();
     },
@@ -459,7 +474,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         straightStartClientRef.current = null;
         lastPointerClientRef.current = null;
         lastHoldMoveClientRef.current = null;
-        holdStraightenedRef.current = false;
+        holdSnappedKindRef.current = null;
         onStraightLineStatus?.(null);
         redrawOverlay();
         return;
@@ -483,7 +498,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
       straightStartClientRef.current = null;
       lastPointerClientRef.current = null;
       lastHoldMoveClientRef.current = null;
-      holdStraightenedRef.current = false;
+      holdSnappedKindRef.current = null;
       onStraightLineStatus?.(null);
       if (activeTool !== 'eraser' && liveStrokeRef.current) {
         const committed = liveStrokeRef.current;
@@ -559,7 +574,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
 
       lastPointerClientRef.current = { x: clientX, y: clientY };
 
-      if (straightLineEnabledRef.current || holdStraightenedRef.current) {
+      if (straightLineEnabledRef.current || holdSnappedKindRef.current === 'line') {
         const anchor = straightStartClientRef.current ?? { x: clientX, y: clientY };
         const snapped = computeStraightLineEndpoint(anchor.x, anchor.y, clientX, clientY);
         const endPt = normalizePointerToPage(snapped.clientX, snapped.clientY, rect);
@@ -570,11 +585,18 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
             angleDeg: snapped.angleDeg,
             snappedAxisLabel: snapped.snappedAxisLabel,
             mode: straightLineEnabledRef.current ? 'line' : 'hold',
+            shapeKind: 'line',
+            shapeLabel: straightLineEnabledRef.current ? 'Straight Line' : 'Snapped to Line',
           });
         } else {
           onStraightLineStatus?.(null);
         }
         redrawOverlay();
+        return;
+      }
+
+      if (holdSnappedKindRef.current !== null) {
+        // Keep smoothed circle / oval / curve locked cleanly until pointer lifts
         return;
       }
 
@@ -712,7 +734,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
     straightStartClientRef.current = { x: e.clientX, y: e.clientY };
     lastPointerClientRef.current = { x: e.clientX, y: e.clientY };
     lastHoldMoveClientRef.current = { x: e.clientX, y: e.clientY };
-    holdStraightenedRef.current = false;
+    holdSnappedKindRef.current = null;
 
     isDrawingRef.current = true;
     activeEraseModeRef.current = false;
@@ -835,6 +857,8 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     angleDeg: number;
     snappedAxisLabel: string | null;
     mode: 'line' | 'hold';
+    shapeKind?: HoldSnapShapeKind;
+    shapeLabel?: string;
   } | null>(null);
 
   // Right-handed ergonomic defaults: Left-edge auto-hide scroll rail + S Pen Palm Lock
@@ -2533,12 +2557,17 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
               className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2.5 py-1 rounded-lg bg-[var(--sk-ink)] text-white text-[11px] font-mono font-semibold shadow-[2px_2px_0_var(--sk-soft)] flex items-center gap-1.5"
             >
               <span>
-                {straightLineStatus.mode === 'hold' ? 'Snapped to Line' : 'Straight Line'}
+                {straightLineStatus.shapeLabel ??
+                  (straightLineStatus.mode === 'hold' ? 'Snapped to Line' : 'Straight Line')}
               </span>
-              <span className="opacity-70">·</span>
-              <span>
-                {straightLineStatus.snappedAxisLabel ?? `${straightLineStatus.angleDeg}°`}
-              </span>
+              {(!straightLineStatus.shapeKind || straightLineStatus.shapeKind === 'line') && (
+                <>
+                  <span className="opacity-70">·</span>
+                  <span>
+                    {straightLineStatus.snappedAxisLabel ?? `${straightLineStatus.angleDeg}°`}
+                  </span>
+                </>
+              )}
             </div>
           )}
 

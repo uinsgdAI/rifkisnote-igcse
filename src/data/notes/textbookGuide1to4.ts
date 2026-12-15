@@ -1403,29 +1403,47 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
     ],
   },
   '2.11': {
-    bigIdea: 'Recognising end behaviour ($+x^3$ vs $-x^3$, $a^x$ vs $2^{-x}$), repeated factors ($x(x-a)^2$), and asymptotes lets you sketch curves accurately from minimal information.',
+    bigIdea: 'Recognising end behaviour ($+x^3$ vs $-x^3$, $a^x$ vs $2^{-x}$), repeated factors ($x(x-a)^2$), and asymptotes lets you BOTH sketch curves from minimal clues AND recover the exact cubic equation $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ from any graph.',
     stepByStepMethod: [
-      'Find $y$-intercept ($x = 0$) and factorise for $x$-intercepts — noting any squared factor $(x - a)^2$ touches and turns on the $x$-axis!',
-      'Check leading sign of cubics: $+ax^3$ rises on the right ($\\swarrow\\nearrow$), while $-ax^3$ falls on the right ($\\nwarrow\\searrow$).',
-      'Check asymptotes for reciprocal ($x = 0, y = 0$) and exponential curves ($y = 0$ for both $4^x$ and $2^{-x}$).',
+      'To SKETCH a cubic: (1) find $y$-intercept ($x = 0$) and factorise for $x$-intercepts ($y = 0$); (2) cross cleanly at simple roots $(x - \\alpha)$ but **touch & bounce** at squared roots $(x - \\beta)^2$; (3) match end behaviour ($+ax^3$: $\\swarrow\\to\\nearrow$, $-ax^3$: $\\nwarrow\\to\\searrow$).',
+      'To FIND the equation of a cubic graph (3 distinct roots $\\alpha, \\beta, \\gamma$): write $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$, then substitute one extra known point (usually $y$-intercept $(0, y_0)$) to solve for $k$!',
+      'To FIND the equation when a curve **bounces** (turns on the $x$-axis at $\\beta$) and crosses at $\\alpha$: use $y = k(x - \\alpha)(x - \\beta)^2$, then plug in the extra point $(x_0, y_0)$ to find $k$ and expand if needed.',
+      'To FIND missing coefficients in $y = x^3 + ax^2 + bx + c$: plug in $(0, y_0)$ first to get $c$, then substitute $2$ other points (or turning point $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$) to solve simultaneously for $a$ and $b$.',
     ],
     comparisonTable: {
-      title: 'Sketching Checklist by Function Family',
-      headers: ['Function', 'Intercepts', 'End Behaviour / Asymptotes'],
+      title: 'Sketching & Finding Equations Checklist by Function Family',
+      headers: ['Function Form', 'Roots / Intercepts Clue', 'Shape, Turning & End Behaviour'],
       rows: [
-        ['$y = x(x - a)^2$', '$(0, 0)$ cross; $(a, 0)$ touch', 'Cubic $+x^3$ bounces at $x = a$'],
-        ['$y = 3x - x^3$', '$(0,0), (\\pm\\sqrt{3}, 0)$', 'Negative cubic: top-left $\\nwarrow$ to bottom-right $\\searrow$'],
-        ['$y = \\frac{a}{x^2}$ ($a > 0$)', 'No axis intercepts', 'Both branches strictly above $x$-axis ($y > 0$)'],
-        ['$y = 2^{-x}$', 'Crosses $(0, 1)$', 'Decays left-to-right; horizontal asymptote $y = 0$'],
+        ['$y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$', 'Crosses $x$-axis at $\\alpha, \\beta, \\gamma$', 'Solve $k$ from $(0, y_0)$; $+k$ rises $\\swarrow\\nearrow$, $-k$ falls $\\nwarrow\\searrow$'],
+        ['$y = k(x - \\alpha)(x - \\beta)^2$', 'Crosses $(\\alpha, 0)$; **bounces** at $(\\beta, 0)$', 'Squared factor turns tangentially on $x$-axis without crossing'],
+        ['$y = k(x - h)^3 + c$', 'Inflection at $(h, c)$', 'Flattens momentarily at $(h, c)$ while still crossing through'],
+        ['$y = 2^{-x}$ & $y = \\frac{a}{x^2}$', '$2^{-x}$ crosses $(0, 1)$; $\\frac{a}{x^2}$ has none', 'Horizontal asymptote $y = 0$ (both stay strictly above axis when $a > 0$)'],
       ],
     },
     extraStudyNotes: [
       {
-        heading: 'Sketching Cubics from Gradient-Sign Clues & Equation Identification',
-        body: 'Paper 2 often sketches without an equation: *"The gradient is positive when $x < 0$ and $x > 4$, negative when $0 < x < 4$, and the graph passes through $(0, 0)$."* That means $y$ peaks (local maximum) at $(0, 0)$, falls to a local minimum at $x = 4$, then rises again! Also know how to recover parameters from a grid sketch: e.g. $y = a + bx^2$ passing through $(0, 4)$ and $(1, 1)$ gives $a = 4$ and $4 + b = 1 \\implies b = -3$.',
+        heading: 'How to Find the Equation of a Cubic Graph from Its Sketch (Step-by-Step)',
+        body: 'When a cubic curve is drawn on axes and you must find its equation, NEVER guess $ax^3 + bx^2 + cx + d$ directly from scratch—check which root clue matches first: **(1) Three $x$-intercepts $\\alpha, \\beta, \\gamma$:** start with $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (do NOT forget $k$!). Substitute the $y$-intercept $(0, y_0)$ or another marked point $(x_1, y_1)$ to solve for $k$, then expand pairs of brackets if expanded form is asked. **(2) One crossing root $\\alpha$ + one touching (bounce) root $\\beta$:** the bounce is ALWAYS a repeated square factor, so write $y = k(x - \\alpha)(x - \\beta)^2$ and plug in the extra point to find $k$. **(3) Partially given equation $y = x^3 + ax^2 + bx + c$:** read the $y$-intercept $(0, c)$ straight away, then substitute two points (or set $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3x^2 + 2ax + b = 0$ at any labelled turning point $x$) to get two simultaneous equations for $a$ and $b$.',
+      },
+      {
+        heading: 'Sketching Cubics from Gradient-Sign Clues & Turning-Point Symmetry',
+        body: 'Paper 2 often gives gradient clues without an equation: *"Gradient is positive for $x < 0$ and $x > 4$, negative for $0 < x < 4$, and curve passes through $(0, 0)$."* Positive $\\to$ $0$ $\\to$ negative means a **local maximum** at $(0, 0)$, then decreasing down to a **local minimum** at $x = 4$, then rising back up! Helpful check: on any cubic, the **point of inflection** lies exactly halfway between the max and min $x$-coordinates: $x_{\\text{inf}} = \\frac{x_{\\max} + x_{\\min}}{2} = -\\frac{b}{3a}$.',
       },
     ],
     extraWorkedExamples: [
+      {
+        title: 'Finding a cubic graph equation from roots, bounce & y-intercept',
+        question: 'A cubic curve crosses the $x$-axis at $(-2, 0)$, touches (bounces off) the $x$-axis at $(3, 0)$, and cuts the $y$-axis at $(0, -18)$. Find its equation in expanded form $y = ax^3 + bx^2 + cx + d$.',
+        marks: 4,
+        steps: [
+          'Crosses at $x = -2$ $\\implies$ simple factor $(x + 2)$. Touches/bounces at $x = 3$ $\\implies$ squared factor $(x - 3)^2$. Write $y = k(x + 2)(x - 3)^2$.',
+          'Substitute $(0, -18)$ to find $k$: $-18 = k(0 + 2)(0 - 3)^2 = k(2)(9) = 18k \\implies k = -1$. (Notice $k = -1 < 0$, so the cubic falls $\\nwarrow\\searrow$.)',
+          'Expand the square first: $(x - 3)^2 = x^2 - 6x + 9$, then multiply by $(x + 2)$: $(x + 2)(x^2 - 6x + 9) = x^3 - 4x^2 - 3x + 18$.',
+          'Multiply every term by $k = -1$: $y = -x^3 + 4x^2 + 3x - 18$.',
+        ],
+        answer: '$y = -x^3 + 4x^2 + 3x - 18$',
+        markSchemeNotes: 'M1 writing $k(x+2)(x-3)^2$, M1 substituting $(0,-18)$ to get $k = -1$, M1 expanding cubic brackets cleanly, A1 final equation.',
+      },
       {
         title: 'Sketching a negative cubic & exponential decay $2^{-x}$',
         question: '(a) Find all axis intercepts and end behaviour of $y = (x + 1)(3 - x)(3 + x)$. (b) Describe the key features to mark when sketching $y = 2^{-x}$.',
@@ -1440,7 +1458,8 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
       },
     ],
     rapidSummary: [
-      { rule: 'Squared factor $(x - a)^2$ bounces', detail: 'Single root crosses the $x$-axis; double root turns on the $x$-axis.' },
+      { rule: 'Finding cubic from graph', detail: 'Use $y = k(x-\\alpha)(x-\\beta)(x-\\gamma)$ (or $(x-\\beta)^2$ for bounce), then plug in $(0, y_0)$ to find $k$!' },
+      { rule: 'Squared factor $(x - a)^2$ bounces', detail: 'Single root crosses the $x$-axis; double root turns tangentially on the $x$-axis.' },
       { rule: 'Check sign of $x^3$', detail: 'Count minus signs on $x$ factors: odd number of $-x$ flips to $\\nwarrow\\searrow$.' },
     ],
   },
