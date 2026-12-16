@@ -1,3 +1,4 @@
+import { LineCapStyle, PDFDocument, rgb } from 'pdf-lib';
 import { isDirectCorsPdfUrl } from './papacambridge';
 
 export interface NormalizedPoint {
@@ -1144,7 +1145,7 @@ function tryFitClosedEllipsePx(
     errSum += Math.abs(normR - 1);
   }
   const meanErr = errSum / resampled.length;
-  if (meanErr > 0.27) return null;
+  if (meanErr > 0.31) return null;
 
   const aspect = Math.min(rx, ry) / Math.max(rx, ry);
   const isCircle = aspect >= 0.8;
@@ -1262,13 +1263,14 @@ export function snapStrokeOnHold(params: {
     };
   }
 
-  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave — including rough/jagged strokes)
-  // Re-sample slightly denser so Taubin fairing removes high-frequency jaggedness without shrinking arch height
-  const denseCurve = resamplePolylinePx(pxPoints, 4.5);
+  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave — Samsung Notes Bezier fitting)
+  const bboxDiag = Math.hypot(bboxW, bboxH);
+  const scale = Math.max(bboxDiag, directDist);
+  const denseCurve = resamplePolylinePx(pxPoints, 4);
   let smoothed = [...denseCurve];
   const taubinLambda = 0.5;
   const taubinMu = -0.51;
-  for (let pass = 0; pass < 24; pass++) {
+  for (let pass = 0; pass < 32; pass++) {
     const shrink: PxPoint[] = [smoothed[0]];
     for (let i = 1; i < smoothed.length - 1; i++) {
       const avgX = 0.5 * (smoothed[i - 1].x + smoothed[i + 1].x);
@@ -1293,60 +1295,351 @@ export function snapStrokeOnHold(params: {
     smoothed = inflate;
   }
 
-  const bboxDiag = Math.hypot(bboxW, bboxH);
-  const epsilon = Math.max(6, Math.min(22, 0.048 * Math.max(bboxDiag, directDist)));
-  let knots = rdpSimplifyPx(smoothed, epsilon);
+  const analyticPoints = fitAnalyticSmoothCurvePx(smoothed, pxPoints, scale);
+  if (analyticPoints) {
+    return {
+      kind: 'curve',
+      label: 'Smooth curve',
+      points: analyticPoints.map(toNormalizedPoint),
+    };
+  }
 
-  // Ensure at least 3 control knots on subtle arcs and subdivide over-long gaps
+  // Fallback for multi-wave curves (2+ oscillations): heavy Taubin + clean RDP + Catmull-Rom
+  for (let pass = 0; pass < 8; pass++) {
+    const shrink: PxPoint[] = [smoothed[0]];
+    for (let i = 1; i < smoothed.length - 1; i++) {
+      const avgX = 0.5 * (smoothed[i - 1].x + smoothed[i + 1].x);
+      const avgY = 0.5 * (smoothed[i - 1].y + smoothed[i + 1].y);
+      shrink.push({
+        x: smoothed[i].x + taubinLambda * (avgX - smoothed[i].x),
+        y: smoothed[i].y + taubinLambda * (avgY - smoothed[i].y),
+      });
+    }
+    shrink.push(smoothed[smoothed.length - 1]);
+
+    const inflate: PxPoint[] = [shrink[0]];
+    for (let i = 1; i < shrink.length - 1; i++) {
+      const avgX = 0.5 * (shrink[i - 1].x + shrink[i + 1].x);
+      const avgY = 0.5 * (shrink[i - 1].y + shrink[i + 1].y);
+      inflate.push({
+        x: shrink[i].x + taubinMu * (avgX - shrink[i].x),
+        y: shrink[i].y + taubinMu * (avgY - shrink[i].y),
+      });
+    }
+    inflate.push(shrink[shrink.length - 1]);
+    smoothed = inflate;
+  }
+
+  const epsilon = Math.max(9, Math.min(26, 0.058 * scale));
+  let knots = rdpSimplifyPx(smoothed, epsilon);
   if (knots.length < 3 && smoothed.length >= 3) {
     knots = [smoothed[0], smoothed[Math.floor(smoothed.length / 2)], smoothed[smoothed.length - 1]];
   }
-  // Limit max knot spacing so wide arcs preserve curvature faithfully
-  const refinedKnots: PxPoint[] = [knots[0]];
-  const maxSpan = Math.max(28, pathLen * 0.28);
-  for (let i = 0; i < knots.length - 1; i++) {
-    const a = knots[i];
-    const b = knots[i + 1];
-    const d = Math.hypot(b.x - a.x, b.y - a.y);
-    if (d > maxSpan) {
-      let bestIdx = Math.floor(smoothed.length / 2);
-      let bestScore = Infinity;
-      const midTarget = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      for (let j = 1; j < smoothed.length - 1; j++) {
-        const s = Math.hypot(smoothed[j].x - midTarget.x, smoothed[j].y - midTarget.y);
-        if (s < bestScore) {
-          bestScore = s;
-          bestIdx = j;
-        }
-      }
-      if (bestIdx > 0 && bestIdx < smoothed.length - 1) {
-        refinedKnots.push(smoothed[bestIdx]);
-      }
-    }
-    refinedKnots.push(b);
-  }
 
   const splinePx: PxPoint[] = [];
-  for (let i = 0; i < refinedKnots.length - 1; i++) {
-    const p1 = refinedKnots[i];
-    const p2 = refinedKnots[i + 1];
+  for (let i = 0; i < knots.length - 1; i++) {
+    const p1 = knots[i];
+    const p2 = knots[i + 1];
     const p0 =
       i > 0
-        ? refinedKnots[i - 1]
+        ? knots[i - 1]
         : { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y };
     const p3 =
-      i + 2 < refinedKnots.length
-        ? refinedKnots[i + 2]
+      i + 2 < knots.length
+        ? knots[i + 2]
         : { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y };
-    splinePx.push(...catmullRomCentripetal(p0, p1, p2, p3, 12));
+    splinePx.push(...catmullRomCentripetal(p0, p1, p2, p3, 16));
   }
-  splinePx.push(refinedKnots[refinedKnots.length - 1]);
+  splinePx.push(knots[knots.length - 1]);
 
   return {
     kind: 'curve',
     label: 'Smooth curve',
     points: splinePx.map(toNormalizedPoint),
   };
+}
+
+function polylineDistanceStats(
+  samples: PxPoint[],
+  targetPolyline: PxPoint[]
+): { rms: number; max: number } {
+  if (samples.length === 0 || targetPolyline.length < 2) {
+    return { rms: Infinity, max: Infinity };
+  }
+  let sqSum = 0;
+  let max = 0;
+  for (const p of samples) {
+    let best = Infinity;
+    for (let i = 0; i < targetPolyline.length - 1; i++) {
+      const d = pointToSegmentDistPx(p, targetPolyline[i], targetPolyline[i + 1]);
+      if (d < best) best = d;
+    }
+    sqSum += best * best;
+    if (best > max) max = best;
+  }
+  return {
+    rms: Math.sqrt(sqSum / samples.length),
+    max,
+  };
+}
+
+function fitAnalyticSmoothCurvePx(
+  smoothed: PxPoint[],
+  rawPx: PxPoint[],
+  scale: number
+): PxPoint[] | null {
+  if (smoothed.length < 4) return null;
+  const p0 = smoothed[0];
+  const pEnd = smoothed[smoothed.length - 1];
+
+  // Arc-length parameterization along smoothed points
+  const cumLen: number[] = [0];
+  for (let i = 1; i < smoothed.length; i++) {
+    cumLen.push(
+      cumLen[i - 1] + Math.hypot(smoothed[i].x - smoothed[i - 1].x, smoothed[i].y - smoothed[i - 1].y)
+    );
+  }
+  const totalLen = cumLen[cumLen.length - 1];
+  if (totalLen < 12) return null;
+  const ts = cumLen.map((l) => l / totalLen);
+
+  // Detect whether the curve crosses the chord cleanly (S-curve vs single arch)
+  const chordDx = pEnd.x - p0.x;
+  const chordDy = pEnd.y - p0.y;
+  const chordLen = Math.hypot(chordDx, chordDy);
+  let maxPosOffset = 0;
+  let maxNegOffset = 0;
+  if (chordLen > 8) {
+    const ux = chordDx / chordLen;
+    const uy = chordDy / chordLen;
+    for (const p of smoothed) {
+      const signed = (p.x - p0.x) * -uy + (p.y - p0.y) * ux;
+      if (signed > maxPosOffset) maxPosOffset = signed;
+      if (signed < -maxNegOffset) maxNegOffset = -signed;
+    }
+  }
+  const isTwoSidedS =
+    maxPosOffset > Math.max(8, 0.045 * scale) &&
+    maxNegOffset > Math.max(8, 0.045 * scale);
+
+  // 1) Pure Single-Arch Quadratic Bezier (parabola, arc, bowl, C-curve)
+  if (!isTwoSidedS) {
+    let wSum = 0;
+    let rxSum = 0;
+    let rySum = 0;
+    for (let i = 1; i < smoothed.length - 1; i++) {
+      const t = ts[i];
+      const oneMinusT = 1 - t;
+      const w = 2 * oneMinusT * t;
+      const rx = smoothed[i].x - oneMinusT * oneMinusT * p0.x - t * t * pEnd.x;
+      const ry = smoothed[i].y - oneMinusT * oneMinusT * p0.y - t * t * pEnd.y;
+      wSum += w * w;
+      rxSum += w * rx;
+      rySum += w * ry;
+    }
+    if (wSum > 1e-6) {
+      const ctrl = { x: rxSum / wSum, y: rySum / wSum };
+      const steps = 44;
+      const quadSamples: PxPoint[] = [];
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const omt = 1 - t;
+        quadSamples.push({
+          x: omt * omt * p0.x + 2 * omt * t * ctrl.x + t * t * pEnd.x,
+          y: omt * omt * p0.y + 2 * omt * t * ctrl.y + t * t * pEnd.y,
+        });
+      }
+      const smoothedStats = polylineDistanceStats(smoothed, quadSamples);
+      const rawStats = polylineDistanceStats(rawPx, quadSamples);
+      if (
+        smoothedStats.rms <= Math.max(8, 0.042 * scale) &&
+        smoothedStats.max <= Math.max(18, 0.1 * scale) &&
+        rawStats.rms <= Math.max(16, 0.085 * scale)
+      ) {
+        return quadSamples;
+      }
+    }
+  }
+
+  // 2) Pure Cubic Bezier (S-curve, cubic graph, asymmetric single/double bend)
+  let a11 = 0;
+  let a12 = 0;
+  let a22 = 0;
+  let bx1 = 0;
+  let bx2 = 0;
+  let by1 = 0;
+  let by2 = 0;
+  for (let i = 1; i < smoothed.length - 1; i++) {
+    const t = ts[i];
+    const omt = 1 - t;
+    const b1 = 3 * omt * omt * t;
+    const b2 = 3 * omt * t * t;
+    const rx = smoothed[i].x - omt * omt * omt * p0.x - t * t * t * pEnd.x;
+    const ry = smoothed[i].y - omt * omt * omt * p0.y - t * t * t * pEnd.y;
+    a11 += b1 * b1;
+    a12 += b1 * b2;
+    a22 += b2 * b2;
+    bx1 += b1 * rx;
+    bx2 += b2 * rx;
+    by1 += b1 * ry;
+    by2 += b2 * ry;
+  }
+  const det = a11 * a22 - a12 * a12;
+  if (Math.abs(det) > 1e-6) {
+    const c1 = {
+      x: (bx1 * a22 - bx2 * a12) / det,
+      y: (by1 * a22 - by2 * a12) / det,
+    };
+    const c2 = {
+      x: (a11 * bx2 - a12 * bx1) / det,
+      y: (a11 * by2 - a12 * by1) / det,
+    };
+    const midChord = { x: (p0.x + pEnd.x) / 2, y: (p0.y + pEnd.y) / 2 };
+    const maxCtrlDist = Math.max(180, 3.2 * scale);
+    if (
+      Math.hypot(c1.x - midChord.x, c1.y - midChord.y) <= maxCtrlDist &&
+      Math.hypot(c2.x - midChord.x, c2.y - midChord.y) <= maxCtrlDist
+    ) {
+      const steps = 48;
+      const cubicSamples: PxPoint[] = [];
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const omt = 1 - t;
+        cubicSamples.push({
+          x:
+            omt * omt * omt * p0.x +
+            3 * omt * omt * t * c1.x +
+            3 * omt * t * t * c2.x +
+            t * t * t * pEnd.x,
+          y:
+            omt * omt * omt * p0.y +
+            3 * omt * omt * t * c1.y +
+            3 * omt * t * t * c2.y +
+            t * t * t * pEnd.y,
+        });
+      }
+      const smoothedStats = polylineDistanceStats(smoothed, cubicSamples);
+      const rawStats = polylineDistanceStats(rawPx, cubicSamples);
+      if (
+        smoothedStats.rms <= Math.max(9, 0.048 * scale) &&
+        smoothedStats.max <= Math.max(20, 0.115 * scale) &&
+        rawStats.rms <= Math.max(17, 0.09 * scale)
+      ) {
+        return cubicSamples;
+      }
+    }
+  }
+
+  return null;
+}
+
+function parseHexToPdfRgb(hex: string) {
+  const clean = hex.replace('#', '').trim();
+  const expanded =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) {
+    return rgb(0.11, 0.31, 0.85);
+  }
+  const r = parseInt(expanded.slice(0, 2), 16) / 255;
+  const g = parseInt(expanded.slice(2, 4), 16) / 255;
+  const b = parseInt(expanded.slice(4, 6), 16) / 255;
+  return rgb(r, g, b);
+}
+
+/**
+ * Converts a stroke into an SVG path string (`M ... Q ... L ...`) matching Canvas quadraticCurveTo
+ * in PDF-lib SVG Y-down space relative to `(0, 0)` where `svgX = pdfX` and `svgY = -pdfY`.
+ */
+export function buildStrokePdfSvgPath(
+  stroke: AnnotationStroke,
+  toPdfSpace: (pt: NormalizedPoint) => [number, number]
+): string | null {
+  if (stroke.points.length < 2) return null;
+  const pts = stroke.points.map((p) => {
+    const [pdfX, pdfY] = toPdfSpace(p);
+    return { x: pdfX, y: -pdfY };
+  });
+  const fmt = (n: number) => n.toFixed(2);
+  const parts: string[] = [`M ${fmt(pts[0].x)} ${fmt(pts[0].y)}`];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const curr = pts[i];
+    const next = pts[i + 1];
+    const midX = (curr.x + next.x) / 2;
+    const midY = (curr.y + next.y) / 2;
+    parts.push(`Q ${fmt(curr.x)} ${fmt(curr.y)} ${fmt(midX)} ${fmt(midY)}`);
+  }
+  const last = pts[pts.length - 1];
+  parts.push(`L ${fmt(last.x)} ${fmt(last.y)}`);
+  return parts.join(' ');
+}
+
+export async function buildAnnotatedPdfBytes(params: {
+  originalPdfBytes: Uint8Array;
+  annotations: PaperAnnotationsMap;
+  resolvePageMapper?: (
+    pageNumber: number,
+    fallbackSize: { width: number; height: number }
+  ) => Promise<((pt: NormalizedPoint) => [number, number]) | null>;
+}): Promise<Uint8Array> {
+  const { originalPdfBytes, annotations, resolvePageMapper } = params;
+  const pdfDoc = await PDFDocument.load(originalPdfBytes, { ignoreEncryption: true });
+  const pages = pdfDoc.getPages();
+
+  for (let idx = 0; idx < pages.length; idx++) {
+    const pageNumber = idx + 1;
+    const strokes = annotations[pageNumber];
+    if (!strokes || strokes.length === 0) continue;
+
+    const pdfPage = pages[idx];
+    const box = pdfPage.getCropBox() || pdfPage.getMediaBox();
+    const customMapper = resolvePageMapper
+      ? await resolvePageMapper(pageNumber, { width: box.width, height: box.height })
+      : null;
+
+    const toPdfSpace =
+      customMapper ??
+      ((pt: NormalizedPoint): [number, number] => [
+        box.x + pt.x * box.width,
+        box.y + (1 - pt.y) * box.height,
+      ]);
+
+    for (const stroke of strokes) {
+      if (stroke.points.length === 0) continue;
+      const color = parseHexToPdfRgb(stroke.color);
+      const opacity = stroke.tool === 'highlighter' ? 0.34 : 1;
+
+      if (stroke.points.length === 1) {
+        const [cx, cy] = toPdfSpace(stroke.points[0]);
+        pdfPage.drawCircle({
+          x: cx,
+          y: cy,
+          size: Math.max(0.75, stroke.size / 2),
+          color,
+          opacity,
+        });
+        continue;
+      }
+
+      const svgPath = buildStrokePdfSvgPath(stroke, toPdfSpace);
+      if (!svgPath) continue;
+
+      pdfPage.drawSvgPath(svgPath, {
+        x: 0,
+        y: 0,
+        borderColor: color,
+        borderWidth: Math.max(0.75, stroke.size),
+        borderOpacity: opacity,
+        borderLineCap: LineCapStyle.Round,
+      });
+    }
+  }
+
+  return pdfDoc.save();
 }
 
 export interface PageRectSnapshot {

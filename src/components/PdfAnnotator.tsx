@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Download,
   Eraser,
+  FileText,
   Hand,
   Highlighter,
+  Image as ImageIcon,
   Loader2,
   Maximize2,
   Minimize2,
@@ -24,6 +26,7 @@ import {
 import type * as pdfjsLib from 'pdfjs-dist';
 import {
   acquireFullscreenBodyLock,
+  buildAnnotatedPdfBytes,
   buildPdfByteCandidateUrls,
   capturePdfZoomAnchor,
   clampStrokeSize,
@@ -850,7 +853,10 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     resolveStrokeSizeFromPreset('highlighter', initialWidthPreset)
   );
   const [eraserSize, setEraserSize] = useState<number>(STROKE_SIZE_BOUNDS.eraser.defaultSize);
-  const [activeExportPage, setActiveExportPage] = useState(1);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [selectedExportPage, setSelectedExportPage] = useState(1);
+  const [isExporting, setIsExporting] = useState<'png' | 'pdf' | null>(null);
+  const downloadMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [straightLineEnabled, setStraightLineEnabled] = useState(false);
   const [straightLineStatus, setStraightLineStatus] = useState<{
@@ -1114,7 +1120,8 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   // Sync annotations map & default tool/stroke width when switching papers
   useEffect(() => {
     setHistory(createInitialAnnotationHistory(loadPaperAnnotations(paperKey)));
-    setActiveExportPage(1);
+    setSelectedExportPage(1);
+    setDownloadMenuOpen(false);
     setTool(initialTool);
     setPenColor(initialPenColorHex);
     setPenSize(resolveStrokeSizeFromPreset('pen', initialWidthPreset));
@@ -1239,7 +1246,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   const eraseGestureHasPushedRef = useRef(false);
 
   const handleCommitStroke = useCallback((pageNumber: number, stroke: AnnotationStroke) => {
-    setActiveExportPage(pageNumber);
+    setSelectedExportPage(pageNumber);
     const nextMap = cloneAnnotationsMap(liveAnnotationsRef.current);
     nextMap[pageNumber] = [...(nextMap[pageNumber] || []), stroke];
     liveAnnotationsRef.current = nextMap;
@@ -1299,25 +1306,153 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     setHistory((prev) => pushAnnotationHistory(prev, {}));
   };
 
-  const handleExportPng = () => {
-    const entry = pageCanvasesRef.current[activeExportPage] || pageCanvasesRef.current[1];
-    if (!entry?.pdfCanvas || !entry?.drawCanvas) return;
+  useEffect(() => {
+    if (!downloadMenuOpen) return;
+    const onPointerDown = (ev: PointerEvent) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(ev.target as Node)) {
+        setDownloadMenuOpen(false);
+      }
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setDownloadMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [downloadMenuOpen]);
 
-    const out = document.createElement('canvas');
-    out.width = entry.pdfCanvas.width;
-    out.height = entry.pdfCanvas.height;
-    const ctx = out.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(entry.pdfCanvas, 0, 0);
-    ctx.drawImage(entry.drawCanvas, 0, 0);
-
+  const triggerBlobDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `${paperTitle.replace(/\.pdf$/i, '')}-page-${activeExportPage}-notes.png`;
-    link.href = out.toDataURL('image/png');
+    link.download = filename;
+    link.href = url;
     link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const handleExportSelectedPagePng = async (pageNum: number) => {
+    if (!pdfDoc || isExporting) return;
+    const targetPage = Math.max(1, Math.min(numPages || 1, pageNum));
+    setIsExporting('png');
+    try {
+      const page = await pdfDoc.getPage(targetPage);
+      const exportScale = Math.max(2, zoom);
+      const viewport = page.getViewport({ scale: exportScale });
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.floor(viewport.width));
+      out.height = Math.max(1, Math.floor(viewport.height));
+      const ctx = out.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      await page.render({ canvasContext: ctx, viewport, canvas: out }).promise;
+      const strokesForPage = liveAnnotationsRef.current[targetPage] || [];
+      renderStrokesToCanvas(ctx, strokesForPage, viewport.width, viewport.height, exportScale);
+
+      const baseName = paperTitle.replace(/\.pdf$/i, '');
+      const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
+      if (blob) {
+        triggerBlobDownload(blob, `${baseName}-page-${targetPage}.png`);
+      } else {
+        const link = document.createElement('a');
+        link.download = `${baseName}-page-${targetPage}.png`;
+        link.href = out.toDataURL('image/png');
+        link.click();
+      }
+      setDownloadMenuOpen(false);
+    } catch {
+      const entry = pageCanvasesRef.current[targetPage] || pageCanvasesRef.current[1];
+      if (!entry?.pdfCanvas || !entry?.drawCanvas) return;
+      const out = document.createElement('canvas');
+      out.width = entry.pdfCanvas.width;
+      out.height = entry.pdfCanvas.height;
+      const ctx = out.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(entry.pdfCanvas, 0, 0);
+      ctx.drawImage(entry.drawCanvas, 0, 0);
+      const link = document.createElement('a');
+      link.download = `${paperTitle.replace(/\.pdf$/i, '')}-page-${targetPage}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      setDownloadMenuOpen(false);
+    } finally {
+      setIsExporting(null);
+    }
+  };
+
+  const handleExportFullPdf = async () => {
+    if (!pdfDoc || isExporting) return;
+    setIsExporting('pdf');
+    const baseName = paperTitle.replace(/\.pdf$/i, '');
+    try {
+      const rawBytes = await pdfDoc.getData();
+      const annotatedBytes = await buildAnnotatedPdfBytes({
+        originalPdfBytes: rawBytes,
+        annotations: liveAnnotationsRef.current,
+        resolvePageMapper: async (pageNumber) => {
+          const pg = await pdfDoc.getPage(pageNumber);
+          const vp = pg.getViewport({ scale: 1 });
+          return (pt: NormalizedPoint) =>
+            vp.convertToPdfPoint(pt.x * vp.width, pt.y * vp.height) as [number, number];
+        },
+      });
+      const copy = new Uint8Array(annotatedBytes);
+      triggerBlobDownload(new Blob([copy], { type: 'application/pdf' }), `${baseName}-annotated.pdf`);
+      setDownloadMenuOpen(false);
+    } catch {
+      // Fallback for encrypted/restricted PDFs: rasterize each page with strokes into a new PDF
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        const fallbackDoc = await PDFDocument.create();
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const page = await pdfDoc.getPage(p);
+          const baseVp = page.getViewport({ scale: 1 });
+          const renderScale = 2;
+          const vp = page.getViewport({ scale: renderScale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(vp.width));
+          canvas.height = Math.max(1, Math.floor(vp.height));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) continue;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+          renderStrokesToCanvas(
+            ctx,
+            liveAnnotationsRef.current[p] || [],
+            vp.width,
+            vp.height,
+            renderScale
+          );
+          const pngBlob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+          if (!pngBlob) continue;
+          const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+          const img = await fallbackDoc.embedPng(pngBytes);
+          const outPage = fallbackDoc.addPage([baseVp.width, baseVp.height]);
+          outPage.drawImage(img, {
+            x: 0,
+            y: 0,
+            width: baseVp.width,
+            height: baseVp.height,
+          });
+        }
+        const outBytes = new Uint8Array(await fallbackDoc.save());
+        triggerBlobDownload(new Blob([outBytes], { type: 'application/pdf' }), `${baseName}-annotated.pdf`);
+        setDownloadMenuOpen(false);
+      } catch {
+        // leave dialog open if export failed completely
+      }
+    } finally {
+      setIsExporting(null);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -2386,16 +2521,104 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
             <Trash2 className="w-3.5 h-3.5" />
             Clear ({totalStrokes})
           </button>
-          <button
-            type="button"
-            onClick={handleExportPng}
-            disabled={!pdfDoc}
-            title={`Download page ${activeExportPage} with your annotations as PNG`}
-            className="sk-btn-subtle inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap"
-          >
-            <Camera className="w-3.5 h-3.5" />
-            Save PNG
-          </button>
+          <div ref={downloadMenuRef} className="relative">
+            <button
+              type="button"
+              data-testid="pdf-download-menu-btn"
+              onClick={() => {
+                setSelectedExportPage(visiblePage || 1);
+                setDownloadMenuOpen((prev) => !prev);
+              }}
+              disabled={!pdfDoc || isExporting !== null}
+              aria-expanded={downloadMenuOpen}
+              aria-haspopup="dialog"
+              title="Download selected page as PNG or download full annotated PDF"
+              className="sk-btn-subtle inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+            >
+              {isExporting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{isExporting === 'pdf' ? 'Exporting PDF...' : isExporting === 'png' ? 'Exporting PNG...' : 'Download'}</span>
+              <ChevronDown className="w-3 h-3 opacity-70" />
+            </button>
+
+            {downloadMenuOpen && (
+              <div
+                data-testid="pdf-download-popover"
+                role="dialog"
+                aria-label="Download annotated document options"
+                className="absolute right-0 top-full mt-1.5 z-50 w-72 rounded-2xl border-2 border-[var(--sk-ink)] bg-white shadow-[4px_5px_0_var(--sk-soft)] p-3 space-y-3"
+              >
+                <div className="space-y-2 pb-2.5 border-b border-[var(--sk-line)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sk-ink)]">
+                      <ImageIcon className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                      Download as PNG
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--sk-dim)]">Per page</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="pdf-export-page-select" className="text-[11px] font-semibold text-[var(--sk-dim)] whitespace-nowrap">
+                      Page:
+                    </label>
+                    <select
+                      id="pdf-export-page-select"
+                      data-testid="pdf-export-page-select"
+                      value={selectedExportPage}
+                      onChange={(e) => setSelectedExportPage(Number(e.target.value))}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs font-semibold rounded-lg border border-[var(--sk-line)] bg-[var(--sk-surface)] text-[var(--sk-ink)] cursor-pointer"
+                    >
+                      {pageNumbers.map((pNum) => {
+                        const strokeCnt = history.present[pNum]?.length ?? 0;
+                        return (
+                          <option key={pNum} value={pNum}>
+                            Page {pNum}{strokeCnt > 0 ? ` (${strokeCnt} notes)` : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="pdf-download-png-btn"
+                    disabled={isExporting !== null}
+                    onClick={() => void handleExportSelectedPagePng(selectedExportPage)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--sk-pri)] hover:bg-[var(--sk-pri-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Download Page {selectedExportPage} (PNG)</span>
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sk-ink)]">
+                      <FileText className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                      Full PDF
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--sk-dim)]">
+                      {numPages} {numPages === 1 ? 'page' : 'pages'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="pdf-download-full-pdf-btn"
+                    disabled={isExporting !== null}
+                    onClick={() => void handleExportFullPdf()}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-[var(--sk-ink)] bg-[var(--sk-surface)] hover:bg-[var(--sk-chip)] text-[var(--sk-ink)] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download Full PDF ({numPages} pages)</span>
+                  </button>
+                  <p className="text-[10px] text-[var(--sk-dim)] leading-snug">
+                    Exports all pages in one PDF with your handwritten annotations embedded.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             data-testid="pdf-annotator-fullscreen-btn"

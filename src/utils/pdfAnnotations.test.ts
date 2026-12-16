@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { PDFDocument } from 'pdf-lib';
 import {
   acquireFullscreenBodyLock,
+  buildAnnotatedPdfBytes,
+  buildStrokePdfSvgPath,
   capturePdfZoomAnchor,
   clampStrokeSize,
   computeAnchoredScrollPosition,
@@ -14,6 +17,7 @@ import {
   eraseBrushAlongSegment,
   eraseStrokesAlongSegment,
   evaluateTwoFingerPinchEngagement,
+  hasPdfHeader,
   nextScrollRailSide,
   resolveAnnotatorContainerClasses,
   resolveDefaultAnnotatorToolAndWidth,
@@ -967,5 +971,99 @@ test('snapStrokeOnHold smooths rough jagged curves without collapsing arch heigh
   assert.ok(gentleSnap);
   assert.equal(gentleSnap.kind, 'curve');
 });
+
+test('snapStrokeOnHold fits ripple-free single Quadratic & Cubic Bezier curves and buildAnnotatedPdfBytes exports valid full PDF', async () => {
+  const pageDims = { width: 800, height: 600 };
+  const toNorm = (px: { x: number; y: number }) => ({
+    x: px.x / pageDims.width,
+    y: px.y / pageDims.height,
+  });
+
+  // 1) Rough arch with both high-freq and medium-freq hand wobble -> pure Quadratic Bezier (monotonic curvature sign!)
+  const wobblyArch = Array.from({ length: 50 }, (_, i) => {
+    const t = i / 49;
+    const medWobble = i === 0 || i === 49 ? 0 : 7 * Math.sin(t * Math.PI * 5);
+    const fineWobble = i === 0 || i === 49 ? 0 : (i % 2 === 0 ? 6 : -6);
+    return {
+      x: 100 + t * 340,
+      y: 350 - 110 * Math.sin(t * Math.PI) + medWobble + fineWobble,
+    };
+  });
+  const quadFit = snapStrokeOnHold({
+    points: wobblyArch.map(toNorm),
+    pageDims,
+    startClient: wobblyArch[0],
+    endClient: wobblyArch[wobblyArch.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(quadFit);
+  assert.equal(quadFit.kind, 'curve');
+  assert.equal(quadFit.points.length, 45);
+  // Verify zero curvature reversals (cross-product of consecutive deltas stays consistently signed)
+  const quadPx = quadFit.points.map((p) => ({ x: p.x * pageDims.width, y: p.y * pageDims.height }));
+  for (let i = 1; i < quadPx.length - 1; i++) {
+    const cross =
+      (quadPx[i].x - quadPx[i - 1].x) * (quadPx[i + 1].y - quadPx[i].y) -
+      (quadPx[i].y - quadPx[i - 1].y) * (quadPx[i + 1].x - quadPx[i].x);
+    assert.ok(cross >= -1e-4, `Expected ripple-free single-arch curvature at i=${i}, got cross=${cross}`);
+  }
+
+  // 2) Rough S-curve -> pure Cubic Bezier (49 points, smooth crest and trough)
+  const wobblyS = Array.from({ length: 52 }, (_, i) => {
+    const t = i / 51;
+    const wobble = i === 0 || i === 51 ? 0 : 6 * Math.sin(t * Math.PI * 7);
+    return {
+      x: 120 + t * 300,
+      y: 260 - 70 * Math.sin(t * Math.PI * 2) + wobble,
+    };
+  });
+  const cubicFit = snapStrokeOnHold({
+    points: wobblyS.map(toNorm),
+    pageDims,
+    startClient: wobblyS[0],
+    endClient: wobblyS[wobblyS.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(cubicFit);
+  assert.equal(cubicFit.kind, 'curve');
+  assert.equal(cubicFit.points.length, 49);
+
+  // 3) Full PDF annotation export via pdf-lib
+  const baseDoc = await PDFDocument.create();
+  baseDoc.addPage([595, 842]);
+  baseDoc.addPage([595, 842]);
+  const originalBytes = await baseDoc.save();
+
+  const svgPath = buildStrokePdfSvgPath(
+    {
+      id: 'c1',
+      tool: 'pen',
+      color: '#1d4ed8',
+      size: 2.5,
+      points: quadFit.points,
+    },
+    (pt) => [pt.x * 595, (1 - pt.y) * 842]
+  );
+  assert.ok(svgPath && svgPath.startsWith('M ') && svgPath.includes(' Q ') && svgPath.includes(' L '));
+
+  const outBytes = await buildAnnotatedPdfBytes({
+    originalPdfBytes: originalBytes,
+    annotations: {
+      1: [
+        { id: 'c1', tool: 'pen', color: '#1d4ed8', size: 2.5, points: quadFit.points },
+        { id: 'dot', tool: 'pen', color: '#dc2626', size: 3, points: [{ x: 0.5, y: 0.5 }] },
+      ],
+      2: [
+        { id: 'hl', tool: 'highlighter', color: '#facc15', size: 16, points: cubicFit.points },
+      ],
+    },
+  });
+
+  assert.equal(hasPdfHeader(outBytes), true);
+  assert.ok(outBytes.byteLength > originalBytes.byteLength);
+  const reloaded = await PDFDocument.load(outBytes);
+  assert.equal(reloaded.getPageCount(), 2);
+});
+
 
 
