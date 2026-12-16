@@ -1226,7 +1226,7 @@ export function snapStrokeOnHold(params: {
     };
   }
 
-  // 2) Try Straight Line
+  // 2) Try Straight Line (tight perpendicular tolerance so intentional gentle curves stay curves)
   let maxPerpDev = 0;
   for (const p of pxPoints) {
     const d = pointToSegmentDistPx(p, first, last);
@@ -1234,8 +1234,8 @@ export function snapStrokeOnHold(params: {
   }
   const isStraight =
     directDist >= 28 &&
-    directDist / pathLen >= 0.9 &&
-    maxPerpDev <= Math.max(10, 0.085 * directDist);
+    directDist / pathLen >= 0.955 &&
+    maxPerpDev <= Math.max(8, 0.045 * directDist);
 
   if (isStraight) {
     const snapped = computeStraightLineEndpoint(
@@ -1262,37 +1262,53 @@ export function snapStrokeOnHold(params: {
     };
   }
 
-  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave)
-  let smoothed = [...resampled];
-  for (let pass = 0; pass < 3; pass++) {
-    const next: PxPoint[] = [smoothed[0]];
+  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave — including rough/jagged strokes)
+  // Re-sample slightly denser so Taubin fairing removes high-frequency jaggedness without shrinking arch height
+  const denseCurve = resamplePolylinePx(pxPoints, 4.5);
+  let smoothed = [...denseCurve];
+  const taubinLambda = 0.5;
+  const taubinMu = -0.51;
+  for (let pass = 0; pass < 24; pass++) {
+    const shrink: PxPoint[] = [smoothed[0]];
     for (let i = 1; i < smoothed.length - 1; i++) {
-      next.push({
-        x: 0.25 * smoothed[i - 1].x + 0.5 * smoothed[i].x + 0.25 * smoothed[i + 1].x,
-        y: 0.25 * smoothed[i - 1].y + 0.5 * smoothed[i].y + 0.25 * smoothed[i + 1].y,
+      const avgX = 0.5 * (smoothed[i - 1].x + smoothed[i + 1].x);
+      const avgY = 0.5 * (smoothed[i - 1].y + smoothed[i + 1].y);
+      shrink.push({
+        x: smoothed[i].x + taubinLambda * (avgX - smoothed[i].x),
+        y: smoothed[i].y + taubinLambda * (avgY - smoothed[i].y),
       });
     }
-    next.push(smoothed[smoothed.length - 1]);
-    smoothed = next;
+    shrink.push(smoothed[smoothed.length - 1]);
+
+    const inflate: PxPoint[] = [shrink[0]];
+    for (let i = 1; i < shrink.length - 1; i++) {
+      const avgX = 0.5 * (shrink[i - 1].x + shrink[i + 1].x);
+      const avgY = 0.5 * (shrink[i - 1].y + shrink[i + 1].y);
+      inflate.push({
+        x: shrink[i].x + taubinMu * (avgX - shrink[i].x),
+        y: shrink[i].y + taubinMu * (avgY - shrink[i].y),
+      });
+    }
+    inflate.push(shrink[shrink.length - 1]);
+    smoothed = inflate;
   }
 
   const bboxDiag = Math.hypot(bboxW, bboxH);
-  const epsilon = Math.max(3.5, Math.min(18, 0.032 * Math.max(bboxDiag, directDist)));
+  const epsilon = Math.max(6, Math.min(22, 0.048 * Math.max(bboxDiag, directDist)));
   let knots = rdpSimplifyPx(smoothed, epsilon);
 
   // Ensure at least 3 control knots on subtle arcs and subdivide over-long gaps
   if (knots.length < 3 && smoothed.length >= 3) {
     knots = [smoothed[0], smoothed[Math.floor(smoothed.length / 2)], smoothed[smoothed.length - 1]];
   }
-  // Also limit max knot spacing so wide arcs preserve curvature faithfully
+  // Limit max knot spacing so wide arcs preserve curvature faithfully
   const refinedKnots: PxPoint[] = [knots[0]];
-  const maxSpan = Math.max(24, pathLen * 0.28);
+  const maxSpan = Math.max(28, pathLen * 0.28);
   for (let i = 0; i < knots.length - 1; i++) {
     const a = knots[i];
     const b = knots[i + 1];
     const d = Math.hypot(b.x - a.x, b.y - a.y);
     if (d > maxSpan) {
-      // Find corresponding midpoint in smoothed polyline
       let bestIdx = Math.floor(smoothed.length / 2);
       let bestScore = Infinity;
       const midTarget = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -1322,7 +1338,7 @@ export function snapStrokeOnHold(params: {
       i + 2 < refinedKnots.length
         ? refinedKnots[i + 2]
         : { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y };
-    splinePx.push(...catmullRomCentripetal(p0, p1, p2, p3, 10));
+    splinePx.push(...catmullRomCentripetal(p0, p1, p2, p3, 12));
   }
   splinePx.push(refinedKnots[refinedKnots.length - 1]);
 

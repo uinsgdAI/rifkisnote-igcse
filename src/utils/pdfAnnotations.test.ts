@@ -892,3 +892,80 @@ test('snapStrokeOnHold classifies and smooths closed circles, elongated ovals, o
   assert.equal(lineSnap.points.length, 2);
 });
 
+test('snapStrokeOnHold smooths rough jagged curves without collapsing arch height and keeps gentle bows as curves', () => {
+  const pageDims = { width: 800, height: 600 };
+  const toNorm = (px: { x: number; y: number }) => ({
+    x: px.x / pageDims.width,
+    y: px.y / pageDims.height,
+  });
+
+  const totalTurningAngle = (pts: Array<{ x: number; y: number }>) => {
+    let sum = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const ax = pts[i].x - pts[i - 1].x;
+      const ay = pts[i].y - pts[i - 1].y;
+      const bx = pts[i + 1].x - pts[i].x;
+      const by = pts[i + 1].y - pts[i].y;
+      const la = Math.hypot(ax, ay);
+      const lb = Math.hypot(bx, by);
+      if (la > 1e-4 && lb > 1e-4) {
+        const dot = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
+        sum += Math.acos(dot);
+      }
+    }
+    return sum;
+  };
+
+  // 1) Very rough/jagged parabolic arch (+-15px zig-zag wobble along a 120px tall arch)
+  const roughArchPx = Array.from({ length: 56 }, (_, i) => {
+    const t = i / 55;
+    const wobble = i === 0 || i === 55 ? 0 : (i % 2 === 0 ? 15 : -15);
+    return {
+      x: 140 + t * 320,
+      y: 360 - 120 * Math.sin(t * Math.PI) + wobble,
+    };
+  });
+  const archSnap = snapStrokeOnHold({
+    points: roughArchPx.map(toNorm),
+    pageDims,
+    startClient: roughArchPx[0],
+    endClient: roughArchPx[roughArchPx.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(archSnap);
+  assert.equal(archSnap.kind, 'curve');
+  const smoothArchPx = archSnap.points.map((p) => ({
+    x: p.x * pageDims.width,
+    y: p.y * pageDims.height,
+  }));
+  const rawTurn = totalTurningAngle(roughArchPx);
+  const smoothTurn = totalTurningAngle(smoothArchPx);
+  // Rough zig-zags should be dramatically smoothed out (>70% reduction in total turning angle)
+  assert.ok(
+    smoothTurn < rawTurn * 0.3,
+    `Expected >70% turning-noise reduction (raw=${rawTurn.toFixed(2)}, smooth=${smoothTurn.toFixed(2)})`
+  );
+  // Arch height must be preserved (peak y near 240, i.e., rise >= 100px above 360)
+  const peakRise = 360 - Math.min(...smoothArchPx.map((p) => p.y));
+  assert.ok(peakRise >= 100, `Expected arch height preserved (>=100px), got ${peakRise.toFixed(1)}px`);
+
+  // 2) Gentle 22px bow over 280px must classify as 'curve', not 'line'
+  const gentleBowPx = Array.from({ length: 28 }, (_, i) => {
+    const t = i / 27;
+    return {
+      x: 160 + t * 280,
+      y: 300 - 22 * Math.sin(t * Math.PI),
+    };
+  });
+  const gentleSnap = snapStrokeOnHold({
+    points: gentleBowPx.map(toNorm),
+    pageDims,
+    startClient: gentleBowPx[0],
+    endClient: gentleBowPx[gentleBowPx.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(gentleSnap);
+  assert.equal(gentleSnap.kind, 'curve');
+});
+
+

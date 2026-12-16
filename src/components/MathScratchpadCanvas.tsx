@@ -103,6 +103,10 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
     stroke: AnnotationStroke;
     startClientX: number;
     startClientY: number;
+    lastClientX: number;
+    lastClientY: number;
+    lastHoldClientX: number;
+    lastHoldClientY: number;
     snappedKind: HoldSnapShapeKind | null;
   } | null>(null);
   const eraserLastPtRef = useRef<NormalizedPoint | null>(null);
@@ -271,6 +275,10 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
       stroke,
       startClientX: e.clientX,
       startClientY: e.clientY,
+      lastClientX: e.clientX,
+      lastClientY: e.clientY,
+      lastHoldClientX: e.clientX,
+      lastHoldClientY: e.clientY,
       snappedKind: null,
     };
     setLiveStrokeTick((t) => t + 1);
@@ -332,38 +340,51 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
       return;
     }
 
+    active.lastClientX = e.clientX;
+    active.lastClientY = e.clientY;
+
     const lastPt = active.stroke.points[active.stroke.points.length - 1];
     const dist = Math.hypot((pt.x - lastPt.x) * rect.width, (pt.y - lastPt.y) * rect.height);
-    if (dist < 1.5) return;
+    if (dist >= 1.5) {
+      active.stroke.points.push(pt);
+      setLiveStrokeTick((t) => t + 1);
+    }
 
-    active.stroke.points.push(pt);
-    setLiveStrokeTick((t) => t + 1);
-
-    // Hold-still Samsung Notes shape smoothing (straight lines, curves, circles & ovals)
-    clearHoldTimer();
-    if (active.stroke.tool === 'pen' || active.stroke.tool === 'highlighter') {
-      const clientX = e.clientX;
-      const clientY = e.clientY;
+    // Hold-still Samsung Notes shape smoothing (ignore <=8px pressure jitter while holding)
+    const holdMoveDist = Math.hypot(
+      e.clientX - active.lastHoldClientX,
+      e.clientY - active.lastHoldClientY
+    );
+    if (
+      (holdMoveDist >= 8 || holdTimerRef.current === null) &&
+      (active.stroke.tool === 'pen' || active.stroke.tool === 'highlighter')
+    ) {
+      active.lastHoldClientX = e.clientX;
+      active.lastHoldClientY = e.clientY;
+      clearHoldTimer();
       holdTimerRef.current = window.setTimeout(() => {
+        holdTimerRef.current = null;
         const curr = activeStrokeRef.current;
-        if (!curr || curr.snappedKind !== null) return;
+        const currentCanvas = canvasRef.current;
+        if (!curr || !currentCanvas || curr.snappedKind !== null) return;
+        const liveRect = currentCanvas.getBoundingClientRect();
         const snapped = snapStrokeOnHold({
           points: curr.stroke.points,
           pageDims: {
-            width: rect.width > 1 ? rect.width : BASE_VIRTUAL_WIDTH,
-            height: rect.height > 1 ? rect.height : BASE_VIRTUAL_HEIGHT,
+            width: liveRect.width > 1 ? liveRect.width : BASE_VIRTUAL_WIDTH,
+            height: liveRect.height > 1 ? liveRect.height : BASE_VIRTUAL_HEIGHT,
           },
           startClient: { x: curr.startClientX, y: curr.startClientY },
-          endClient: { x: clientX, y: clientY },
+          endClient: { x: curr.lastClientX, y: curr.lastClientY },
           toNormalizedPoint: (px) =>
-            normalizePointerToPage(rect.left + px.x, rect.top + px.y, rect),
+            normalizePointerToPage(liveRect.left + px.x, liveRect.top + px.y, liveRect),
         });
         if (!snapped) return;
         curr.stroke.points = snapped.points;
         curr.snappedKind = snapped.kind;
         setLiveStrokeTick((t) => t + 1);
         showSnapNotice(snapped.label);
-      }, 450);
+      }, 380);
     }
   };
 
@@ -605,6 +626,13 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={finishPointer}
           onPointerCancel={finishPointer}
+          onContextMenu={(e) => e.preventDefault()}
+          style={{
+            touchAction: 'none',
+            WebkitTouchCallout: 'none',
+            WebkitUserSelect: 'none',
+            userSelect: 'none',
+          }}
           className="w-full h-full block cursor-crosshair touch-none"
         />
 
@@ -614,7 +642,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
               Blank Workspace — Write definitions, sketch diagrams, &amp; work step by step here
             </p>
             <p className="text-xs text-[var(--sk-mute)] mt-1">
-              Hold at the end of a stroke (0.45s) to smooth curves, circles, ovals &amp; straight lines · Auto-saved locally
+              Hold at the end of a stroke to smooth rough curves, circles, ovals &amp; straight lines · Auto-saved locally
             </p>
           </div>
         )}

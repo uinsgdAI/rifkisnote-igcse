@@ -397,7 +397,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         shapeLabel,
       });
       redrawOverlay();
-    }, 450);
+    }, 380);
   }, [clearHoldStraightenTimer, onStraightLineStatus, redrawOverlay]);
 
   const resetActiveGesture = useCallback(
@@ -601,7 +601,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
       }
 
       const lastHoldPos = lastHoldMoveClientRef.current;
-      if (!lastHoldPos || Math.hypot(clientX - lastHoldPos.x, clientY - lastHoldPos.y) >= 4) {
+      if (!lastHoldPos || Math.hypot(clientX - lastHoldPos.x, clientY - lastHoldPos.y) >= 8) {
         lastHoldMoveClientRef.current = { x: clientX, y: clientY };
         scheduleHoldStraightenTimer();
       }
