@@ -1099,11 +1099,11 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
     },
     extraStudyNotes: [
       {
-        heading: 'Completing the Square: $a > 1$, Negative $x^2$, and Backwards Formula',
-        body: 'For $2x^2 + 8x + 3$, factor $2$ from $x$-terms first: $2[(x + 2)^2 - 4] + 3 = 2(x + 2)^2 - 5$ (minimum at $(-2, -5)$). For negative $x^2$ like $5 + 12x - 2x^2$, factor $-2$ out: $5 - 2(x^2 - 6x) = 5 - 2[(x - 3)^2 - 9] = 23 - 2(x - 3)^2$ (maximum at $(3, 23)$!). When given exact roots $\\frac{1 \\pm \\sqrt{17}}{2}$ of $x^2 + gx + h = 0$, match $-g = 1 \\implies g = -1$ and $g^2 - 4h = 17 \\implies 1 - 4h = 17 \\implies h = -4$.',
+        heading: 'Completing the Square (a > 1, p & q Formulas), Vertex & [IGCSE 0580] vs [Add Math 0606]',
+        body: 'Write $ax^2 + bx + c = a(x + p)^2 + q$ (including $a > 1$ or $a < 0$) where $p = \\frac{b}{2a}$ and $q = c - \\frac{b^2}{4a}$ (for $a = 1$: $p = \\frac{b}{2}$ and $q = c - p^2$). For $2x^2 + 8x + 3$, factor $2$ first: $2[(x + 2)^2 - 4] + 3 = 2(x + 2)^2 - 5$. For negative $x^2$ like $5 + 12x - 2x^2$, factor $-2$ out: $5 - 2[(x - 3)^2 - 9] = 23 - 2(x - 3)^2$. When given exact roots $\\frac{1 \\pm \\sqrt{17}}{2}$ of $x^2 + gx + h = 0$, match $-g = 1 \\implies g = -1$ and $g^2 - 4h = 17 \\implies h = -4$. **[IGCSE 0580 vs Add Math 0606]:** `0580` stops at solving equations, exact surds $a \\pm \\sqrt{b}$, and reading the vertex; `0606` extends this to **Discriminant $D = b^2 - 4ac$** tests ($D > 0, = 0, < 0$), unified vertex $\\left(-\\frac{b}{2a}, -\\frac{D}{4a}\\right)$, and **Range-based solvability** ($f(x) = k$ has solutions iff $k \\in R_f$).',
       },
       {
-        heading: 'Word Quadratics: Compound Interest, Two Rectangles & Cube Differences',
+        heading: 'Word Quadratics: Compound Interest, Two Rectangles & Cube Differences ([IGCSE 0580])',
         body: 'Paper 4 regularly disguises quadratics inside: (1) **Compound interest** ($200(1 + r/100)^2 = 206.46 \\implies r^2 + 200r - 323 = 0$), (2) **Two rectangles** where height difference $H - h = 1$ gives $\\frac{15}{y - 2} - \\frac{20}{y} = 1$, (3) **Unit-cost shopping** ("Gaya spends $\\$48$ at $\\$x$, Myra spends $\\$60$ at $\\$(x+2)$ and buys $4$ fewer"), and (4) **Mixed-time journeys** ($2\\text{ h } 48\\text{ min} = 2.8\\text{ h} = \\frac{14}{5}\\text{ h}$, NEVER $2.48$).',
       },
     ],
@@ -1403,53 +1403,71 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
     ],
   },
   '2.11': {
-    bigIdea: 'Recognising end behaviour ($+x^3$ vs $-x^3$, $a^x$ vs $2^{-x}$), repeated factors ($x(x-a)^2$), and asymptotes lets you BOTH sketch curves from minimal clues AND recover the exact cubic equation $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ from any graph.',
+    bigIdea: 'Shape & intercepts come FIRST when sketching cubics ($+x^3$ vs $-x^3$, double-root bounce $x(x-a)^2$, $(0, d)$); exact local max/local min via $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ is secondary ([IGCSE 0580] 2.12 / [Add Math 0606] Ch. 14) and only needed when turning-point coordinates or $f(x) = k$ heights are asked.',
     stepByStepMethod: [
-      'To SKETCH a cubic: (1) find $y$-intercept ($x = 0$) and factorise for $x$-intercepts ($y = 0$); (2) cross cleanly at simple roots $(x - \\alpha)$ but **touch & bounce** at squared roots $(x - \\beta)^2$; (3) match end behaviour ($+ax^3$: $\\swarrow\\to\\nearrow$, $-ax^3$: $\\nwarrow\\to\\searrow$).',
-      'To FIND the equation of a cubic graph (3 distinct roots $\\alpha, \\beta, \\gamma$): write $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$, then substitute one extra known point (usually $y$-intercept $(0, y_0)$) to solve for $k$!',
-      'To FIND the equation when a curve **bounces** (turns on the $x$-axis at $\\beta$) and crosses at $\\alpha$: use $y = k(x - \\alpha)(x - \\beta)^2$, then plug in the extra point $(x_0, y_0)$ to find $k$ and expand if needed.',
-      'To FIND missing coefficients in $y = x^3 + ax^2 + bx + c$: plug in $(0, y_0)$ first to get $c$, then substitute $2$ other points (or turning point $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$) to solve simultaneously for $a$ and $b$.',
+      'Priority 1 — Shape & Intercepts ([IGCSE 0580] 2.11): match end behaviour ($+a$ rises $\\swarrow\\to\\nearrow$, $-a$ falls $\\nwarrow\\to\\searrow$), find $y$-intercept ($x = 0$), cross at simple factors $(x - \\alpha)$ and **touch & bounce** at squared factors $(x - \\beta)^2$.',
+      'Priority 2 — Local Max/Min (Only if turning points are asked in [IGCSE 0580] 2.12 or [Add Math 0606]): expand to $ax^3 + bx^2 + cx + d$ and solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ (or for $k(x-\\alpha)(x-\\beta)^2$, turning points sit at $(\\beta, 0)$ and $x = \\frac{2\\alpha+\\beta}{3}$).',
+      'Unfactored cubic $y = ax^3 + bx^2 + cx + d$: read $(0, d)$ immediately, pull out $x$ or use Factor Theorem ([Add Math 0606]) if possible; if NOT factorisable, sketch from end behaviour + $(0, d)$ + table of values (or $\\frac{\\mathrm{d}y}{\\mathrm{d}x}=0$ if turning points are needed).',
+      'Finding coefficients from a graph ([Add Math 0606] / Extended): write $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (or $(x - \\beta)^2$), substitute $(0, y_0)$ or an extra point to solve for $k$, then expand brackets for $a, b, c, d$.',
     ],
     comparisonTable: {
-      title: 'Sketching & Finding Equations Checklist by Function Family',
-      headers: ['Function Form', 'Roots / Intercepts Clue', 'Shape, Turning & End Behaviour'],
+      title: 'Cambridge Cubic & Curve Sketching Reference ([IGCSE 0580] vs [Add Math 0606])',
+      headers: ['Function / Syllabus', 'Priority 1: Shape & Intercepts', 'Priority 2: Coefficients & Local Max/Min'],
       rows: [
-        ['$y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$', 'Crosses $x$-axis at $\\alpha, \\beta, \\gamma$', 'Solve $k$ from $(0, y_0)$; $+k$ rises $\\swarrow\\nearrow$, $-k$ falls $\\nwarrow\\searrow$'],
-        ['$y = k(x - \\alpha)(x - \\beta)^2$', 'Crosses $(\\alpha, 0)$; **bounces** at $(\\beta, 0)$', 'Squared factor turns tangentially on $x$-axis without crossing'],
-        ['$y = k(x - h)^3 + c$', 'Inflection at $(h, c)$', 'Flattens momentarily at $(h, c)$ while still crossing through'],
-        ['$y = 2^{-x}$ & $y = \\frac{a}{x^2}$', '$2^{-x}$ crosses $(0, 1)$; $\\frac{a}{x^2}$ has none', 'Horizontal asymptote $y = 0$ (both stay strictly above axis when $a > 0$)'],
+        ['$y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (`0580` & `0606`)', 'Crosses $\\alpha, \\beta, \\gamma$; $y$-int $(0, -k\\alpha\\beta\\gamma)$; $+k \\swarrow\\nearrow$, $-k \\nwarrow\\searrow$', '`0606`/Ext: plug $(0, y_0)$ to find $k$; expand & $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ only if turning points asked'],
+        ['$y = k(x - \\alpha)(x - \\beta)^2$ (`0580` & `0606`)', 'Crosses $(\\alpha, 0)$; **bounces** at $(\\beta, 0)$; $y$-int $(0, -k\\alpha\\beta^2)$', 'Turning points are at $x = \\beta$ and $x = \\frac{2\\alpha + \\beta}{3}$'],
+        ['$y = ax^3 + bx^2 + cx + d$ Unfactored (`0580` & `0606`)', '$y$-int $(0, d)$ directly; `0580` uses table of values & sign changes; `0606` uses Factor Theorem', 'If needed: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ ($0$ bends if $\\Delta \\le 0$)'],
+        ['$y = |f(x)|$ & Inequalities (`0606` ONLY)', 'Flip negative branches ($y < 0$) above $x$-axis into V-cusps; $y$-int $(0, |f(0)|)$', 'Negative local min flips upward to positive local max'],
+        ['$y = 2^{-x}$ & $y = \\frac{a}{x^2}$ (`0580`)', '$2^{-x}$ crosses $(0, 1)$; $\\frac{a}{x^2}$ has none', 'Horizontal asymptote $y = 0$ (strictly above axis when $a > 0$)'],
       ],
     },
     extraStudyNotes: [
       {
-        heading: 'How to Find the Equation of a Cubic Graph from Its Sketch (Step-by-Step)',
-        body: 'When a cubic curve is drawn on axes and you must find its equation, NEVER guess $ax^3 + bx^2 + cx + d$ directly from scratch—check which root clue matches first: **(1) Three $x$-intercepts $\\alpha, \\beta, \\gamma$:** start with $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ (do NOT forget $k$!). Substitute the $y$-intercept $(0, y_0)$ or another marked point $(x_1, y_1)$ to solve for $k$, then expand pairs of brackets if expanded form is asked. **(2) One crossing root $\\alpha$ + one touching (bounce) root $\\beta$:** the bounce is ALWAYS a repeated square factor, so write $y = k(x - \\alpha)(x - \\beta)^2$ and plug in the extra point to find $k$. **(3) Partially given equation $y = x^3 + ax^2 + bx + c$:** read the $y$-intercept $(0, c)$ straight away, then substitute two points (or set $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3x^2 + 2ax + b = 0$ at any labelled turning point $x$) to get two simultaneous equations for $a$ and $b$.',
+        heading: 'Priority Guide: [IGCSE 0580] vs [Add Math 0606] (Why Shape Matters First)',
+        body: 'Do NOT stress over calculating exact local max/min coordinates before mastering the curve shape! In **[IGCSE 0580] (Ch. 18.1–18.5)**, cubic sketching tests **shape first**: recognise $+x^3$ ($\\swarrow\\to\\nearrow$) vs $-x^3$ ($\\nwarrow\\to\\searrow$), plot the **$y$-intercept** $(0, d)$ and **$x$-intercepts** (watch bounce $(x - \\beta)^2$), draw a smooth S-curve from a table of values, and only later use `2.12 Differentiation` when a question explicitly asks for stationary point coordinates or turning-point heights for $f(x) = k$. In **[Add Math 0606] (Ch. 4.3)**, shape, $x$-intercepts, $y$-intercept, stretch factor $k$, **modulus reflections $y = |f(x)|$**, and **cubic inequalities** come FIRST; calculus turning points ($\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$) only appear once you combine with Ch. 14.',
       },
       {
-        heading: 'Sketching Cubics from Gradient-Sign Clues & Turning-Point Symmetry',
-        body: 'Paper 2 often gives gradient clues without an equation: *"Gradient is positive for $x < 0$ and $x > 4$, negative for $0 < x < 4$, and curve passes through $(0, 0)$."* Positive $\\to$ $0$ $\\to$ negative means a **local maximum** at $(0, 0)$, then decreasing down to a **local minimum** at $x = 4$, then rising back up! Helpful check: on any cubic, the **point of inflection** lies exactly halfway between the max and min $x$-coordinates: $x_{\\text{inf}} = \\frac{x_{\\max} + x_{\\min}}{2} = -\\frac{b}{3a}$.',
+        heading: 'How to Find Local Min/Max (When Asked), Factored Coefficients & y-Intercept',
+        body: 'When a question explicitly asks for turning points: peaks/valleys are called **local maximum** ($+ \\to 0 \\to -$) and **local minimum** ($- \\to 0 \\to +$) because cubic tails extend to $\\pm\\infty$. Expand into $y = ax^3 + bx^2 + cx + d$, solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ (no turning points if $\\Delta \\le 0$), substitute each $x$ into $y$, and test $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} = 6ax + 2b$ ($< 0$ max, $> 0$ min). **Factored coefficients & $y$-intercept:** for $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$, find $k$ from one non-root point $(x_1, y_1)$, find $y$-intercept instantly at $x = 0$ without expanding, and expand brackets if $a, b, c, d$ are asked ($a = k \\cdot c_1 c_2 c_3$ for $(c_1 x - \\alpha)$, watching $(3 - x) = -(x - 3)$!).',
+      },
+      {
+        heading: 'How to Handle Non-Factored Cubics & Gradient-Sign Symmetry',
+        body: 'If given an unfactored cubic $y = ax^3 + bx^2 + cx + d$: (1) read **$y$-intercept $(0, d)$** and end behaviour ($a > 0$ vs $a < 0$) immediately; (2) test if $x$ factors out (`0580`/`0606`) or apply Factor Theorem (`0606`) $f(r) = 0$; (3) if it does **NOT** factorise nicely, use a short table of values around $(0, d)$ in `0580` (spotting roots via sign change) OR solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ directly if turning points are needed! Helpful inflection symmetry check: $x_{\\text{inf}} = \\frac{x_{\\max} + x_{\\min}}{2} = -\\frac{b}{3a}$.',
       },
     ],
     extraWorkedExamples: [
       {
+        title: 'Factored cubic: finding $k$, $y$-intercept, expanded $a, b, c, d$ & local max/min',
+        question: 'A cubic in factored form $y = k(x + 2)(x - 1)(x - 4)$ passes through $(2, -16)$. (a) Find the stretch coefficient $k$ and the $y$-intercept. (b) Expand to $y = ax^3 + bx^2 + cx + d$ and state $a, b, c, d$. (c) Find its local maximum and local minimum to $2$ d.p.',
+        marks: 7,
+        steps: [
+          '(a) Substitute $(2, -16)$: $-16 = k(2 + 2)(2 - 1)(2 - 4) = k(4)(1)(-2) = -8k \\implies k = 2$. Set $x = 0$ directly: $y = 2(2)(-1)(-4) = 16$, so $y$-intercept is $(0, 16)$.',
+          '(b) Expand two brackets first: $(x - 1)(x - 4) = x^2 - 5x + 4$. Multiply by $(x + 2)$: $x^3 - 3x^2 - 6x + 8$. Multiply by $k = 2$: $y = 2x^3 - 6x^2 - 12x + 16$ (so $a = 2, b = -6, c = -12, d = 16$; notice $d = 16$ confirms the $y$-intercept!).',
+          '(c) Differentiate: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 6x^2 - 12x - 12 = 0 \\implies x^2 - 2x - 2 = 0 \\implies x = 1 \\pm \\sqrt{3}$ ($x \\approx -0.73$ or $x \\approx 2.73$).',
+          'Substitute back & check $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} = 12x - 12$: at $x \\approx -0.73$, $y \\approx 20.78$ ($\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} < 0 \\implies$ **Local Max $(-0.73, 20.78)$**); at $x \\approx 2.73$, $y \\approx -20.78$ ($\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} > 0 \\implies$ **Local Min $(2.73, -20.78)$**).',
+        ],
+        answer: '(a) $k = 2$, $(0, 16)$; (b) $2x^3 - 6x^2 - 12x + 16$; (c) Local max $(-0.73, 20.78)$, Local min $(2.73, -20.78)$',
+        markSchemeNotes: 'M1A1 solving $k=2$, B1 $(0,16)$, M1A1 clean expansion, M1 $\\frac{\\mathrm{d}y}{\\mathrm{d}x}=0$, A1 both turning points.',
+      },
+      {
         title: 'Finding a cubic graph equation from roots, bounce & y-intercept',
-        question: 'A cubic curve crosses the $x$-axis at $(-2, 0)$, touches (bounces off) the $x$-axis at $(3, 0)$, and cuts the $y$-axis at $(0, -18)$. Find its equation in expanded form $y = ax^3 + bx^2 + cx + d$.',
-        marks: 4,
+        question: 'A cubic curve crosses the $x$-axis at $(-2, 0)$, touches (bounces off) the $x$-axis at $(3, 0)$, and cuts the $y$-axis at $(0, -18)$. Find its equation in expanded form $y = ax^3 + bx^2 + cx + d$ and its second turning point.',
+        marks: 5,
         steps: [
           'Crosses at $x = -2$ $\\implies$ simple factor $(x + 2)$. Touches/bounces at $x = 3$ $\\implies$ squared factor $(x - 3)^2$. Write $y = k(x + 2)(x - 3)^2$.',
           'Substitute $(0, -18)$ to find $k$: $-18 = k(0 + 2)(0 - 3)^2 = k(2)(9) = 18k \\implies k = -1$. (Notice $k = -1 < 0$, so the cubic falls $\\nwarrow\\searrow$.)',
-          'Expand the square first: $(x - 3)^2 = x^2 - 6x + 9$, then multiply by $(x + 2)$: $(x + 2)(x^2 - 6x + 9) = x^3 - 4x^2 - 3x + 18$.',
-          'Multiply every term by $k = -1$: $y = -x^3 + 4x^2 + 3x - 18$.',
+          'Expand $(x - 3)^2 = x^2 - 6x + 9$, multiply by $(x + 2) \\to x^3 - 4x^2 - 3x + 18$, then multiply by $-1$: $y = -x^3 + 4x^2 + 3x - 18$.',
+          'Turning points: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = -3x^2 + 8x + 3 = -(3x + 1)(x - 3) = 0 \\implies (3, 0)$ is a local maximum and $(-\\frac{1}{3}, -\\frac{500}{27})$ is the local minimum (matches $x = \\frac{2(-2) + 3}{3} = -\\frac{1}{3}$!).',
         ],
-        answer: '$y = -x^3 + 4x^2 + 3x - 18$',
-        markSchemeNotes: 'M1 writing $k(x+2)(x-3)^2$, M1 substituting $(0,-18)$ to get $k = -1$, M1 expanding cubic brackets cleanly, A1 final equation.',
+        answer: '$y = -x^3 + 4x^2 + 3x - 18$; turning points $(3, 0)$ max and $(-\\frac{1}{3}, -\\frac{500}{27})$ min',
+        markSchemeNotes: 'M1 writing $k(x+2)(x-3)^2$, M1 $k = -1$, M1A1 expansion, B1 turning points via $\\frac{\\mathrm{d}y}{\\mathrm{d}x}=0$.',
       },
       {
         title: 'Sketching a negative cubic & exponential decay $2^{-x}$',
         question: '(a) Find all axis intercepts and end behaviour of $y = (x + 1)(3 - x)(3 + x)$. (b) Describe the key features to mark when sketching $y = 2^{-x}$.',
         marks: 4,
         steps: [
-          '(a) Expanding shows $-x^3$ leading term ($y = 9 + 9x - x^2 - x^3$), so curve falls from top-left to bottom-right.',
+          '(a) Note $(3 - x) = -(x - 3)$, so the leading term is $x(-x)(x) = -x^3$ (expanding gives $y = -x^3 - x^2 + 9x + 9$): curve falls from top-left to bottom-right.',
           'Roots at $x = -3, -1, 3$ and $y$-intercept $(0, 9)$.',
           '(b) $y = 2^{-x} = \\left(\\frac{1}{2}\\right)^x$ crosses $(0, 1)$, remains strictly positive, rises steeply for $x < 0$, and approaches the $x$-axis ($y = 0$ asymptote) as $x \\to +\\infty$.',
         ],
@@ -1458,9 +1476,10 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
       },
     ],
     rapidSummary: [
-      { rule: 'Finding cubic from graph', detail: 'Use $y = k(x-\\alpha)(x-\\beta)(x-\\gamma)$ (or $(x-\\beta)^2$ for bounce), then plug in $(0, y_0)$ to find $k$!' },
-      { rule: 'Squared factor $(x - a)^2$ bounces', detail: 'Single root crosses the $x$-axis; double root turns tangentially on the $x$-axis.' },
-      { rule: 'Check sign of $x^3$', detail: 'Count minus signs on $x$ factors: odd number of $-x$ flips to $\\nwarrow\\searrow$.' },
+      { rule: 'Finding cubic from graph', detail: 'Use $y = k(x-\\alpha)(x-\\beta)(x-\\gamma)$ (or $(x-\\beta)^2$ for bounce), plug in $(0, y_0)$ to find $k$, then expand if $a,b,c,d$ are asked.' },
+      { rule: 'y-intercept in 2 seconds', detail: 'Read $(0, d)$ directly in standard form; plug $x = 0$ straight into factored brackets without expanding.' },
+      { rule: 'Local max & min', detail: 'Always solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ (even when non-factorisable!), plug $x$ into $y$, and test $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2}$ ($<0$ max, $>0$ min).' },
+      { rule: 'Squared factor $(x - \\beta)^2$', detail: 'Touches tangentially at $(\\beta, 0)$ (one turning point) and the other turning point lies at $x = \\frac{2\\alpha + \\beta}{3}$.' },
     ],
   },
   '2.12': {
@@ -1540,11 +1559,15 @@ export const TEXTBOOK_GUIDE_1_TO_4: Record<string, TextbookEnrichment> = {
     },
     extraStudyNotes: [
       {
-        heading: 'Fractional Combinations & Identity Cancel Shortcuts (Paper 2 & 4)',
+        heading: 'Mapping Types, Vertical Line Test & Nature of Numbers ([IGCSE 0580] vs [Add Math 0606])',
+        body: '**Only One-to-One and Many-to-One relations are functions** (every input $x$ gives a single unique $y$); One-to-Many ($y = \\pm x$) and Many-to-Many ($x^2 + y^2 = 4$) fail the **Vertical Line Test** ($\\ge 2$ cuts). **Nature of numbers for maximal domain/range:** $x$ takes $\\mathbb{R} \\to \\mathbb{R}$; $x^2$ takes $\\mathbb{R} \\to [0, \\infty)$; $\\sqrt{x}$ requires input $\\ge 0 \\to \\text{output} \\ge 0$; $\\frac{1}{x}$ requires input $\\neq 0 \\to \\text{output} \\neq 0$. **[IGCSE 0580]** tests substitutions, discrete ranges, zero-denominator exclusions, $\\mathrm{fg}(x)$, $\\mathrm{f}^{-1}(x)$, and $\\mathrm{h}^{-1}(x) = k \\iff x = \\mathrm{h}(k)$. **[Add Math 0606]** additionally requires maximal domains/ranges (e.g. $f(x) = \\frac{2x - 1}{x - 3}$ has $D_f: x \\neq 3$ and $R_f: y \\neq 2$), composite existence $R_g \\subseteq D_f$, Horizontal Line Test ($x \\le x_{\\text{sp}}$ or $x \\ge x_{\\text{sp}}$ restriction), reflection across $y = x$, and Modulus $|\\mathrm{f}(x)|$.',
+      },
+      {
+        heading: 'Fractional Combinations & Identity Cancel Shortcuts ([IGCSE 0580] Paper 2 & 4)',
         body: 'In Paper 2/4, expect rational combinations such as "Simplify $\\frac{2}{\\mathrm{f}(x)} - \\frac{5}{\\mathrm{g}(x)}$ as a single fraction" or "$(\\mathrm{f}(x))^2 - \\mathrm{ff}(x) = ax^2 + bx + c$, find $a, b, c$". Watch identity traps too: $\\mathrm{ff}^{-1}(x - 1) = x - 1$ immediately, and $\\mathrm{f}^{-1}\\mathrm{f}(x) = x$ regardless of how messy $\\mathrm{f}$ looks!',
       },
       {
-        heading: 'Exponential Function Equations & Excluded Domain Values',
+        heading: 'Exponential Function Equations & Excluded Domain Values ([IGCSE 0580])',
         body: 'When $\\mathrm{h}(x) = 2^x$ and $\\mathrm{h}(x) = \\frac{1}{32}$, rewrite $\\frac{1}{32} = 2^{-5}$ to get $x = -5$ without logarithms. Exclude any input causing division by zero (e.g. $\\frac{1}{2x - 5} \\implies x \\neq 2.5$).',
       },
     ],

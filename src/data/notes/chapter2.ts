@@ -307,8 +307,8 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         body: 'When $x^2$ is negative, factor $-1$ (or $-2$) out of the $x^2$ and $x$ terms FIRST: e.g. $5 + 12x - 2x^2 = 5 - 2(x^2 - 6x) = 5 - 2[(x - 3)^2 - 9] = 5 + 18 - 2(x - 3)^2 = 23 - 2(x - 3)^2$. Notice how $-2(-9) = +18$ adds to $5$ and gives a **maximum** turning point at $(3, 23)$!',
       },
       {
-        heading: 'How Completing the Square Derives the Quadratic Formula & Discriminant $D = b^2 - 4ac$',
-        body: 'Every quadratic formula step comes from completing the square on $ax^2 + bx + c = 0$: divide by $a$ to get $x^2 + \\frac{b}{a}x + \\frac{c}{a} = 0 \\implies \\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2} \\implies x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Always check the **discriminant** $D = b^2 - 4ac$ inside the root: if $D > 0$ there are **two distinct real roots**; if $D = 0$ there is **one repeated real root** (tangent at $x = -\\frac{b}{2a}$); if $D < 0$ there are **no real solutions**.',
+        heading: 'Completing the Square General Formula, Vertex & Scope Split ([IGCSE 0580] vs [Add Math 0606])',
+        body: '**General Completing the Square:** for $ax^2 + bx + c = 0$, factor $a$ from $(ax^2 + bx)$ first: $a\\!\\left(x + \\frac{b}{2a}\\right)^2 + \\left(c - \\frac{b^2}{4a}\\right) = a(x + p)^2 + q$ where $p = \\frac{b}{2a}$ and $q = c - \\frac{b^2}{4a}$ (if $a = 1$: $p = \\frac{b}{2}$ and $q = c - p^2$). Setting $= 0$ derives the Quadratic Formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$, and the **Discriminant** $D = b^2 - 4ac$ inside the root governs real solutions ($D > 0$: $2$ real roots; $D = 0$: $1$ repeated root touching the $x$-axis; $D < 0$: no real roots, curve floats completely above/below $x$-axis). **[IGCSE 0580 Scope]:** solving quadratics, completing the square ($a(x+p)^2+q$ / $q - a(x+p)^2$), exact surds $a \\pm \\sqrt{b}$, and line-curve intersections. **[Add Math 0606 Scope]:** using $D = b^2 - 4ac$ for unknown constant $k$ ranges, checking solvability via **Range** ($f(x) = k$ has real roots iff $k \\in R_f$), unified vertex $\\left(-\\frac{b}{2a}, -\\frac{D}{4a}\\right)$, and quadratic inequalities $ax^2 + bx + c \\ge 0$.',
       },
     ],
     workedExamples: [
@@ -733,6 +733,8 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     keyFormulas: [
       { label: 'Three quadratic forms', latex: 'y = ax^2 + bx + c = a(x - h)^2 + k = a(x - x_1)(x - x_2)' },
       { label: 'Axis of symmetry & vertex', latex: 'x = -\\frac{b}{2a} = h = \\frac{x_1 + x_2}{2},\\qquad \\text{Vertex } (h, k)' },
+      { label: 'Cubic standard & factored forms', latex: 'y = ax^3 + bx^2 + cx + d \\qquad \\Longleftrightarrow \\qquad y = k(x - \\alpha)(x - \\beta)(x - \\gamma)' },
+      { label: 'Cubic y-intercept & turning points', latex: '\\text{y-int: } (0, d) \\text{ or } (0, -k\\alpha\\beta\\gamma); \\qquad \\text{Local max/min: } \\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0' },
       { label: 'Cubic end behaviour', latex: '+ax^3 \\ (a > 0): \\swarrow \\text{ to } \\nearrow \\qquad -ax^3: \\nwarrow \\text{ to } \\searrow' },
     ],
     studyNotes: [
@@ -741,8 +743,20 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         body: 'Recognise immediately which key features each algebraic form reveals on a parabola $y = ax^2 + bx + c$: (1) **General Form** $ax^2 + bx + c$ gives the $y$-intercept $(0, c)$ directly, opening **upward** ($\\cup$, minimum vertex) when $a > 0$ or **downward** ($\\cap$, maximum vertex) when $a < 0$; its axis of symmetry is $x = -\\frac{b}{2a}$. (2) **Vertex (Completed-Square) Form** $a(x - h)^2 + k$ reveals the turning point $(h, k)$ and axis of symmetry $x = h$ directly. (3) **Factored Form** $a(x - x_1)(x - x_2)$ reveals the $x$-intercepts $(x_1, 0)$ and $(x_2, 0)$ directly, with axis of symmetry halfway between them at $x = \\frac{x_1 + x_2}{2}$.',
       },
       {
+        heading: 'What Comes First on Cubics? Shape & Intercepts First ([IGCSE 0580] vs [Add Math 0606])',
+        body: '**Yes—when learning cubic graphs, overall SHAPE and intercepts come FIRST; exact local min/local max coordinates are NOT always needed initially!** Prioritize in two levels: **(1) Priority 1 (Sketching Foundation — [IGCSE 0580] & [Add Math 0606] Ch. 4):** get the end behaviour right ($a > 0$: $\\swarrow\\to\\nearrow$; $a < 0$: $\\nwarrow\\to\\searrow$), plot/label the **$y$-intercept** ($x = 0$) and **$x$-intercepts** (crossing cleanly at simple factors $(x - \\alpha)$ and bouncing tangentially at $(x - \\beta)^2$), and draw one smooth S-curve. **(2) Priority 2 (Exact Turning Points — Only when asked in [IGCSE 0580] 2.12 or [Add Math 0606] Ch. 14):** locate exact local max/local min via $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ only if the question asks for stationary points or horizontal-line $f(x) = k$ root counts! **Curriculum Split:** **[IGCSE 0580]** focuses on table-of-values plotting, shape recognition, bounce $x(x-a)^2$, and $y=k$ intersections; **[Add Math 0606]** adds factored equation recovery $k(x-\\alpha)(x-\\beta)(x-\\gamma)$, **modulus graphs $y = |f(x)|$**, **cubic inequalities**, and Factor Theorem splitting.',
+      },
+      {
+        heading: 'Cubic Graphs: y-Intercept, Factored Coefficients ($k$ & $a,b,c,d$), Local Max & Min',
+        body: 'Every Cambridge cubic $y = ax^3 + bx^2 + cx + d$ ($a \\neq 0$) rises $\\swarrow\\to\\nearrow$ when $a > 0$ (local max first, then local min) or falls $\\nwarrow\\to\\searrow$ when $a < 0$ (local min first, then local max). **(1) $y$-intercept:** in standard form, set $x = 0$ to read $(0, d)$ straight away; in factored form $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$, NEVER expand first—plug $x = 0$ directly to get $y_0 = k(-\\alpha)(-\\beta)(-\\gamma)$! **(2) Coefficients when already factored ([Add Math 0606] / Extended):** if a graph gives roots $\\alpha, \\beta, \\gamma$ (or bounce root $(x - \\beta)^2$), plug any non-root point $(x_1, y_1)$ such as $(0, y_0)$ into $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ to solve for leading coefficient $k$; if asked for $a, b, c, d$, expand two brackets first, multiply by the third, then scale every term by $k$ (watch reversed brackets like $(2 - x) = -(x - 2)$ or $(2x - 1)$!). **(3) Local max & local min (Optional for pure sketching; required when calculus/turning points are asked):** cubics go to $\\pm\\infty$, so peaks/valleys are **local** extrema, NOT midpoints between roots. Solve $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ (if $\\Delta \\le 0$, $0$ turning points exist), substitute each $x$ into $y$, and classify via $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} = 6ax + 2b$ ($< 0$ max, $> 0$ min). Bounce shortcut: $(x - \\beta)^2$ has $(\\beta, 0)$ as a turning point and the second at $x = \\frac{2\\alpha + \\beta}{3}$!',
+      },
+      {
+        heading: 'When a Cubic Is NOT in Factored Form ($y = ax^3 + bx^2 + cx + d$)',
+        body: 'Do NOT force factorisation if $y = ax^3 + bx^2 + cx + d$ cannot split cleanly! Follow the Cambridge two-path rule: **(A) Check for easy factorisation first:** pull out a common factor like $x$ (e.g. $x^3 - 4x^2 + 4x = x(x - 2)^2$) or spot a simple root $r$ dividing $d$ ($f(r) = 0$ by Factor Theorem) to divide into $(x - r)(px^2 + qx + s)$. **(B) If it does NOT factorise cleanly:** (1) read the **$y$-intercept $(0, d)$** immediately; (2) check end behaviour from the sign of $a$; (3) find **local maximum & local minimum** straight from $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ (using the quadratic formula if needed!); (4) build a **table of values** around the turning points and $(0, d)$ to plot a smooth S-curve, locating approximate $x$-intercepts wherever $y$ **changes sign** ($+$ to $-$ or $-$ to $+$).',
+      },
+      {
         heading: 'What Cambridge expects on a sketch (including double-root & negative cubics)',
-        body: 'A sketch does not need plotted grid squares, but MUST show: (1) correct overall shape and end behaviour ($+x^3$ rises on the right; $-x^3$ falls on the right), (2) all $x$-intercepts and $y$-intercept labelled clearly — watch **repeated factors** like $y = x^3 - 4x^2 + 4x = x(x - 2)^2$, where the curve **touches and bounces** off the $x$-axis at $(2, 0)$ without crossing!, (3) turning point regions matching gradient-sign clues (positive gradient $\\to$ negative gradient $\\implies$ local maximum), and (4) exponential $y = 4^x$ (rising left-to-right through $(0,1)$) vs $y = 2^{-x}$ (decaying rightwards through $(0,1)$ with asymptote $y = 0$).',
+        body: 'A sketch does not need plotted grid squares, but MUST show: (1) correct overall shape and end behaviour ($+x^3$ rises on the right; $-x^3$ falls on the right), (2) all $x$-intercepts and $y$-intercept labelled clearly — watch **repeated factors** like $y = x^3 - 4x^2 + 4x = x(x - 2)^2$, where the curve **touches and bounces** off the $x$-axis at $(2, 0)$ without crossing!, (3) local max & local min coordinates (or turning point regions matching gradient-sign clues: $+ \\to 0 \\to -$ gives local maximum), and (4) exponential $y = 4^x$ (rising left-to-right through $(0,1)$) vs $y = 2^{-x}$ (decaying rightwards through $(0,1)$ with asymptote $y = 0$).',
       },
     ],
     workedExamples: [
@@ -758,9 +772,24 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
         answer: '(a) $(3, -5)$, $(0, 4)$; (b) $y = x(x - 2)^2$, crosses $(0,0)$, touches $(2,0)$',
         markSchemeNotes: 'B1 $(3,-5)$, B1 $(0,4)$; B1 $x(x-2)^2$, B1 smooth cubic crossing $0$ and turning on $x$-axis at $2$.',
       },
+      {
+        title: 'Unfactored cubic: y-intercept, local max/min & sketching $y = x^3 - 3x^2 - 9x + 5$',
+        question: 'A cubic curve has non-factorised equation $y = x^3 - 3x^2 - 9x + 5$. (a) State its $y$-intercept and end behaviour. (b) Find the coordinates of its local maximum and local minimum.',
+        marks: 6,
+        steps: [
+          '(a) Set $x = 0$: $y = 5 \\implies$ $y$-intercept is $(0, 5)$. Since $a = +1 > 0$, the curve goes $\\swarrow$ on the left to $\\nearrow$ on the right.',
+          '(b) Differentiate: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3x^2 - 6x - 9$. Set $= 0$: $3(x^2 - 2x - 3) = 3(x - 3)(x + 1) = 0 \\implies x = -1$ or $x = 3$.',
+          'Find $y$-coordinates from the ORIGINAL equation: at $x = -1$, $y = (-1)^3 - 3(-1)^2 - 9(-1) + 5 = 10$; at $x = 3$, $y = 27 - 27 - 27 + 5 = -22$.',
+          'Classify via $\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} = 6x - 6$: at $x = -1$, $-12 < 0 \\implies$ **Local Maximum $(-1, 10)$**; at $x = 3$, $+12 > 0 \\implies$ **Local Minimum $(3, -22)$**.',
+        ],
+        answer: '(a) $(0, 5)$, $\\swarrow\\nearrow$; (b) Local max $(-1, 10)$, Local min $(3, -22)$',
+        markSchemeNotes: 'B1 $(0,5)$, B1 end behaviour; M1 $\\frac{\\mathrm{d}y}{\\mathrm{d}x}=0$, A1 both $(x,y)$, M1A1 classification.',
+      },
     ],
     commonMistakes: [
       'Writing the turning point of $(x - 3)^2 - 5$ as $(-3, -5)$ instead of $(+3, -5)$, or crossing straight through $(2, 0)$ on a repeated factor $(x - 2)^2$.',
+      'Assuming $k = 1$ in factored form $y = k(x - \\alpha)(x - \\beta)(x - \\gamma)$ instead of solving for $k$ using the $y$-intercept $(0, y_0)$ or an extra point.',
+      'Assuming cubic turning points sit halfway between $x$-intercepts (unlike parabolas, cubic peaks/valleys are NOT symmetric around roots—always use $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$!).',
     ],
     quickCheck: {
       id: 'qc-2.11',
@@ -864,12 +893,16 @@ export const CHAPTER_2_NOTES: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Three-step method for $\\mathrm{f}^{-1}(x)$ & the instant $\\mathrm{h}^{-1}(x) = k$ shortcut',
-        body: '1. Write $y = \\mathrm{f}(x)$. 2. Swap $x$ and $y$. 3. Solve for $y$ and write $\\mathrm{f}^{-1}(x) = \\dots$ (watch root/power inverses: $x^3 + 1 \\leftrightarrow \\sqrt[3]{x - 1}$ and $x^{1/5} \\leftrightarrow x^5$). **Huge exam shortcut**: when asked "Find $x$ when $\\mathrm{h}^{-1}(x) = 5$", do NOT waste time deriving $\\mathrm{h}^{-1}(x)$ — simply compute $x = \\mathrm{h}(5)$! Similarly, $\\mathrm{ff}^{-1}(x - 1) = x - 1$ immediately.',
+        heading: 'Core Concept & [IGCSE 0580] vs [Add Math 0606] Functions Boundary',
+        body: 'A **Mapping** takes input $x$ to output $y$; a **Relation** connects $x$ and $y$; a **Function** is a relation where every input $x$ produces **exact one output $y$** (so only **One-to-One** e.g. $y = x - 2$ and **Many-to-One** e.g. $y = x^2 - 2$ are functions; **One-to-Many** $y = \\pm x$ and **Many-to-Many** $x^2 + y^2 = 4$ fail the **Vertical Line Test**). **[IGCSE 0580 Scope]:** function notation $\\mathrm{f}(x) = y$ or $\\mathrm{f}: x \\mapsto y$, finite/discrete ranges, zero-denominator exclusions, right-to-left composite $\\mathrm{fg}(x)$, 3-step algebraic inverse $\\mathrm{f}^{-1}(x)$, and $\\mathrm{h}^{-1}(x) = k \\iff x = \\mathrm{h}(k)$. **[Add Math 0606 Scope (Ch. 1)]:** Maximal/Largest Possible Domain & Range via Nature of Numbers ($x \\in \\mathbb{R}$; $x^2 \\ge 0$; $\\sqrt{x} \\implies x \\ge 0$; $\\frac{1}{x} \\implies x \\ne 0$, output $\\ne 0$), Horizontal Line Test & restricting many-to-one quadratics around turning point $x_{\\text{sp}}$, composite existence $R_g \\subseteq D_f$, reflection across $y = x$, and Modulus $|\\mathrm{f}(x)|$.',
       },
       {
-        heading: 'Discrete ranges, excluded domains & combining functions into fractions',
-        body: 'When given a discrete domain such as $\\{-3, 0, 2\\}$ for $\\mathrm{g}(x) = 5 - 2x$, substitute each input to get the exact range set $\\{11, 5, 1\\}$. For denominators like $\\frac{1}{2x - 5}$, exclude $x = 2.5$. Also practise writing function expressions such as $\\frac{2}{\\mathrm{f}(x)} - \\frac{5}{\\mathrm{g}(x)}$ or $(\\mathrm{f}(x))^2 - \\mathrm{ff}(x)$ as simplified polynomials/single fractions.',
+        heading: 'Three-step method for $\\mathrm{f}^{-1}(x)$ & the instant $\\mathrm{h}^{-1}(x) = k$ shortcut ([IGCSE 0580])',
+        body: '1. Write $y = \\mathrm{f}(x)$. 2. Swap $x$ and $y$. 3. Solve for $y$ and write $\\mathrm{f}^{-1}(x) = \\dots$ (watch root/power inverses: $x^3 + 1 \\leftrightarrow \\sqrt[3]{x - 1}$ and $x^{1/5} \\leftrightarrow x^5$). **Huge exam shortcut**: when asked "Find $x$ when $\\mathrm{h}^{-1}(x) = 5$", do NOT waste time deriving $\\mathrm{h}^{-1}(x)$ — simply compute $x = \\mathrm{h}(5)$! Similarly, $\\mathrm{ff}^{-1}(x - 1) = x - 1$ immediately, and $\\mathrm{f}(x) = \\mathrm{f}^{-1}(x)$ identifies a **self-inverse** function.',
+      },
+      {
+        heading: 'Discrete ranges, excluded domains & combining functions into fractions ([IGCSE 0580])',
+        body: 'When given a discrete domain such as $\\{-3, 0, 2\\}$ for $\\mathrm{g}(x) = 5 - 2x$, substitute each input to get the exact range set $\\{11, 5, 1\\}$. For denominators like $\\frac{1}{2x - 5}$, exclude $x = 2.5$ (domain $x \\in \\mathbb{R}, x \\neq 2.5$). Also practise writing function expressions such as $\\frac{2}{\\mathrm{f}(x)} - \\frac{5}{\\mathrm{g}(x)}$ or $(\\mathrm{f}(x))^2 - \\mathrm{ff}(x)$ as simplified polynomials/single fractions.',
       },
     ],
     workedExamples: [

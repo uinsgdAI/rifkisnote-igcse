@@ -1065,5 +1065,166 @@ test('snapStrokeOnHold fits ripple-free single Quadratic & Cubic Bezier curves a
   assert.equal(reloaded.getPageCount(), 2);
 });
 
+test('snapStrokeOnHold snaps angular & math shapes (rectangle, square, triangle, diamond, square root, arrow, polyline) with crisp corners', () => {
+  const pageDims = { width: 800, height: 600 };
+  const toNorm = (px: { x: number; y: number }) => ({
+    x: px.x / pageDims.width,
+    y: px.y / pageDims.height,
+  });
+  const sampleEdge = (a: { x: number; y: number }, b: { x: number; y: number }, steps = 12, jitterAmp = 1.8) =>
+    Array.from({ length: steps }, (_, i) => {
+      const t = i / steps;
+      const wob = i === 0 ? 0 : jitterAmp * Math.sin(i * 1.7);
+      return {
+        x: a.x + (b.x - a.x) * t + wob,
+        y: a.y + (b.y - a.y) * t - wob * 0.7,
+      };
+    });
+
+  // 1) Noisy hand-drawn Rectangle (not misclassified as Oval!)
+  const rectRaw = [
+    ...sampleEdge({ x: 120, y: 140 }, { x: 340, y: 143 }),
+    ...sampleEdge({ x: 340, y: 143 }, { x: 337, y: 260 }),
+    ...sampleEdge({ x: 337, y: 260 }, { x: 118, y: 258 }),
+    ...sampleEdge({ x: 118, y: 258 }, { x: 122, y: 146 }),
+  ];
+  const rectSnap = snapStrokeOnHold({
+    points: rectRaw.map(toNorm),
+    pageDims,
+    startClient: rectRaw[0],
+    endClient: rectRaw[rectRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(rectSnap);
+  assert.equal(rectSnap.kind, 'rectangle');
+  assert.equal(rectSnap.label, 'Rectangle');
+  // Verify duplicated corner vertices are present so quadratic midpoint keeps 0-radius crisp corners
+  const rectPx = rectSnap.points.map((p) => ({ x: p.x * pageDims.width, y: p.y * pageDims.height }));
+  let dupCorners = 0;
+  for (let i = 1; i < rectPx.length; i++) {
+    if (Math.hypot(rectPx[i].x - rectPx[i - 1].x, rectPx[i].y - rectPx[i - 1].y) < 1e-4) {
+      dupCorners++;
+    }
+  }
+  assert.equal(dupCorners, 3, 'Expected 3 doubled interior corners on 4-edge closed rectangle');
+
+  // 2) Noisy hand-drawn Square (must NOT turn into Circle!)
+  const sqRaw = [
+    ...sampleEdge({ x: 400, y: 150 }, { x: 520, y: 152 }),
+    ...sampleEdge({ x: 520, y: 152 }, { x: 518, y: 270 }),
+    ...sampleEdge({ x: 518, y: 270 }, { x: 398, y: 269 }),
+    ...sampleEdge({ x: 398, y: 269 }, { x: 401, y: 155 }),
+  ];
+  const sqSnap = snapStrokeOnHold({
+    points: sqRaw.map(toNorm),
+    pageDims,
+    startClient: sqRaw[0],
+    endClient: sqRaw[sqRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(sqSnap);
+  assert.equal(sqSnap.kind, 'rectangle');
+  assert.equal(sqSnap.label, 'Square');
+
+  // 3) Noisy hand-drawn Triangle
+  const triRaw = [
+    ...sampleEdge({ x: 240, y: 120 }, { x: 340, y: 280 }),
+    ...sampleEdge({ x: 340, y: 280 }, { x: 140, y: 277 }),
+    ...sampleEdge({ x: 140, y: 277 }, { x: 238, y: 125 }),
+  ];
+  const triSnap = snapStrokeOnHold({
+    points: triRaw.map(toNorm),
+    pageDims,
+    startClient: triRaw[0],
+    endClient: triRaw[triRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(triSnap);
+  assert.equal(triSnap.kind, 'triangle');
+  assert.equal(triSnap.label, 'Triangle');
+
+  // 4) Diamond / Rhombus
+  const diaRaw = [
+    ...sampleEdge({ x: 300, y: 120 }, { x: 390, y: 200 }),
+    ...sampleEdge({ x: 390, y: 200 }, { x: 300, y: 280 }),
+    ...sampleEdge({ x: 300, y: 280 }, { x: 210, y: 200 }),
+    ...sampleEdge({ x: 210, y: 200 }, { x: 298, y: 124 }),
+  ];
+  const diaSnap = snapStrokeOnHold({
+    points: diaRaw.map(toNorm),
+    pageDims,
+    startClient: diaRaw[0],
+    endClient: diaRaw[diaRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(diaSnap);
+  assert.equal(diaSnap.kind, 'diamond');
+  assert.equal(diaSnap.label, 'Diamond');
+
+  // 5) Square root √ symbol (tick down-right -> steep up-right -> horizontal top bar)
+  const rootRaw = [
+    ...sampleEdge({ x: 160, y: 220 }, { x: 190, y: 270 }, 8, 1.2),
+    ...sampleEdge({ x: 190, y: 270 }, { x: 225, y: 150 }, 12, 1.4),
+    ...sampleEdge({ x: 225, y: 150 }, { x: 360, y: 154 }, 14, 1.5),
+    { x: 360, y: 154 },
+  ];
+  const rootSnap = snapStrokeOnHold({
+    points: rootRaw.map(toNorm),
+    pageDims,
+    startClient: rootRaw[0],
+    endClient: rootRaw[rootRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(rootSnap);
+  assert.equal(rootSnap.kind, 'root');
+  assert.equal(rootSnap.label, 'Square root √');
+  const rootPx = rootSnap.points.map((p) => ({ x: p.x * pageDims.width, y: p.y * pageDims.height }));
+  // Verify top vinculum bar ends level horizontally
+  assert.ok(
+    Math.abs(rootPx[rootPx.length - 1].y - rootPx[rootPx.length - 3].y) < 1e-3,
+    'Expected top vinculum bar of √ to snap cleanly horizontal'
+  );
+
+  // 6) Arrow (straight shaft + V arrowhead)
+  const arrowRaw = [
+    ...sampleEdge({ x: 140, y: 300 }, { x: 340, y: 302 }, 16, 1.4),
+    ...sampleEdge({ x: 340, y: 302 }, { x: 318, y: 282 }, 6, 0.8),
+    ...sampleEdge({ x: 318, y: 282 }, { x: 340, y: 302 }, 6, 0.8),
+    ...sampleEdge({ x: 340, y: 302 }, { x: 318, y: 320 }, 6, 0.8),
+    { x: 318, y: 320 },
+  ];
+  const arrowSnap = snapStrokeOnHold({
+    points: arrowRaw.map(toNorm),
+    pageDims,
+    startClient: arrowRaw[0],
+    endClient: arrowRaw[arrowRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(arrowSnap);
+  assert.equal(arrowSnap.kind, 'arrow');
+  assert.equal(arrowSnap.snappedAxisLabel, 'Horizontal 0°');
+
+  // 7) Right-angle L-corner / coordinate axes
+  const lRaw = [
+    ...sampleEdge({ x: 160, y: 140 }, { x: 163, y: 310 }, 14, 1.2),
+    ...sampleEdge({ x: 163, y: 310 }, { x: 340, y: 307 }, 14, 1.2),
+    { x: 340, y: 307 },
+  ];
+  const lSnap = snapStrokeOnHold({
+    points: lRaw.map(toNorm),
+    pageDims,
+    startClient: lRaw[0],
+    endClient: lRaw[lRaw.length - 1],
+    toNormalizedPoint: toNorm,
+  });
+  assert.ok(lSnap);
+  assert.equal(lSnap.kind, 'polyline');
+  assert.equal(lSnap.label, 'Right-angle L');
+  const lPx = lSnap.points.map((p) => ({ x: p.x * pageDims.width, y: p.y * pageDims.height }));
+  assert.ok(Math.abs(lPx[0].x - lPx[Math.floor(lPx.length / 2)].x) < 1e-3, 'Expected vertical leg orthogonal');
+  assert.ok(Math.abs(lPx[lPx.length - 1].y - lPx[Math.floor(lPx.length / 2)].y) < 1e-3, 'Expected horizontal leg orthogonal');
+});
+
+
 
 

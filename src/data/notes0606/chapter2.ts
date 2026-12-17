@@ -36,13 +36,14 @@ export const CHAPTER_2_NOTES_0606: SubtopicNote[] = [
     ],
     extendedObjectives: [],
     keyFormulas: [
-      { label: 'Completed square identity', latex: 'ax^2 + bx + c = a\\left(x + \\frac{b}{2a}\\right)^2 + \\left(c - \\frac{b^2}{4a}\\right)' },
+      { label: 'Completed square identity', latex: 'ax^2 + bx + c = a\\left(x + \\frac{b}{2a}\\right)^2 + \\left(c - \\frac{b^2}{4a}\\right) = a(x + p)^2 + q' },
+      { label: 'Unified vertex & discriminant link', latex: '\\left(-\\frac{b}{2a},\\, -\\frac{b^2 - 4ac}{4a}\\right) = \\left(-\\frac{b}{2a},\\, -\\frac{D}{4a}\\right) = (h, k) = \\left(\\frac{x_1 + x_2}{2},\\, -\\frac{a}{4}(x_1 - x_2)^2\\right)' },
       { label: 'Line of symmetry', latex: 'x = -\\frac{b}{2a}' },
     ],
     studyNotes: [
       {
-        heading: 'The Three Forms of a Quadratic & Axis of Symmetry',
-        body: 'Every quadratic function $f(x)$ can be written in three interchangeable forms depending on the feature you need: **General Form** $ax^2 + bx + c$ ($y$-intercept $c$, axis $x = -\\frac{b}{2a}$), **Vertex Form** $a(x - h)^2 + k$ (turning point $(h, k)$, axis $x = h$), and **Factored Form** $a(x - x_1)(x - x_2)$ (roots $x_1, x_2$, axis $x = \\frac{x_1 + x_2}{2}$). Concavity depends strictly on $a$: $a > 0$ opens upward ($\\cup$, minimum $k$) and $a < 0$ opens downward ($\\cap$, maximum $k$).',
+        heading: 'The Three Forms of a Quadratic, Exact $(p, q)$ & Unified Vertex ([IGCSE 0580] vs [Add Math 0606])',
+        body: 'Every quadratic $f(x)$ has three interchangeable forms: **General** $ax^2 + bx + c$ ($y$-int $c$, axis $x = -\\frac{b}{2a}$), **Vertex** $a(x - h)^2 + k = a(x + p)^2 + q$ (turning point $(h, k) = (-p, q)$ where $p = \\frac{b}{2a},\\; q = c - \\frac{b^2}{4a}$; when $a = 1$: $p = \\frac{b}{2},\\; q = c - p^2$), and **Factored** $a(x - x_1)(x - x_2)$ (roots $x_1, x_2$, axis $x = \\frac{x_1 + x_2}{2}$). Notice the **Unified Vertex Identity**: the vertex height is always $-\\frac{b^2 - 4ac}{4a} = -\\frac{D}{4a} = -\\frac{a}{4}(x_1 - x_2)^2$, linking completing the square directly to the discriminant $D$! **[IGCSE 0580]** tests numerical completing the square ($a(x+p)^2+q$) and reading the vertex; **[Add Math 0606]** uses the general $p, q$ and $-\\frac{D}{4a}$ links to prove ranges and parameter conditions.',
       },
       {
         heading: 'Handling Non-Monic Quadratics ($a \\neq 1$)',
@@ -135,7 +136,11 @@ export const CHAPTER_2_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Always Positive / Always Negative Quadratics',
+        heading: 'Real Solutions Are All About Range ([Add Math 0606] Insight vs [IGCSE 0580])',
+        body: 'Why does $D = b^2 - 4ac < 0$ mean no real solution? Geometrically, **real solutions of $f(x) = k$ exist if and only if $k$ lies inside the Range $R_f$**! For $y = x^2 + 1$ ($D_f: x \\in \\mathbb{R}$, $R_f: y \\ge 1$, lowest value $1$): solving $x^2 + 1 = 5$ works ($5 \\in R_f \\implies x = \\pm 2$), whereas $x^2 + 1 = 0$ has **no real solution** because $0 < 1$ is outside $R_f$ (and $D = -4 < 0$: the curve floats above the $x$-axis!). **[IGCSE 0580]** uses $b^2 - 4ac$ inside the quadratic formula; **[Add Math 0606]** uses $D > 0, D = 0, D < 0$ to test line–curve tangency and parameter $k$ intervals.',
+      },
+      {
+        heading: 'Always Positive / Always Negative Quadratics (0606 Only)',
         body: 'If a question states that $kx^2 + 4x + k > 0$ for all real $x$, remember TWO conditions must hold simultaneously: the parabola must open upward ($k > 0$) AND never touch the $x$-axis ($\\Delta = 16 - 4k^2 < 0 \\implies k > 2$ or $k < -2$). Combining both gives $k > 2$.',
       },
     ],
@@ -209,8 +214,8 @@ export const CHAPTER_2_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Exact Surd Answers & Completing-the-Square Formula Derivation',
-        body: 'In Paper 1 (Non-Calculator), quadratic equations that do not factorise must be left in exact simplified surd form such as $x = 2 \\pm \\sqrt{7}$. Remember why the quadratic formula works: completing the square on $ax^2 + bx + c = 0$ gives $a\\left[\\left(x + \\frac{b}{2a}\\right)^2 - \\frac{b^2}{4a^2}\\right] + c = 0 \\implies \\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2} \\implies x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Simplify radicals like $\\sqrt{28} = 2\\sqrt{7}$ before cancelling common factors.',
+        heading: 'Exact Surds, Formula Derivation & Inequality Split ([IGCSE 0580] vs [Add Math 0606])',
+        body: 'In Paper 1 (Non-Calculator), non-factorisable quadratics stay in exact surd form ($x = 2 \\pm \\sqrt{7}$). Completing the square on $ax^2 + bx + c = 0$ derives the Quadratic Formula directly: $a\\!\\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a} \\implies x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. For **Quadratic Inequalities**, replace $=$ with $<, >, \\le, \\ge$ (e.g. $ax^2 + bx + c \\ge 0$) and read intervals from a quick root sketch! **[IGCSE 0580]** focuses on solving equations + basic $x^2 < k$; **[Add Math 0606]** covers full quadratic inequalities $ax^2 + bx + c \\ge 0$ and discriminant parameter inequalities.',
       },
     ],
     workedExamples: [

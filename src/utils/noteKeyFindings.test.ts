@@ -250,6 +250,36 @@ test('Chapter 3 (3.1–3.7) and handwritten-PDF subtopics cover complete topical
   assert.match(collect0606('2.3'), /completing the square|b\^2 - 4ac/i);
   assert.match(collect0606('10.1'), /Unit Circle|Principal Axis/i);
   assert.match(collect0606('13.2'), /k > 0.*same direction/i);
+
+  // Cubic graph clarity, shape-first priority & IGCSE vs Add Math separation audit
+  const c0580 = collect0580('2.11');
+  assert.match(c0580, /local maximum|local max/i);
+  assert.match(c0580, /local minimum|local min/i);
+  assert.match(c0580, /y-intercept/i);
+  assert.match(c0580, /not in factored form|unfactored/i);
+  assert.match(c0580, /already factored|factored coefficients/i);
+  assert.match(c0580, /shape.*come FIRST/i);
+  assert.match(c0580, /\[IGCSE 0580\]/i);
+  assert.match(c0580, /\[Add Math 0606\]/i);
+
+  const c0606 = collect0606('4.3');
+  assert.match(c0606, /local maximum|local max/i);
+  assert.match(c0606, /local minimum|local min/i);
+  assert.match(c0606, /y-intercept/i);
+  assert.match(c0606, /not in factored form|unfactored/i);
+  assert.match(c0606, /stretch coefficient|find coeff/i);
+  assert.match(c0606, /shape.*come FIRST/i);
+  assert.match(c0606, /\[IGCSE 0580\]/i);
+  assert.match(c0606, /\[Add Math 0606\]/i);
+
+  // Functions & Quadratics PDF 1 & 2 + IGCSE vs Add Math separation
+  assert.match(collect0580('2.13'), /Vertical Line Test|Nature of numbers/i);
+  assert.match(collect0580('2.13'), /\[IGCSE 0580\].*\[Add Math 0606\]/is);
+  assert.match(collect0580('2.5'), /\[IGCSE 0580\].*\[Add Math 0606\]/is);
+  assert.match(collect0606('1.1'), /Nature of Numbers/i);
+  assert.match(collect0606('1.2'), /Horizontal Line Test/i);
+  assert.match(collect0606('2.1'), /Unified Vertex/i);
+  assert.match(collect0606('2.2'), /All About Range/i);
 });
 
 test('100% of 0580 and 0606 keyFormulas have non-empty variable legends and parse cleanly in KaTeX', () => {

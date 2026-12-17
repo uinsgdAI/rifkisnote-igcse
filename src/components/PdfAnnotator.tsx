@@ -391,7 +391,9 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
             ? 'Smoothed Circle'
             : snapped.kind === 'oval'
               ? 'Smoothed Oval'
-              : 'Smoothed Curve';
+              : snapped.kind === 'curve'
+                ? 'Smoothed Curve'
+                : snapped.label;
       onStraightLineStatus?.({
         angleDeg: snapped.angleDeg ?? 0,
         snappedAxisLabel: snapped.snappedAxisLabel ?? null,
@@ -400,7 +402,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         shapeLabel,
       });
       redrawOverlay();
-    }, 380);
+    }, 460);
   }, [clearHoldStraightenTimer, onStraightLineStatus, redrawOverlay]);
 
   const resetActiveGesture = useCallback(

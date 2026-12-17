@@ -141,6 +141,10 @@ export const FORMULA_LEGENDS_0580: Record<string, string> = {
     'Where: $a$ = vertical stretch & opening ($a > 0$ U-shape, $a < 0$ $\\cap$-shape); $b, c$ = standard coeffs; $(h, k)$ = vertex/turning point; $x_1, x_2$ = $x$-intercepts (roots).',
   '2.11::Axis of symmetry & vertex':
     'Where: $a, b$ = standard coefficients in $y = ax^2 + bx + c$; $(h, k)$ = coordinates of the vertex (turning point); $x_1, x_2$ = roots.',
+  '2.11::Cubic standard & factored forms':
+    'Where: $a, b, c, d$ = expanded cubic coefficients ($a \\ne 0$); $k$ = stretch/leading factor; $\\alpha, \\beta, \\gamma$ = the three $x$-intercepts (roots).',
+  '2.11::Cubic y-intercept & turning points':
+    'Where: $(0, d)$ = $y$-intercept from standard form (or $(0, -k\\alpha\\beta\\gamma)$ from factored form); $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ solves for local max/min $x$-coordinates.',
   '2.11::Cubic end behaviour':
     'Where: $a$ = leading coefficient of $x^3$ ($a > 0$ rises bottom-left to top-right; $a < 0$ falls top-left to bottom-right).',
   '2.12::Power rule':
@@ -360,7 +364,9 @@ export const FORMULA_LEGENDS_0606: Record<string, string> = {
 
   // Chapter 2: Quadratic functions
   '2.1::Completed square identity':
-    'Where: $a, b, c$ = quadratic coefficients ($a \\ne 0$). Turning point is $\\left(-\\frac{b}{2a},\\, c - \\frac{b^2}{4a}\\right)$ (min if $a > 0$, max if $a < 0$).',
+    'Where: $a, b, c$ = quadratic coefficients ($a \\ne 0$); $p = \\frac{b}{2a}$ and $q = c - \\frac{b^2}{4a}$ (if $a = 1$: $q = c - p^2$). Turning point is $(-p, q)$ (min if $a > 0$, max if $a < 0$).',
+  '2.1::Unified vertex & discriminant link':
+    'Where: $D = b^2 - 4ac$ = discriminant; $(h, k)$ = vertex/turning point; $x_1, x_2$ = real roots ($x$-intercepts). Vertex height is always $-\\frac{D}{4a}$.',
   '2.1::Line of symmetry':
     'Where: $a, b$ = coefficients of $x^2$ and $x$ in $ax^2 + bx + c$; the parabola is symmetric across vertical line $x = -\\frac{b}{2a}$.',
   '2.2::Discriminant':
@@ -389,6 +395,10 @@ export const FORMULA_LEGENDS_0606: Record<string, string> = {
     'Where: $n$ = base exponent; $e$ = Euler\'s constant. Let $u = x^n$ or $u = e^x$ to convert hidden quadratics into $au^2 + bu + c = 0$.',
   '4.3::Factored cubic':
     'Where: $k$ = vertical scale factor ($k \\ne 0$, sign sets end behaviour); $\\alpha, \\beta, \\gamma$ = the three $x$-intercepts (repeated root creates a tangent bounce at the axis).',
+  '4.3::Standard cubic & y-intercept':
+    'Where: $a, b, c, d$ = expanded polynomial coefficients ($a \\ne 0$); $d$ = $y$-intercept value at $x = 0$ (or $-k\\alpha\\beta\\gamma$ directly from factored roots).',
+  '4.3::Cubic local max & min':
+    'Where: $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 3ax^2 + 2bx + c = 0$ locates stationary points; $x_{\\text{tp}}$ = turning-point $x$-coordinates when root $\\beta$ is squared and $\\alpha$ is simple.',
 
   // Chapter 5: Simultaneous equations
   '5.1::Tangent intersection':

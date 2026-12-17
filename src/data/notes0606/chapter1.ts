@@ -57,11 +57,15 @@ export const CHAPTER_1_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Functions vs Non-Functions',
-        body: 'In Cambridge 0606, a relation is only a function if each element in the domain has **one unique image**. Both one-one ($y = 2x + 1$) and many-one ($y = x^2$) relations are functions, whereas a one-many curve ($x = y^2$) is **not** a function unless its branch ($y = +\\sqrt{x}$) is specified.',
+        heading: 'Functions vs Relations, Mapping Types & [IGCSE 0580] vs [Add Math 0606] Split',
+        body: 'A **Mapping** takes input $x$ to output $y$; a **Relation** connects $x$ and $y$; a **Function** requires **exactly one output $y$ per input $x$**. Thus only **One-to-One** (e.g. $y = x - 2$) and **Many-to-One** (e.g. $y = x^2 - 2$, where $x = 2$ and $x = -2$ both give $y = 2$) are functions; **One-to-Many** ($y = \\pm x$) and **Many-to-Many** (circle $x^2 + y^2 = 4 \\implies y = \\pm\\sqrt{4 - x^2}$) fail the **Vertical Line Test** ($\\ge 2$ intersections). **[IGCSE 0580]** uses $f(x) = y$ or $f: x \\mapsto y$ mainly for evaluation, discrete sets, and simple denominator exclusions; **[Add Math 0606]** requires maximal domains, infinite ranges, asymptotes, and domain restrictions.',
       },
       {
-        heading: 'Finding Range from a Restricted Domain',
+        heading: 'Nature of Numbers & Finding Maximal Domain / Rational Range (0606 Only)',
+        body: 'Check each building block\'s **Nature of Numbers**: $x$ has input $\\in \\mathbb{R}$, output $\\in \\mathbb{R}$; $x^2$ has input $\\in \\mathbb{R}$, output $\\ge 0$; $\\sqrt{x}$ needs input $\\ge 0$, output $\\ge 0$; $\\frac{1}{x}$ needs input $\\in \\mathbb{R}, x \\neq 0$ and gives output $\\neq 0$. For rational functions like $f(x) = \\frac{2x - 1}{x - 3}$, $f(3)$ is undefined so restrict $D_f: x \\in \\mathbb{R}, x \\neq 3$; to find its excluded range value, divide numerator and denominator by $x$: $f(x) = \\frac{2 - 1/x}{1 - 3/x} \\to \\frac{2}{1} = 2$ as $|x| \\to \\infty$, giving $R_f: y \\in \\mathbb{R}, y \\neq 2$!',
+      },
+      {
+        heading: 'Finding Range from a Restricted Domain (0606 Only)',
         body: 'Never find the range of a non-monotonic function simply by plugging in the endpoints! Always locate the turning point first.',
         noteBox:
           'Example trap: If $f(x) = x^2 - 4x + 7$ for $0 \\le x \\le 5$, the endpoints give $f(0) = 7$ and $f(5) = 12$, yet the minimum lies at the vertex $x = 2$, where $f(2) = 3$. Therefore the true range is $3 \\le f(x) \\le 12$.',
@@ -154,6 +158,10 @@ export const CHAPTER_1_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
+        heading: 'Domain Swap, Horizontal Line Test & Stationary-Point Restriction ([IGCSE 0580] vs [Add Math 0606])',
+        body: 'Inverses swap inputs and outputs completely: $D_f \\iff R_{f^{-1}}$ and $R_f \\iff D_{f^{-1}}$, and $f^{-1}(x)$ exists **if and only if $f$ is one-one** (tested by the **Horizontal Line Test**). **[IGCSE 0580 Scope]:** compute $f^{-1}(x)$ via 3 steps (set $y = f(x)$, swap $x \\leftrightarrow y$, solve for $y$) and solve $h^{-1}(x) = k \\iff x = h(k)$. **[Add Math 0606 Scope]:** restrict many-to-one quadratics at the stationary point $x_{\\text{sp}}$ ($x \\le x_{\\text{sp}}$ or $x \\ge x_{\\text{sp}}$) so an inverse exists, recognise **self-inverse** functions ($f(x) = f^{-1}(x)$), and reflect asymptotes across $y = x$—e.g. $f(x) = 1 - \\frac{1}{x}$ ($x > 0$) has $D_f: x > 0$, $R_f: y < 1$, horizontal asymptote $y = 1$, and $x$-int $(1, 0)$, which reflects across $y = x$ into $f^{-1}$ with $y$-int $(0, 1)$, vertical asymptote $x = 1$, $D_{f^{-1}}: x < 1$, and $R_{f^{-1}}: y > 0$!',
+      },
+      {
         heading: 'Choosing the Correct Square Root Sign',
         body: 'When inverting a restricted quadratic $f(x) = (x - 3)^2 + 1$, rearrange to $(x - 3)^2 = y - 1 \\implies x = 3 \\pm \\sqrt{y - 1}$.',
         bullets: [
@@ -162,7 +170,7 @@ export const CHAPTER_1_NOTES_0606: SubtopicNote[] = [
         ],
       },
       {
-        heading: 'Inverting Exponential and Logarithmic Functions',
+        heading: 'Inverting Exponential and Logarithmic Functions (0606 Only)',
         body: 'To invert $f(x) = 2e^{3x} - 5$, isolate $e^{3x} = \\frac{y + 5}{2}$, take natural logs to get $3x = \\ln\\!\\left(\\frac{y + 5}{2}\\right)$, and swap variables: $f^{-1}(x) = \\frac{1}{3}\\ln\\!\\left(\\frac{x + 5}{2}\\right)$ with domain $x > -5$.',
       },
     ],
@@ -239,8 +247,8 @@ export const CHAPTER_1_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Why $fg$ Can Fail to Exist',
-        body: 'Suppose $f(x) = \\ln x$ ($x > 0$) and $g(x) = x - 4$ ($x \\in \\mathbb{R}$). Since $g$ can output negative numbers (when $x \\le 4$), $fg$ cannot be formed on all of $\\mathbb{R}$. To make $fg$ exist, restrict the domain of $g$ so $x - 4 > 0 \\implies x > 4$.',
+        heading: 'Why $fg$ Can Fail to Exist & Domain/Range Flow ([Add Math 0606] vs [IGCSE 0580])',
+        body: 'Think of $fg(x) = f(g(x))$ as a chain $D_g \\xrightarrow{g} R_g \\subseteq D_f \\xrightarrow{f} R_f$: the domain of $fg$ equals $D_g$ ($D_{fg} = D_g$) whenever $R_g \\subseteq D_f$ (or $D_f \\cap R_g \\neq \\varnothing$ after restricting $D_g$). **[IGCSE 0580]** practises nested substitutions like $f(2x)$, $f(x - 2)$, $f(2(x - 2))$ and solving $fg(x) = gf(x)$; **[Add Math 0606]** additionally checks $R_g \\subseteq D_f$: e.g. if $f(x) = \\ln x$ ($x > 0$) and $g(x) = x - 4$ ($x \\in \\mathbb{R}$), restrict $D_g$ to $x > 4$ so $R_g \\subseteq D_f$. Remember $fg(x) = gf(x)$ is **not always** true: e.g. $f(x) = 3x - 2, g(x) = 6x - 5$ happen to give $fg = gf = 18x - 17$, whereas $f(x) = x^2, g(x) = 2x$ give $fg = 4x^2 \\neq gf = 2x^2$!',
       },
     ],
     workedExamples: [
@@ -314,8 +322,8 @@ export const CHAPTER_1_NOTES_0606: SubtopicNote[] = [
     ],
     studyNotes: [
       {
-        heading: 'Modulus of Quadratics and Trig Curves',
-        body: 'For $y = |x^2 - 4|$, the inverted parabola section between $x = -2$ and $x = 2$ reflects above the $x$-axis to form a W-shaped curve with a local maximum at $(0, 4)$ and cusps at $(-2, 0)$ and $(2, 0)$. Similarly, $y = |\\sin x|$ creates positive arches of height $1$ with period $\\pi$ (or $180^\\circ$).',
+        heading: '4-Step Sketching Checklist, Modulus Rule & [Add Math 0606] Scope',
+        body: '**[Add Math 0606 Exclusive — not in IGCSE 0580]:** Modulus $|f(x)|$ turns any negative output non-negative: $|f(x)| = f(x)$ for $f(x) \\ge 0$ and $-f(x)$ for $f(x) < 0$. Before drawing any function or modulus sketch, run the 4-item checklist: **(1) $x$-intercepts, (2) $y$-intercept, (3) stationary points, (4) asymptotes**. For $y = |x^2 - 4|$, the inverted parabola section between $x = -2$ and $x = 2$ reflects above the $x$-axis to form a W-shaped curve with a local maximum at $(0, 4)$ and cusps at $(-2, 0)$ and $(2, 0)$. Similarly, $y = |\\sin x|$ creates positive arches of height $1$ with period $\\pi$ (or $180^\\circ$).',
       },
     ],
     workedExamples: [

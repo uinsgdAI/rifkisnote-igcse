@@ -384,7 +384,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
         curr.snappedKind = snapped.kind;
         setLiveStrokeTick((t) => t + 1);
         showSnapNotice(snapped.label);
-      }, 380);
+      }, 460);
     }
   };
 
@@ -642,7 +642,7 @@ export const MathScratchpadCanvas: React.FC<MathScratchpadCanvasProps> = ({
               Blank Workspace — Write definitions, sketch diagrams, &amp; work step by step here
             </p>
             <p className="text-xs text-[var(--sk-mute)] mt-1">
-              Hold at the end of a stroke to smooth rough curves, circles, ovals &amp; straight lines · Auto-saved locally
+              Hold at the end of a stroke to tidy lines, rectangles, triangles, √, circles &amp; curves · Auto-saved locally
             </p>
           </div>
         )}

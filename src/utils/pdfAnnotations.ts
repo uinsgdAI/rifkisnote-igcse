@@ -939,7 +939,18 @@ export function isStrokeEligibleForHoldStraighten(
   return directDist / pathLen >= 0.88;
 }
 
-export type HoldSnapShapeKind = 'line' | 'circle' | 'oval' | 'curve';
+export type HoldSnapShapeKind =
+  | 'line'
+  | 'rectangle'
+  | 'triangle'
+  | 'diamond'
+  | 'polygon'
+  | 'arrow'
+  | 'root'
+  | 'polyline'
+  | 'circle'
+  | 'oval'
+  | 'curve';
 
 export interface HoldSnapResult {
   kind: HoldSnapShapeKind;
@@ -1052,13 +1063,126 @@ function catmullRomCentripetal(
   return out;
 }
 
+/**
+ * Emits straight-edged polyline/polygon points with intermediate subdivisions and
+ * duplicated interior corner vertices so quadratic midpoint rendering in both
+ * Canvas and PDF SVG export preserves crisp 0-radius corners cleanly.
+ */
+function buildCrispPolygonPointsPx(vertices: PxPoint[], closed: boolean): PxPoint[] {
+  if (vertices.length < 2) return [...vertices];
+  const verts = closed ? [...vertices, vertices[0]] : [...vertices];
+  const out: PxPoint[] = [{ x: verts[0].x, y: verts[0].y }];
+
+  for (let e = 0; e < verts.length - 1; e++) {
+    const a = verts[e];
+    const b = verts[e + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1e-3) {
+      if (e < verts.length - 2) {
+        out.push({ x: b.x, y: b.y });
+      }
+      continue;
+    }
+
+    const steps = Math.max(2, Math.min(20, Math.ceil(len / 16)));
+    const edgeInset = Math.min(0.12, 2.5 / len);
+    const fracs: number[] = [edgeInset];
+    for (let s = 1; s < steps; s++) {
+      const f = s / steps;
+      if (f > edgeInset + 0.02 && f < 1 - edgeInset - 0.02) {
+        fracs.push(f);
+      }
+    }
+    fracs.push(1 - edgeInset);
+
+    for (const f of fracs) {
+      out.push({
+        x: a.x + (b.x - a.x) * f,
+        y: a.y + (b.y - a.y) * f,
+      });
+    }
+
+    out.push({ x: b.x, y: b.y });
+    if (e < verts.length - 2) {
+      // Duplicate corner vertex so quadratic midpoint stops cleanly at the exact corner
+      out.push({ x: b.x, y: b.y });
+    }
+  }
+
+  return out;
+}
+
+function polygonFitStatsPx(
+  samples: PxPoint[],
+  vertices: PxPoint[],
+  closed: boolean
+): { rms: number; max: number } {
+  if (samples.length === 0 || vertices.length < 2) {
+    return { rms: Infinity, max: Infinity };
+  }
+  const edges: Array<[PxPoint, PxPoint]> = [];
+  for (let i = 0; i < vertices.length - 1; i++) {
+    edges.push([vertices[i], vertices[i + 1]]);
+  }
+  if (closed) {
+    edges.push([vertices[vertices.length - 1], vertices[0]]);
+  }
+  let sqSum = 0;
+  let max = 0;
+  for (const p of samples) {
+    let best = Infinity;
+    for (const [a, b] of edges) {
+      const d = pointToSegmentDistPx(p, a, b);
+      if (d < best) best = d;
+    }
+    sqSum += best * best;
+    if (best > max) max = best;
+  }
+  return {
+    rms: Math.sqrt(sqSum / samples.length),
+    max,
+  };
+}
+
+function turnAngleDeg(a: PxPoint, b: PxPoint, c: PxPoint): number {
+  const v1x = b.x - a.x;
+  const v1y = b.y - a.y;
+  const v2x = c.x - b.x;
+  const v2y = c.y - b.y;
+  const l1 = Math.hypot(v1x, v1y);
+  const l2 = Math.hypot(v2x, v2y);
+  if (l1 < 1e-4 || l2 < 1e-4) return 0;
+  const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
+  return (Math.acos(dot) * 180) / Math.PI;
+}
+
+function findMonotonicVertexIndicesPx(resampled: PxPoint[], verts: PxPoint[]): number[] {
+  const indices: number[] = [];
+  let cursor = 0;
+  for (const v of verts) {
+    let bestIdx = cursor;
+    let bestDist = Infinity;
+    for (let i = cursor; i < resampled.length; i++) {
+      const d = Math.hypot(resampled[i].x - v.x, resampled[i].y - v.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+        if (d < 1e-6) break;
+      }
+    }
+    indices.push(bestIdx);
+    cursor = bestIdx;
+  }
+  return indices;
+}
+
 function tryFitClosedEllipsePx(
   resampled: PxPoint[],
   bboxW: number,
   bboxH: number,
   directDist: number,
   pathLen: number
-): { kind: 'circle' | 'oval'; points: PxPoint[] } | null {
+): { kind: 'circle' | 'oval'; points: PxPoint[]; rmsPx: number } | null {
   if (resampled.length < 10 || pathLen < 52) return null;
   const maxDim = Math.max(bboxW, bboxH);
   if (maxDim < 20 || Math.min(bboxW, bboxH) < 12) return null;
@@ -1145,7 +1269,7 @@ function tryFitClosedEllipsePx(
     errSum += Math.abs(normR - 1);
   }
   const meanErr = errSum / resampled.length;
-  if (meanErr > 0.31) return null;
+  if (meanErr > 0.24) return null;
 
   const aspect = Math.min(rx, ry) / Math.max(rx, ry);
   const isCircle = aspect >= 0.8;
@@ -1165,18 +1289,590 @@ function tryFitClosedEllipsePx(
     });
   }
 
+  const rmsPx = polylineDistanceStats(resampled, points).rms;
+
   return {
     kind: isCircle ? 'circle' : 'oval',
     points,
+    rmsPx,
+  };
+}
+
+function tryFitClosedPolygonPx(
+  resampled: PxPoint[],
+  bboxW: number,
+  bboxH: number,
+  directDist: number,
+  pathLen: number,
+  ellipseRmsPx: number | null
+): {
+  kind: 'rectangle' | 'triangle' | 'diamond' | 'polygon';
+  label: string;
+  points: PxPoint[];
+} | null {
+  if (resampled.length < 8 || pathLen < 48) return null;
+  const maxDim = Math.max(bboxW, bboxH);
+  const minDim = Math.min(bboxW, bboxH);
+  if (maxDim < 20 || minDim < 12) return null;
+  if (directDist > Math.max(36, 0.42 * maxDim)) return null;
+
+  let sumX = 0;
+  let sumY = 0;
+  for (const p of resampled) {
+    sumX += p.x;
+    sumY += p.y;
+  }
+  const cx0 = sumX / resampled.length;
+  const cy0 = sumY / resampled.length;
+
+  let totalAngle = 0;
+  let prevAngle = Math.atan2(resampled[0].y - cy0, resampled[0].x - cx0);
+  for (let i = 1; i < resampled.length; i++) {
+    const a = Math.atan2(resampled[i].y - cy0, resampled[i].x - cx0);
+    let diff = a - prevAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    totalAngle += diff;
+    prevAngle = a;
+  }
+  if (Math.abs(totalAngle) < 4.1) return null;
+
+  // Start cyclic RDP at the point farthest from centroid (always sits on a real corner!)
+  let farthestIdx = 0;
+  let farthestDistSq = -1;
+  for (let i = 0; i < resampled.length; i++) {
+    const dSq = (resampled[i].x - cx0) ** 2 + (resampled[i].y - cy0) ** 2;
+    if (dSq > farthestDistSq) {
+      farthestDistSq = dSq;
+      farthestIdx = i;
+    }
+  }
+  const loop = [
+    ...resampled.slice(farthestIdx),
+    ...resampled.slice(0, farthestIdx + 1),
+  ];
+
+  const rdpEps = Math.max(7.5, Math.min(18, 0.052 * maxDim));
+  const simplified = rdpSimplifyPx(loop, rdpEps);
+  let verts = simplified.slice(0, -1);
+
+  // Merge tiny edges cyclically
+  const minEdgeLen = Math.max(13, 0.1 * maxDim);
+  let changed = true;
+  while (changed && verts.length >= 3) {
+    changed = false;
+    for (let i = 0; i < verts.length; i++) {
+      const next = (i + 1) % verts.length;
+      if (Math.hypot(verts[next].x - verts[i].x, verts[next].y - verts[i].y) < minEdgeLen) {
+        verts.splice(next, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  // Merge nearly collinear corners cyclically (< 26deg bend)
+  changed = true;
+  while (changed && verts.length >= 4) {
+    changed = false;
+    for (let i = 0; i < verts.length; i++) {
+      const prev = verts[(i - 1 + verts.length) % verts.length];
+      const curr = verts[i];
+      const next = verts[(i + 1) % verts.length];
+      if (turnAngleDeg(prev, curr, next) < 26) {
+        verts.splice(i, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  if (verts.length < 3 || verts.length > 6) return null;
+
+  // Ensure every side is genuinely substantial
+  for (let i = 0; i < verts.length; i++) {
+    const a = verts[i];
+    const b = verts[(i + 1) % verts.length];
+    if (Math.hypot(b.x - a.x, b.y - a.y) < Math.max(14, 0.13 * maxDim)) {
+      return null;
+    }
+  }
+
+  const rawPolyStats = polygonFitStatsPx(resampled, verts, true);
+  if (
+    rawPolyStats.rms > Math.max(7.5, 0.058 * maxDim) ||
+    rawPolyStats.max > Math.max(18, 0.14 * maxDim)
+  ) {
+    return null;
+  }
+
+  // If a rounded ellipse fits tighter than the polygon, prefer circle/oval
+  if (ellipseRmsPx !== null && ellipseRmsPx < rawPolyStats.rms * 0.92) {
+    return null;
+  }
+
+  // 1) Triangle (3 corners)
+  if (verts.length === 3) {
+    const tri = verts.map((v) => ({ ...v }));
+    const snapSin = Math.sin((7 * Math.PI) / 180);
+    for (let i = 0; i < 3; i++) {
+      const a = tri[i];
+      const b = tri[(i + 1) % 3];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 1e-3) continue;
+      if (Math.abs(b.y - a.y) / len <= snapSin) {
+        const avgY = (a.y + b.y) / 2;
+        a.y = avgY;
+        b.y = avgY;
+      } else if (Math.abs(b.x - a.x) / len <= snapSin) {
+        const avgX = (a.x + b.x) / 2;
+        a.x = avgX;
+        b.x = avgX;
+      }
+    }
+    return {
+      kind: 'triangle',
+      label: 'Triangle',
+      points: buildCrispPolygonPointsPx(tri, true),
+    };
+  }
+
+  // 2) Quadrilateral (4 corners): Diamond (cardinal diagonals) vs Rectangle/Square vs General Quad
+  if (verts.length === 4) {
+    // Check symmetric axis-aligned Diamond (top, right, bottom, left near bbox axes with diagonal edges)
+    const minX = Math.min(...resampled.map((p) => p.x));
+    const maxX = Math.max(...resampled.map((p) => p.x));
+    const minY = Math.min(...resampled.map((p) => p.y));
+    const maxY = Math.max(...resampled.map((p) => p.y));
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+    const topV = verts.reduce((a, b) => (a.y < b.y ? a : b));
+    const botV = verts.reduce((a, b) => (a.y > b.y ? a : b));
+    const leftV = verts.reduce((a, b) => (a.x < b.x ? a : b));
+    const rightV = verts.reduce((a, b) => (a.x > b.x ? a : b));
+    if (
+      new Set([topV, botV, leftV, rightV]).size === 4 &&
+      Math.abs(topV.x - midX) <= Math.max(12, 0.16 * bboxW) &&
+      Math.abs(botV.x - midX) <= Math.max(12, 0.16 * bboxW) &&
+      Math.abs(leftV.y - midY) <= Math.max(12, 0.16 * bboxH) &&
+      Math.abs(rightV.y - midY) <= Math.max(12, 0.16 * bboxH)
+    ) {
+      const diamondCorners: PxPoint[] = [
+        { x: midX, y: minY },
+        { x: maxX, y: midY },
+        { x: midX, y: maxY },
+        { x: minX, y: midY },
+      ];
+      const dStats = polygonFitStatsPx(resampled, diamondCorners, true);
+      if (dStats.rms <= Math.max(8, 0.065 * maxDim)) {
+        return {
+          kind: 'diamond',
+          label: 'Diamond',
+          points: buildCrispPolygonPointsPx(diamondCorners, true),
+        };
+      }
+    }
+
+    let isRightAngledQuad = true;
+    for (let i = 0; i < 4; i++) {
+      const prev = verts[(i + 3) % 4];
+      const curr = verts[i];
+      const next = verts[(i + 1) % 4];
+      const turn = turnAngleDeg(prev, curr, next);
+      if (turn < 62 || turn > 118) {
+        isRightAngledQuad = false;
+      }
+    }
+
+    if (isRightAngledQuad) {
+      // Dominant edge orientation using circular 4*angle average mod 90deg
+      let sumCos = 0;
+      let sumSin = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = verts[i];
+        const b = verts[(i + 1) % 4];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        const edgeAngle = Math.atan2(dy, dx);
+        sumCos += len * Math.cos(4 * edgeAngle);
+        sumSin += len * Math.sin(4 * edgeAngle);
+      }
+      let theta = 0.25 * Math.atan2(sumSin, sumCos);
+      const degMod90 = (((theta * 180) / Math.PI) % 90 + 90) % 90;
+      if (degMod90 < 12 || degMod90 > 78) {
+        theta = 0;
+      }
+
+      const cosT = Math.cos(-theta);
+      const sinT = Math.sin(-theta);
+      let minU = Infinity;
+      let maxU = -Infinity;
+      let minV = Infinity;
+      let maxV = -Infinity;
+      for (const p of resampled) {
+        const u = (p.x - cx0) * cosT - (p.y - cy0) * sinT;
+        const v = (p.x - cx0) * sinT + (p.y - cy0) * cosT;
+        if (u < minU) minU = u;
+        if (u > maxU) maxU = u;
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+      const w = maxU - minU;
+      const h = maxV - minV;
+      if (w >= 12 && h >= 12) {
+        const aspect = Math.min(w, h) / Math.max(w, h);
+        const isSquare = aspect >= 0.87;
+        const finalW = isSquare ? (w + h) / 2 : w;
+        const finalH = isSquare ? (w + h) / 2 : h;
+        const midU = (minU + maxU) / 2;
+        const midV = (minV + maxV) / 2;
+        const cosBack = Math.cos(theta);
+        const sinBack = Math.sin(theta);
+        const toWorld = (u: number, v: number): PxPoint => ({
+          x: cx0 + u * cosBack - v * sinBack,
+          y: cy0 + u * sinBack + v * cosBack,
+        });
+        const hw = finalW / 2;
+        const hh = finalH / 2;
+        const rectCorners = [
+          toWorld(midU - hw, midV - hh),
+          toWorld(midU + hw, midV - hh),
+          toWorld(midU + hw, midV + hh),
+          toWorld(midU - hw, midV + hh),
+        ];
+        const rectStats = polygonFitStatsPx(resampled, rectCorners, true);
+        if (
+          rectStats.rms <= Math.max(8.5, 0.068 * maxDim) &&
+          rectStats.max <= Math.max(20, 0.16 * maxDim) &&
+          (ellipseRmsPx === null || rectStats.rms <= ellipseRmsPx * 1.05)
+        ) {
+          return {
+            kind: 'rectangle',
+            label: isSquare ? 'Square' : 'Rectangle',
+            points: buildCrispPolygonPointsPx(rectCorners, true),
+          };
+        }
+      }
+    }
+
+    if (rawPolyStats.rms <= Math.max(6.5, 0.05 * maxDim)) {
+      return {
+        kind: 'polygon',
+        label: 'Quadrilateral',
+        points: buildCrispPolygonPointsPx(verts, true),
+      };
+    }
+    return null;
+  }
+
+  // 3) Pentagon / Hexagon (5-6 straight sides)
+  if (rawPolyStats.rms <= Math.max(6.5, 0.05 * maxDim)) {
+    return {
+      kind: 'polygon',
+      label: verts.length === 5 ? 'Pentagon' : 'Hexagon',
+      points: buildCrispPolygonPointsPx(verts, true),
+    };
+  }
+
+  return null;
+}
+
+function tryFitSquareRootPx(
+  resampled: PxPoint[],
+  bboxW: number,
+  bboxH: number,
+  scale: number
+): { points: PxPoint[] } | null {
+  if (resampled.length < 6 || bboxW < 24 || bboxH < 14) return null;
+
+  const rdpEps = Math.max(5.5, Math.min(14, 0.042 * scale));
+  let verts = rdpSimplifyPx(resampled, rdpEps);
+  if (verts.length < 4 || verts.length > 5) return null;
+
+  // Optionally absorb a small left horizontal hook (e.g. `¯\_/¯`) into clean tick start
+  if (verts.length === 5) {
+    const [h0, h1, v, apex, barEnd] = verts;
+    const hookLen = Math.hypot(h1.x - h0.x, h1.y - h0.y);
+    const upLen = Math.hypot(apex.x - v.x, apex.y - v.y);
+    const isLeftHook =
+      hookLen <= 0.45 * upLen &&
+      h1.x >= h0.x - 4 &&
+      Math.abs(h1.y - h0.y) <= Math.max(8, 0.45 * Math.abs(h1.x - h0.x)) &&
+      v.y - h1.y > 6;
+    if (!isLeftHook) return null;
+    // Keep horizontal hook snapped flat and rest as standard √
+    verts = [
+      { x: h0.x, y: h1.y },
+      h1,
+      v,
+      apex,
+      { x: barEnd.x, y: apex.y },
+    ];
+    const stats = polygonFitStatsPx(resampled, verts, false);
+    if (stats.rms > Math.max(7, 0.055 * scale) || stats.max > Math.max(16, 0.13 * scale)) {
+      return null;
+    }
+    if (barEnd.x - apex.x < Math.max(14, 0.3 * upLen) || apex.y - v.y > -12) {
+      return null;
+    }
+    return {
+      points: buildCrispPolygonPointsPx(verts, false),
+    };
+  }
+
+  // Standard 3-segment square root √: [p0 (tick top-left), p1 (valley), p2 (apex), p3 (bar end)]
+  const [p0, p1, p2, p3] = verts;
+  const dx1 = p1.x - p0.x;
+  const dy1 = p1.y - p0.y;
+  const len1 = Math.hypot(dx1, dy1);
+  const dx2 = p2.x - p1.x;
+  const dy2 = p2.y - p1.y;
+  const len2 = Math.hypot(dx2, dy2);
+  const dx3 = p3.x - p2.x;
+  const dy3 = p3.y - p2.y;
+
+  const tickDownRight = dy1 > 5 && len1 >= 7 && dx1 >= -0.35 * len1;
+  const steepUpRight =
+    dy2 < -14 &&
+    dx2 > 2 &&
+    Math.abs(dy2) >= 1.15 * Math.abs(dy1) &&
+    p2.y <= p0.y + 8;
+  const topBarRight =
+    dx3 >= Math.max(16, 0.32 * len2) &&
+    Math.abs(dy3) <= Math.max(10, 0.38 * dx3);
+
+  if (!tickDownRight || !steepUpRight || !topBarRight) return null;
+
+  // Verify every point sits close to the 3 straight segments
+  const idx = findMonotonicVertexIndicesPx(resampled, verts);
+  for (let s = 0; s < 3; s++) {
+    const segPts = resampled.slice(idx[s], idx[s + 1] + 1);
+    const segLen = Math.hypot(verts[s + 1].x - verts[s].x, verts[s + 1].y - verts[s].y);
+    if (segPts.length >= 2 && segLen > 1) {
+      let maxDev = 0;
+      for (const p of segPts) {
+        const d = pointToSegmentDistPx(p, verts[s], verts[s + 1]);
+        if (d > maxDev) maxDev = d;
+      }
+      if (maxDev > Math.max(11, 0.16 * segLen)) return null;
+    }
+  }
+
+  const barY = p2.y * 0.75 + p3.y * 0.25;
+  const snappedRootVerts: PxPoint[] = [
+    p0,
+    p1,
+    { x: p2.x, y: barY },
+    { x: p3.x, y: barY },
+  ];
+
+  const stats = polygonFitStatsPx(resampled, snappedRootVerts, false);
+  if (stats.rms > Math.max(7, 0.055 * scale) || stats.max > Math.max(16, 0.13 * scale)) {
+    return null;
+  }
+
+  return {
+    points: buildCrispPolygonPointsPx(snappedRootVerts, false),
+  };
+}
+
+function tryFitArrowPx(
+  pxPoints: PxPoint[],
+  resampled: PxPoint[],
+  startClient: PxPoint
+): { points: PxPoint[]; angleDeg: number; snappedAxisLabel: string | null } | null {
+  if (resampled.length < 7) return null;
+  const start = pxPoints[0];
+
+  // Locate overall max distance from start, then find the FIRST peak near that tip
+  // so 1-stroke arrows that retrace `tip -> barb1 -> tip -> barb2` keep a clean shaft slice
+  let maxStartDist = 0;
+  for (let i = 1; i < resampled.length; i++) {
+    const d = Math.hypot(resampled[i].x - start.x, resampled[i].y - start.y);
+    if (d > maxStartDist) {
+      maxStartDist = d;
+    }
+  }
+  if (maxStartDist < 34) return null;
+
+  let tipIdx = 0;
+  let peakDist = 0;
+  let enteredTipZone = false;
+  for (let i = 1; i < resampled.length; i++) {
+    const d = Math.hypot(resampled[i].x - start.x, resampled[i].y - start.y);
+    if (d >= maxStartDist - 7) {
+      enteredTipZone = true;
+    }
+    if (d >= peakDist) {
+      peakDist = d;
+      tipIdx = i;
+    } else if (enteredTipZone && d < peakDist - 3) {
+      break;
+    }
+  }
+  if (tipIdx < 4 || tipIdx >= resampled.length - 2) return null;
+
+  const tip = resampled[tipIdx];
+  const tipDist = Math.hypot(tip.x - start.x, tip.y - start.y);
+  const shaftSlice = resampled.slice(0, tipIdx + 1);
+  const shaftPathLen = polylineLengthPx(shaftSlice);
+  if (shaftPathLen <= 0 || tipDist / shaftPathLen < 0.94) return null;
+
+  let maxShaftDev = 0;
+  for (const p of shaftSlice) {
+    const d = pointToSegmentDistPx(p, start, tip);
+    if (d > maxShaftDev) maxShaftDev = d;
+  }
+  if (maxShaftDev > Math.max(7.5, 0.045 * tipDist)) return null;
+
+  // Tail after tip must stay near tip (arrowhead barbs) and pull backward from tip
+  const headSlice = resampled.slice(tipIdx);
+  const shaftUx = (tip.x - start.x) / tipDist;
+  const shaftUy = (tip.y - start.y) / tipDist;
+  let maxHeadRadius = 0;
+  let hasBackBarb = false;
+  for (const p of headSlice) {
+    const vx = p.x - tip.x;
+    const vy = p.y - tip.y;
+    const r = Math.hypot(vx, vy);
+    if (r > maxHeadRadius) maxHeadRadius = r;
+    const alongBack = -(vx * shaftUx + vy * shaftUy);
+    const perp = Math.abs(-vx * shaftUy + vy * shaftUx);
+    if (r >= 8 && alongBack >= 4 && perp >= 3) {
+      hasBackBarb = true;
+    }
+  }
+
+  if (
+    !hasBackBarb ||
+    maxHeadRadius < 8 ||
+    maxHeadRadius > Math.max(36, 0.42 * tipDist)
+  ) {
+    return null;
+  }
+
+  const endClientGuess = {
+    x: startClient.x + (tip.x - start.x),
+    y: startClient.y + (tip.y - start.y),
+  };
+  const snappedLine = computeStraightLineEndpoint(
+    startClient.x,
+    startClient.y,
+    endClientGuess.x,
+    endClientGuess.y,
+    { snapAngles: true }
+  );
+  const snappedTip: PxPoint = {
+    x: start.x + (snappedLine.clientX - startClient.x),
+    y: start.y + (snappedLine.clientY - startClient.y),
+  };
+  const snappedLen = Math.hypot(snappedTip.x - start.x, snappedTip.y - start.y);
+  const ux = (snappedTip.x - start.x) / snappedLen;
+  const uy = (snappedTip.y - start.y) / snappedLen;
+  const barbLen = Math.max(10, Math.min(24, Math.min(maxHeadRadius * 0.9, 0.28 * snappedLen)));
+  const wingAngle = (32 * Math.PI) / 180;
+  const cosA = Math.cos(wingAngle);
+  const sinA = Math.sin(wingAngle);
+
+  const barb1: PxPoint = {
+    x: snappedTip.x - barbLen * (ux * cosA - uy * sinA),
+    y: snappedTip.y - barbLen * (ux * sinA + uy * cosA),
+  };
+  const barb2: PxPoint = {
+    x: snappedTip.x - barbLen * (ux * cosA + uy * sinA),
+    y: snappedTip.y - barbLen * (-ux * sinA + uy * cosA),
+  };
+
+  return {
+    points: buildCrispPolygonPointsPx([start, snappedTip, barb1, snappedTip, barb2], false),
+    angleDeg: snappedLine.angleDeg,
+    snappedAxisLabel: snappedLine.snappedAxisLabel,
+  };
+}
+
+function tryFitOpenPolylinePx(
+  resampled: PxPoint[],
+  directDist: number,
+  bboxW: number,
+  bboxH: number,
+  scale: number
+): { label: string; points: PxPoint[] } | null {
+  const maxDim = Math.max(bboxW, bboxH);
+  if (resampled.length < 6 || directDist <= Math.max(24, 0.28 * maxDim)) return null;
+
+  const rdpEps = Math.max(6.5, Math.min(15, 0.045 * scale));
+  const verts = rdpSimplifyPx(resampled, rdpEps);
+  if (verts.length < 3 || verts.length > 7) return null;
+
+  // Verify every corner bends sharply (>= 40deg) and every segment is genuinely straight
+  const indices = findMonotonicVertexIndicesPx(resampled, verts);
+  const minSegLen = Math.max(18, 0.13 * scale);
+  let hasRightAngle = false;
+
+  for (let i = 0; i < verts.length - 1; i++) {
+    const a = verts[i];
+    const b = verts[i + 1];
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+    if (segLen < minSegLen) return null;
+
+    const segSlice = resampled.slice(indices[i], indices[i + 1] + 1);
+    const subArcLen = polylineLengthPx(segSlice);
+    if (subArcLen <= 0 || segLen / subArcLen < 0.94) return null;
+
+    let sqSum = 0;
+    let maxDev = 0;
+    for (const p of segSlice) {
+      const d = pointToSegmentDistPx(p, a, b);
+      sqSum += d * d;
+      if (d > maxDev) maxDev = d;
+    }
+    const segRms = Math.sqrt(sqSum / Math.max(1, segSlice.length));
+    if (segRms > Math.max(4.2, 0.032 * segLen) || maxDev > Math.max(9.5, 0.075 * segLen)) {
+      return null;
+    }
+  }
+
+  for (let i = 1; i < verts.length - 1; i++) {
+    const turn = turnAngleDeg(verts[i - 1], verts[i], verts[i + 1]);
+    if (turn < 40) return null;
+    if (verts.length === 3 && turn < 48) return null;
+    if (turn >= 76 && turn <= 104) hasRightAngle = true;
+  }
+
+  // Snap near-cardinal (+/-8 deg) legs so L-axes & step polylines align cleanly
+  const snappedVerts = verts.map((v) => ({ ...v }));
+  const snapSin = Math.sin((8 * Math.PI) / 180);
+  for (let i = 0; i < snappedVerts.length - 1; i++) {
+    const a = snappedVerts[i];
+    const b = snappedVerts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1e-3) continue;
+    if (Math.abs(b.y - a.y) / len <= snapSin) {
+      const avgY = (a.y + b.y) / 2;
+      a.y = avgY;
+      b.y = avgY;
+    } else if (Math.abs(b.x - a.x) / len <= snapSin) {
+      const avgX = (a.x + b.x) / 2;
+      a.x = avgX;
+      b.x = avgX;
+    }
+  }
+
+  const label =
+    snappedVerts.length === 3 && hasRightAngle ? 'Right-angle L' : 'Polyline';
+
+  return {
+    label,
+    points: buildCrispPolygonPointsPx(snappedVerts, false),
   };
 }
 
 /**
  * Classifies and smooths a held hand-drawn stroke in Samsung Notes S-Pen style:
- * 1) Closed symmetric loop -> Circle
- * 2) Closed elongated/tilted loop -> Oval (ellipse)
- * 3) Open straight path -> Straight line (with cardinal/45deg snap info)
- * 4) Open curved path (parabola, arc, S-curve) -> Smooth Catmull-Rom spline
+ * 1) Closed shapes -> Triangle / Square / Rectangle / Diamond / Polygon OR Circle / Oval
+ * 2) Open straight / angular math shapes -> Arrow, Straight line, Square root √, Polyline / L-axes
+ * 3) Open curved paths -> Smooth Quadratic/Cubic Bezier or Catmull-Rom spline
  */
 export function snapStrokeOnHold(params: {
   points: NormalizedPoint[];
@@ -1217,8 +1913,25 @@ export function snapStrokeOnHold(params: {
 
   const resampled = resamplePolylinePx(pxPoints, 6);
 
-  // 1) Try closed Circle / Oval first
+  // 1) Closed shapes: compete Circle/Oval vs Triangle/Rectangle/Square/Diamond/Polygon
   const ellipseFit = tryFitClosedEllipsePx(resampled, bboxW, bboxH, directDist, pathLen);
+  const polygonFit = tryFitClosedPolygonPx(
+    resampled,
+    bboxW,
+    bboxH,
+    directDist,
+    pathLen,
+    ellipseFit ? ellipseFit.rmsPx : null
+  );
+
+  if (polygonFit) {
+    return {
+      kind: polygonFit.kind,
+      label: polygonFit.label,
+      points: polygonFit.points.map(toNormalizedPoint),
+    };
+  }
+
   if (ellipseFit) {
     return {
       kind: ellipseFit.kind,
@@ -1227,15 +1940,27 @@ export function snapStrokeOnHold(params: {
     };
   }
 
-  // 2) Try Straight Line (tight perpendicular tolerance so intentional gentle curves stay curves)
+  // 2) Arrow (straight shaft + V arrowhead)
+  const arrowFit = tryFitArrowPx(pxPoints, resampled, startClient);
+  if (arrowFit) {
+    return {
+      kind: 'arrow',
+      label: arrowFit.snappedAxisLabel ? `Arrow (${arrowFit.snappedAxisLabel})` : 'Arrow',
+      points: arrowFit.points.map(toNormalizedPoint),
+      angleDeg: arrowFit.angleDeg,
+      snappedAxisLabel: arrowFit.snappedAxisLabel,
+    };
+  }
+
+  // 3) Try Straight Line (tight perpendicular tolerance so intentional gentle curves stay curves)
   let maxPerpDev = 0;
   for (const p of pxPoints) {
     const d = pointToSegmentDistPx(p, first, last);
     if (d > maxPerpDev) maxPerpDev = d;
   }
   const isStraight =
-    directDist >= 28 &&
-    directDist / pathLen >= 0.955 &&
+    directDist >= 26 &&
+    directDist / pathLen >= 0.945 &&
     maxPerpDev <= Math.max(8, 0.045 * directDist);
 
   if (isStraight) {
@@ -1263,9 +1988,30 @@ export function snapStrokeOnHold(params: {
     };
   }
 
-  // 3) Smooth Open Curve (parabola, arc, cubic S-curve, wave — Samsung Notes Bezier fitting)
   const bboxDiag = Math.hypot(bboxW, bboxH);
   const scale = Math.max(bboxDiag, directDist);
+
+  // 4) Math Square Root symbol (√)
+  const rootFit = tryFitSquareRootPx(resampled, bboxW, bboxH, scale);
+  if (rootFit) {
+    return {
+      kind: 'root',
+      label: 'Square root √',
+      points: rootFit.points.map(toNormalizedPoint),
+    };
+  }
+
+  // 5) Open angular polyline (L-corner / coordinate axes / V / Z-step)
+  const polylineFit = tryFitOpenPolylinePx(resampled, directDist, bboxW, bboxH, scale);
+  if (polylineFit) {
+    return {
+      kind: 'polyline',
+      label: polylineFit.label,
+      points: polylineFit.points.map(toNormalizedPoint),
+    };
+  }
+
+  // 6) Smooth Open Curve (parabola, arc, cubic S-curve, wave — Samsung Notes Bezier fitting)
   const denseCurve = resamplePolylinePx(pxPoints, 4);
   let smoothed = [...denseCurve];
   const taubinLambda = 0.5;
